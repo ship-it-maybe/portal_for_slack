@@ -1,0 +1,61 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{{ admin_home_url }}">{% trans 'Home' %}</a> &rsaquo; {% translate "Team access" %}</div>{% endblock %}
+{% block content %}
+<p class="scb-page-intro">{% translate "Choose whose team data an employee or group can access. Permissions to view or edit sections are configured separately." %}</p>
+<div class="scb-toolbar">
+  {% if teams %}<form method="get"><label for="team-picker">{% translate "Team" %}</label> <select id="team-picker" name="team">{% for item in teams %}<option value="{{ item.pk }}"{% if item.pk == team.pk %} selected{% endif %}>{{ item.trigger }}</option>{% endfor %}</select> <button type="submit" class="scb-btn">{% translate "Open team" %}</button></form>{% endif %}
+  <a class="scb-btn" href="{% url 'admin:auth_user_changelist' %}">{% translate "Employee accounts and permissions" %}</a><a class="scb-btn" href="{% url 'admin:auth_group_changelist' %}">{% translate "Access groups and permissions" %}</a>
+</div>
+<details class="module scb-panel"{% if not inspection %} open{% endif %}><summary>{% translate "Grant access in two steps" %}</summary>
+<ol class="scb-access-steps">
+  <li>{% translate "In the employee account or group, allow the required sections and actions. The employee needs an active account with admin sign-in enabled." %}</li>
+  <li>{% translate "Below, grant access to the team directly or through a group." %}</li>
+</ol>
+<p class="help">{% translate "Direct and group access are combined. Removing one grant does not remove access provided by another grant. Superusers can access every team." %}</p>
+</details>
+{% if team %}
+<section class="module scb-panel" id="access-result">
+  <h2>{% translate "Check employee access" %} · {{ team.trigger }}</h2>
+  <form method="get" class="scb-toolbar" action="#access-result">
+    <input type="hidden" name="team" value="{{ team.pk }}">
+    <label for="inspect-user">{% translate "Employee" %}</label>
+    <select name="inspect_user" id="inspect-user" required>
+      <option value="">—</option>
+      {% for account in employees %}<option value="{{ account.pk }}"{% if account.pk == inspection.employee.pk %} selected{% endif %}>{{ account.username }}{% if account.get_full_name %} · {{ account.get_full_name }}{% endif %}</option>{% endfor %}
+    </select>
+    <button class="scb-btn" type="submit">{% translate "Check access" %}</button>
+  </form>
+  {% if inspection %}
+    <p><a href="{% url 'admin:auth_user_change' inspection.employee.pk %}"><strong>{{ inspection.employee.username }}</strong></a>
+      {% if not inspection.employee.is_active %} · {% translate "Account disabled" %}
+      {% elif not inspection.employee.is_staff %} · {% translate "Admin sign-in disabled" %}
+      {% endif %}
+      {% if inspection.employee.is_superuser %} · {% translate "Superuser" %}{% endif %}
+      {% if inspection.direct %} · {% translate "Direct access" %}{% endif %}
+      {% if inspection.groups %} · {% translate "Through groups" %} · {{ inspection.groups|join:", " }}{% endif %}
+      {% if not inspection.in_scope %} · <strong>{% translate "No access to this team" %}</strong>{% endif %}
+    </p>
+    {% if inspection.can_enter and inspection.in_scope %}
+      <ul class="scb-access-steps">
+        {% for label, allowed in inspection.actions %}
+          <li>{{ label }} <span class="scb-pill{% if allowed %} scb-pill--ok{% endif %}">{% if allowed %}{% translate "Allowed" %}{% else %}{% translate "No permission" %}{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+      <p>{% translate "Section permissions apply to every team this person can access. Check their account and groups before changing them." %}</p>
+    {% elif not inspection.can_enter %}
+      <p>{% translate "Enable the account and admin sign-in before checking team permissions." %}</p>
+    {% endif %}
+  {% endif %}
+</section>
+<div class="scb-grid">
+<section class="module scb-panel"><h2>{% translate "Employees" %} · {{ team.trigger }}</h2>
+<form method="post" class="scb-editor">{% csrf_token %}<input type="hidden" name="team" value="{{ team.pk }}"><input type="hidden" name="action" value="grant_user">{{ form.user.errors }}<div class="form-row">{{ form.user.label_tag }} {{ form.user }}</div><button class="scb-btn scb-btn--primary" type="submit">{% translate "Grant employee access" %}</button></form>
+{% for grant in memberships %}<div class="scb-toolbar"><a href="{% url 'admin:auth_user_change' grant.user_id %}">{{ grant.user.get_full_name|default:grant.user.username }}</a> <a href="?team={{ team.pk }}&amp;inspect_user={{ grant.user_id }}#access-result">{% translate "Check access" %}</a>{% if not grant.user.is_active %}<span class="scb-pill">{% translate "Account disabled" %}</span>{% endif %}<form method="post">{% csrf_token %}<input type="hidden" name="team" value="{{ team.pk }}"><input type="hidden" name="user" value="{{ grant.user_id }}"><button class="scb-btn" name="action" value="revoke_user" type="submit">{% translate "Remove direct grant" %}</button></form></div>{% empty %}<p class="scb-empty-state">{% translate "No employees have direct access to this team. Access through groups may still apply." %}</p>{% endfor %}
+</section>
+<section class="module scb-panel"><h2>{% translate "Groups" %} · {{ team.trigger }}</h2>
+<form method="post" class="scb-editor">{% csrf_token %}<input type="hidden" name="team" value="{{ team.pk }}"><input type="hidden" name="action" value="grant_group">{{ form.group.errors }}<div class="form-row">{{ form.group.label_tag }} {{ form.group }}</div><button class="scb-btn scb-btn--primary" type="submit">{% translate "Grant group access" %}</button></form>
+{% for grant in group_memberships %}<div class="scb-toolbar"><a href="{% url 'admin:auth_group_change' grant.group_id %}">{{ grant.group.name }}</a><span class="scb-pill">{% blocktranslate count member_count=grant.group.user_set.all|length %}{{ member_count }} member{% plural %}{{ member_count }} members{% endblocktranslate %}</span><form method="post">{% csrf_token %}<input type="hidden" name="team" value="{{ team.pk }}"><input type="hidden" name="group" value="{{ grant.group_id }}"><button class="scb-btn" name="action" value="revoke_group" type="submit">{% translate "Remove group grant" %}</button></form></div><p class="help">{% for member in grant.group.user_set.all %}<a href="?team={{ team.pk }}&amp;inspect_user={{ member.pk }}#access-result">{{ member.get_full_name|default:member.username }}</a>{% if not forloop.last %}, {% endif %}{% empty %}{% translate "This group has no employees. Add employees through their account settings." %}{% endfor %}</p>{% empty %}<p class="scb-empty-state">{% translate "No access groups have been granted access to this team." %}</p>{% endfor %}
+</section></div>
+{% else %}<p class="scb-empty-state"><a href="{% url 'admin:teams' %}?new=1">{% translate "Create a team first" %}</a>.</p>{% endif %}
+{% endblock %}

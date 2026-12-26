@@ -1,0 +1,122 @@
+{% extends "admin/index.html" %}
+{% load i18n tz %}
+{% block sidebar %}{% endblock %}
+{% block coltype %}colM{% endblock %}
+{% block extrastyle %}{{ block.super }}
+<style>
+  .dashboard #content { width: auto; max-width: 1320px; }
+  .scb-home { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 24px; align-items: start; }
+  .scb-home > * { min-width: 0; overflow-wrap: anywhere; }
+  .scb-home .scb-toolbar select { max-width: 100%; }
+  .scb-home .checklist { margin: 0; padding: 0; }
+  .scb-home .checklist > li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--hairline-color); padding: 10px 16px; }
+  .scb-home .checklist a { font-weight: 600; }
+  .scb-home .scb-step__num { font: 700 12px var(--scb-font-mono, monospace); color: var(--scb-text-quiet); }
+  #access-request { box-sizing: border-box; width: 100%; resize: vertical; }
+  @media (max-width: 900px) { .scb-home { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+</style>
+{% endblock %}
+{% block content %}
+<div id="content-main" class="scb-home">
+{% with setup=setup_checklist team=setup_checklist.team next=setup_checklist.next_item steps=setup_checklist.steps %}
+{% if setup %}
+<section class="module scb-panel" id="hero-module">
+  <h2>{% translate "Team setup" %}{% if team %} · {{ setup.trigger_prefix }}{{ team.trigger }}{% endif %}</h2>
+  {% if setup.needs_access %}
+    <p>{% translate "You have no teams yet. Tell the administrator which team you need. They can add you or your group under “Team access”." %}</p>
+    <p><label for="access-request">{% translate "Message to the administrator" %}</label></p>
+    <p><textarea id="access-request" rows="4" readonly>{% blocktranslate with account=user.email|default:user.username %}Please give {{ account }} access to [team name] in Portal. I need to [view requests / manage routing and duty].{% endblocktranslate %}</textarea></p>
+    <div class="scb-toolbar">
+      <button type="button" class="scb-btn" id="copy-request" hidden>{% translate "Copy message" %}</button>
+      <span id="copy-result" role="status" data-done="{% translate 'Copied' %}" data-select="{% translate 'Select and copy the text above.' %}"></span>
+    </div>
+    <script>
+      (() => {
+        const copy = document.getElementById('copy-request');
+        const result = document.getElementById('copy-result');
+        const message = document.getElementById('access-request');
+        copy.hidden = false;
+        copy.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(message.value);
+            result.textContent = result.dataset.done;
+          } catch {
+            message.select();
+            result.textContent = result.dataset.select;
+          }
+        });
+      })();
+    </script>
+  {% else %}
+    {% if team %}
+    <form method="get" class="scb-toolbar">
+      <label for="setup-team">{% translate "Team" %}</label>
+      <select name="team" id="setup-team">{% for item in setup.teams %}<option value="{{ item.pk }}"{% if item.pk == team.pk %} selected{% endif %}>{{ item.trigger }}</option>{% endfor %}</select>
+      <button type="submit" class="scb-btn">{% translate "Show setup" %}</button>
+      {% if setup.view_only %}<span class="scb-pill">{% translate "View only" %}</span>{% endif %}
+    </form>
+    {% if not team.is_active %}<p><strong>{% translate "Requests disabled" %}</strong>
+      {% if not setup.can_enable and perms.core.view_team or not setup.can_enable and setup.access.settings %} · <a href="{{ steps.0.url }}">{% translate "Team settings" %} →</a>{% endif %}</p>{% endif %}
+    {% if setup.queue %}
+      <p id="open-requests"><a href="{{ steps.3.url }}&amp;status__exact=open"><strong>{% translate "Open requests" %} · {{ setup.queue.open }}</strong></a>
+      {% if setup.queue.deadline %}<br>{% translate "Nearest deadline" %} · {{ setup.queue.deadline|timezone:team.duty_tz|date:"SHORT_DATETIME_FORMAT" }} ({{ team.duty_tz }}){% endif %}</p>
+    {% endif %}
+    {% if setup.today or setup.unassigned_roles %}
+      <p><a href="{{ steps.2.url }}#today-duty">{% translate "Who is on duty today" %}</a>
+        {% for shift in setup.today %}<br>{{ shift.role }} · <strong>{{ shift.display }}</strong> · {{ shift.source }}{% endfor %}
+        {% for role in setup.unassigned_roles %}<br><span data-open-duty="{{ role }}">{{ role }} · {% translate "No active duty officer is assigned for this role today." %}</span>{% endfor %}
+      </p>
+    {% endif %}
+    {% if setup.missing_roster %}<p>{% translate "Calling the duty officer requires a shift in the roster today." %}</p>{% endif %}
+    {% if setup.calendar_fallback %}<p>{% translate "A request may use a backup calendar. The calendar alone does not confirm who is on duty." %}</p>{% endif %}
+    {% if setup.path_count %}<p>{% translate "Request types ready" %} · {{ setup.ready_count }} / {{ setup.path_count }}</p>{% endif %}
+    {% endif %}
+
+    {% if setup.all_required_done %}
+      <p class="scb-notice scb-notice--ok">{% translate "All active request types are configured. Slack activity was recorded earlier." %}</p>
+    {% elif setup.incomplete_paths %}
+      <p><strong>{% translate "Finish setting up these request types" %} ({{ setup.incomplete_paths|length }})</strong></p>
+      <ul>{% for path in setup.incomplete_paths %}
+        <li><a href="{{ steps.1.url }}#path-{{ path.pk }}">{{ path.name }}</a></li>
+      {% endfor %}</ul>
+    {% elif next.cta_url %}
+      <p><a class="scb-btn scb-btn--primary" href="{{ next.cta_url }}">{{ next.cta_label }} →</a></p>
+    {% elif setup.can_enable %}
+      <p>{% translate "Check the preview and channel first. Enabling requests opens the team to real messages." %}</p>
+      <p><a class="scb-btn scb-btn--primary" href="{{ steps.0.url }}#settings-accepting">{% translate "Enable requests" %} →</a></p>
+    {% elif next.key == "bot_tested" and setup.test_command and not setup.view_only %}
+      <p>{% translate "Test the bot in Slack" %} · <code>{{ setup.test_command }}</code></p>
+      <p>{% translate "Invite the bot to a test channel and send the command. Depending on your choice, it can create a real request or send a reply." %}</p>
+    {% endif %}
+
+    {% if team %}
+      <div class="scb-toolbar">
+        <a href="{{ steps.1.url }}&amp;tab=preview">{% translate "Employee preview" %} →</a>
+        <a href="{% url 'admin:connectivity_check' team.pk %}">{% translate "Connection check" %} →</a>
+      </div>
+      {% if setup.last_activity %}<p>{% translate "Last recorded Slack activity" %} · {{ setup.last_activity|timezone:team.duty_tz|date:"SHORT_DATETIME_FORMAT" }} ({{ team.duty_tz }})</p>{% endif %}
+    {% endif %}
+    <details{% if not setup.all_required_done %} open{% endif %}>
+      <summary>{% translate "Setup steps" %}</summary>
+      <ul class="checklist">
+      {% for item in steps %}
+        <li class="scb-step scb-step--{{ item.status }}">
+          <span class="scb-step__num" aria-hidden="true">{{ item.number }}</span>
+          {% if not item.url or item.key == "team" and not perms.core.view_team and not perms.core.change_team %}<span>{{ item.label }}</span>{% else %}<a href="{{ item.url }}">{{ item.label }}</a>{% endif %}
+          {% if item.done %}<span class="scb-pill scb-pill--ok">{% translate "Done" %}</span>{% elif item.status == "next" %}<span class="scb-pill scb-pill--primary">{% translate "Next step" %}</span>{% endif %}
+        </li>
+      {% endfor %}
+      </ul>
+      {% if team %}<p class="scb-panel-body">{% translate "Setup progress is shown for this team. It does not confirm a live connection to Slack." %}</p>{% endif %}
+    </details>
+  {% endif %}
+</section>
+{% endif %}
+{% if available_apps or not setup.needs_access %}
+<div id="tools-module" class="scb-task-directory">
+  {% include "admin/app_list.html" with app_list=available_apps show_changelinks=False %}
+</div>
+{% endif %}
+{% endwith %}
+</div>
+{% endblock %}

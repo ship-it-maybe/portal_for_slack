@@ -1,0 +1,15 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{{ admin_home_url }}">{% trans 'Home' %}</a> &rsaquo; <a href="{% url 'admin:teams' %}?team={{ team.pk }}">{% translate "Teams" %}</a> &rsaquo; {% translate "Deletion" %}</div>{% endblock %}
+{% block content %}
+<section class="module scb-panel scb-danger-zone"><h2>{% blocktranslate with name=team.trigger %}Permanently delete “{{ name }}”?{% endblocktranslate %}</h2>
+<p>{% translate "This deletes team settings, routing, duty, access grants, instant replies and all closed history, including mirror events and request episodes. Employees, groups and Slack messages are retained. The admin cannot restore deleted data." %}</p>
+<p>{% translate "Closed requests:" %} <strong>{{ closed_count }}</strong>. {% translate "Not closed (including answered):" %} <strong>{{ active_count }}</strong>.</p>
+{% if error %}<p class="errornote" role="alert">{{ error }}</p>{% endif %}
+{% if active_count %}<p class="errornote">{% translate "Deletion is blocked: close all team requests first." %}</p>{% endif %}
+<form method="post" class="scb-editor">{% csrf_token %}<input type="hidden" name="confirmation_token" value="{{ confirmation_token }}">
+<div class="form-row"><label for="confirm-name">{% translate "Enter the exact team name:" %} <strong>{{ team.trigger }}</strong></label><input id="confirm-name" name="confirm_name" autocomplete="off" required{% if active_count %} disabled{% endif %}></div>
+<p><label><input type="checkbox" name="confirm" value="yes" required{% if active_count %} disabled{% endif %}> {% translate "I understand that the team and its closed history will be permanently deleted." %}</label></p>
+<div class="scb-toolbar"><button class="scb-btn scb-btn--danger" type="submit"{% if active_count %} disabled{% endif %}>{% translate "Delete team and history" %}</button><a class="scb-btn" href="{% url 'admin:teams' %}?team={{ team.pk }}">{% translate "Cancel" %}</a></div>
+</form></section>
+{% endblock %}

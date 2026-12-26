@@ -1,0 +1,4908 @@
+# Russian admin UI translations for Portal for Slack.
+# This file is distributed under the same license as the Portal for Slack package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Portal for Slack\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-17 08:15+0300\n"
+"PO-Revision-Date: 2026-11-17 08:15+0300\n"
+"Last-Translator: Portal for Slack contributors\n"
+"Language-Team: Russian\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: bolt/blocks/ephemeral.py
+msgid "Create request"
+msgstr "Создать запрос"
+
+#: bolt/blocks/ephemeral.py
+msgid "Not needed"
+msgstr "Не нужно"
+
+#: bolt/blocks/answer_modal.py bolt/blocks/clarify_modal.py
+#: bolt/blocks/intake_wizard.py
+#: bolt/blocks/internal_post.py bolt/blocks/request_modal.py
+#: core/templates/admin/analytics/_request_modal_mockup.html
+#: core/templates/admin/analytics/_request_modal_mockup.html
+#: core/templates/admin/analytics/intake_tree_confirm_deactivate.html
+#: core/templates/admin/teams/delete.html
+msgid "Cancel"
+msgstr "Отмена"
+
+#: bolt/blocks/ephemeral.py
+#, python-format
+msgid ":white_check_mark: *Request #%(id)s* is with team `%(team)s`."
+msgstr ":white_check_mark: *Запрос #%(id)s* у команды `%(team)s`."
+
+#: bolt/handlers/create_request.py
+msgid "Only the person who called the bot can dismiss this."
+msgstr "Убрать это может только тот, кто вызвал бота."
+
+#: bolt/blocks/ephemeral.py
+#, python-format
+msgid ":warning: Trigger `%(trigger)s` is not linked to any team. Ask your administrator to add it in Django Admin (the «Teams» section)."
+msgstr ""
+":warning: Триггер `%(trigger)s` не привязан к команде. Попросите "
+"администратора добавить его через Django Admin (раздел «Команды»)."
+
+#: bolt/blocks/ephemeral.py
+#, python-format
+msgid ":pause_button: Team `%(trigger)s` is temporarily disabled. Try later or contact your administrator."
+msgstr ""
+":pause_button: Команда `%(trigger)s` временно отключена. Попробуйте позже "
+"или обратитесь к администратору."
+
+#: bolt/blocks/ephemeral.py
+msgid ":no_entry_sign: You are calling the bot too often. Please wait a minute and try again."
+msgstr ""
+":no_entry_sign: Вы слишком часто вызываете бота. Пожалуйста, подождите "
+"минуту и попробуйте снова."
+
+#: bolt/blocks/ephemeral.py
+msgid ":information_source: Add the team trigger word after mentioning the bot, for example: `@bot helpdesk my question`."
+msgstr ""
+":information_source: Укажите слово-триггер команды после упоминания бота, "
+"например: `@бот helpdesk вопрос`."
+
+#: bolt/blocks/ephemeral.py
+#, python-format
+msgid ":information_source: This thread already has an active request. <%(link)s|Go to the discussion>"
+msgstr ""
+":information_source: В этом треде уже есть активный запрос. <%(link)s|"
+"Перейти к обсуждению>"
+
+#: core/admin.py
+msgid "Email"
+msgstr "Email"
+
+#: core/admin.py
+msgid "Configuration integrity — errors found: "
+msgstr "Целостность конфигурации — найдены ошибки: "
+
+#: core/admin.py
+#, python-format
+msgid " …and %(count)d more."
+msgstr " …и ещё %(count)d."
+
+#: core/admin.py core/models.py
+msgid "Team admin"
+msgstr "Админ команды"
+
+#: core/admin.py core/models.py
+msgid "Team admins"
+msgstr "Админы команд"
+
+#: core/admin.py
+msgid "The team already has a default calendar. Uncheck it there or here."
+msgstr ""
+"У команды уже есть основной календарь. Снимите отметку у него или у этого."
+
+#: core/admin.py
+msgid "Duty (Google Calendar)"
+msgstr "Дежурства (Google Calendar)"
+
+#: core/admin.py
+msgid "Duty calendars are configured below (the «Duty: Google calendars (fallback)» section): calendar ID and the «Default» flag. Google Calendar API access is set globally via the environment variables <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, <code>GOOGLE_REFRESH_TOKEN</code> (an OAuth refresh token of an account that has «See all event details» access to these calendars). Without them the duty officer will not be filled in, even if calendars are set here. Event format: summary — the role name, description — the Slack user ID (U.../&lt;@U...&gt;) or an email. Diagnostics: <code>python manage.py gcal_probe --trigger X</code>."
+msgstr ""
+"Календари дежурств настраиваются ниже (раздел «Дежурства: календари Google "
+"(фолбэк)»): ID календаря и флаг «Основной». Доступ к Google Calendar API "
+"задаётся глобально через переменные окружения <code>GOOGLE_CLIENT_ID</code>, "
+"<code>GOOGLE_CLIENT_SECRET</code>, <code>GOOGLE_REFRESH_TOKEN</code> (OAuth "
+"refresh token аккаунта, у которого есть доступ «See all event details» к "
+"этим календарям). Без них дежурный не подставится, даже если календари "
+"указаны здесь. Формат события: summary — имя роли, description — Slack user "
+"ID (U.../&lt;@U...&gt;) или email. Диагностика: <code>python manage.py "
+"gcal_probe --trigger X</code>."
+
+#: core/admin.py
+msgid "Duty (Google Sheets)"
+msgstr "Дежурства (Google Sheets)"
+
+#: core/admin.py core/templates/admin/teams/teams.html
+msgid "Team settings"
+msgstr "Настройки команды"
+
+#: core/admin.py
+msgid "Empty — the global value from «Global settings» is used. Data retention, the Google Calendar timeout and the «department» field are global only and are not overridden here."
+msgstr ""
+"Пусто — берётся глобальное значение из «Глобальных настроек». Хранение "
+"данных, таймаут Google Calendar и поле «отдел» — только глобальные, здесь не "
+"переопределяются."
+
+#: core/admin.py
+msgid "System"
+msgstr "Служебное"
+
+#: core/admin.py
+#, python-format
+msgid "Max %(limit)d characters (Slack limit)."
+msgstr "Макс %(limit)d символов (лимит Slack)."
+
+msgid "Duty officer"
+msgstr "Дежурный"
+
+#: core/admin.py
+msgid "Export to CSV"
+msgstr "Выгрузить в CSV"
+
+#: core/admin.py
+msgid "🟢 Open"
+msgstr "🟢 Открыт"
+
+#: core/admin.py
+msgid "🔵 Answered"
+msgstr "🔵 Отвечено"
+
+#: core/admin.py
+msgid "⚪ Closed"
+msgstr "⚪ Закрыт"
+
+#: core/admin.py core/models.py
+#: core/templates/admin/analytics/team_load.html
+msgid "Normal"
+msgstr "Обычная"
+
+#: core/admin.py
+msgid "🔴 Urgent"
+msgstr "🔴 Срочная"
+
+#: core/admin.py
+msgid "Route"
+msgstr "Маршрут"
+
+#: core/admin.py core/models.py
+#: core/templates/admin/analytics/team_load.html
+msgid "Status"
+msgstr "Статус"
+
+#: bolt/blocks/request_modal.py core/admin.py core/models.py
+#: core/templates/admin/analytics/_request_modal_mockup.html
+#: core/templates/admin/analytics/team_load.html
+msgid "Urgency"
+msgstr "Срочность"
+
+#: core/admin.py
+msgid "Trigger"
+msgstr "Триггер"
+
+#: core/admin.py
+msgid "SLA and working hours"
+msgstr "SLA и рабочее время"
+
+#: core/admin.py
+msgid "Operational notifications"
+msgstr "Операционные уведомления"
+
+msgid "Downtime mode"
+msgstr "Режим недоступности"
+
+#: core/admin.py
+msgid "Behavior"
+msgstr "Поведение"
+
+msgid "Reply text"
+msgstr "Текст ответа"
+
+#: core/admin.py
+#, python-brace-format
+msgid "The exact text the user will see as the reply. Placeholders: {duty_mention}, {channel_link}, {user}."
+msgstr ""
+"Точный текст ответа, который увидит пользователь. Плейсхолдеры: "
+"{duty_mention}, {channel_link}, {user}."
+
+#: core/admin_order.py
+#: core/templates/admin/analytics/member_load.html
+#: core/templates/admin/analytics/team_load.html
+msgid "Analytics"
+msgstr "Аналитика"
+
+#: core/admin_order.py core/dashboards.py
+#: core/templates/admin/analytics/team_load.html
+#: core/templates/admin/analytics/team_load.html
+#: core/templates/admin/core/team/change_form.html
+msgid "Team load"
+msgstr "Нагрузка по командам"
+
+#: core/admin_order.py core/dashboards.py
+#: core/templates/admin/analytics/member_load.html
+#: core/templates/admin/analytics/member_load.html
+msgid "Member load"
+msgstr "Нагрузка по участникам"
+
+#: core/admin_order.py
+msgid "Settings"
+msgstr "Настройки"
+
+msgid "Global settings"
+msgstr "Общие настройки бота"
+
+#: core/admin_order.py core/models.py core/team_management.py
+#: core/templates/admin/analytics/connectivity_check.html
+#: core/templates/admin/analytics/member_load.html
+#: core/templates/admin/teams/delete.html
+#: core/templates/admin/teams/teams.html
+msgid "Teams"
+msgstr "Команды"
+
+#: core/admin_order.py core/models.py
+#: core/templates/admin/analytics/team_load.html
+#: core/templates/admin/teams/teams.html
+msgid "Requests"
+msgstr "Запросы"
+
+#: core/admin_order.py core/models.py
+msgid "Mirror"
+msgstr "Зеркало"
+
+#: core/admin_order.py
+msgid "Instant replies (no request)"
+msgstr "Ответы без заявки"
+
+#: core/admin_order.py
+msgid "Events"
+msgstr "События"
+
+#: core/admin_order.py
+msgid "Other"
+msgstr "Прочее"
+
+#: core/apps.py core/templates/admin/login.html
+msgid "Portal"
+msgstr "Портал"
+
+msgid "No requests for the selected period."
+msgstr "За выбранный период обращений нет. Измените даты или фильтры."
+
+#: core/dashboards.py
+msgid "Created/answered by day chart"
+msgstr "График создано/отвечено по дням"
+
+#: core/dashboards.py
+#, python-format
+msgid "created %(n)s"
+msgstr "создано %(n)s"
+
+#: core/dashboards.py
+#, python-format
+msgid "answered %(n)s"
+msgstr "отвечено %(n)s"
+
+#: core/dashboards.py core/models.py
+#: core/models.py
+#: core/models.py
+msgid "Created"
+msgstr "Создано"
+
+#: bolt/blocks/internal_post.py core/dashboards.py
+#: core/models.py
+#: core/templates/admin/analytics/team_load.html
+#: core/templates/admin/analytics/team_load.html
+msgid "Answered"
+msgstr "Отвечено"
+
+#: core/templates/admin/analytics/member_load.html
+msgid "Answers by member"
+msgstr "Ответы по участникам"
+
+#: core/dashboards.py
+msgid "@duty officer (example)"
+msgstr "@дежурный (пример)"
+
+#: core/dashboards.py
+msgid "#channel (example)"
+msgstr "#канал (пример)"
+
+#: core/dashboards.py
+msgid "@you"
+msgstr "@вы"
+
+#: core/dashboards.py
+msgid "e.g. «Question / consultation», «Report a problem»"
+msgstr "например, «Вопрос / консультация», «Сообщить о проблеме»"
+
+#: core/dashboards.py
+#, python-brace-format
+msgid "e.g. Look here: {channel_link}"
+msgstr "например, Загляните сюда: {channel_link}"
+
+#: core/dashboards.py
+msgid "…or create a new template"
+msgstr "…или создайте новый шаблон"
+
+#: core/dashboards.py
+msgid "— pick an existing template —"
+msgstr "— выбрать из существующих шаблонов —"
+
+#: core/dashboards.py
+msgid "— use the team's default calendar —"
+msgstr "— использовать календарь команды по умолчанию —"
+
+#: core/dashboards.py
+msgid "Pick an existing template OR fill in a new one below — not both."
+msgstr "Выберите существующий шаблон ИЛИ заполните новый ниже — не оба сразу."
+
+#: core/dashboards.py
+msgid "e.g. «mail_lead», «social_lead»"
+msgstr "например, «mail_lead», «social_lead»"
+
+#: core/dashboards.py core/models.py
+#: core/models.py
+#: core/templates/admin/analytics/_request_modal_mockup.html
+#: core/templates/admin/analytics/intake_schema_import.html
+msgid "Request type"
+msgstr "Тип обращения"
+
+#: core/dashboards.py
+#, python-format
+msgid "Could not create the request type: %(errors)s"
+msgstr "Не удалось создать тип обращения: %(errors)s"
+
+#: core/dashboards.py
+#, python-format
+msgid "Could not create the request type «%(name)s»: %(error)s"
+msgstr "Не удалось создать тип обращения «%(name)s»: %(error)s"
+
+#: core/dashboards.py
+#, python-format
+msgid "Request type «%(name)s» created."
+msgstr "Тип обращения «%(name)s» создан."
+
+#: core/dashboards.py
+#: core/templates/admin/analytics/intake_tree_confirm_deactivate.html
+#: core/templates/admin/analytics/intake_tree_confirm_deactivate.html
+msgid "Confirm deactivation"
+msgstr "Подтверждение деактивации"
+
+#: core/dashboards.py
+#, python-format
+msgid "Could not change «%(name)s»: %(error)s"
+msgstr "Не удалось изменить «%(name)s»: %(error)s"
+
+#: core/dashboards.py
+#, python-format
+msgid "Request type «%(name)s» is now active."
+msgstr "Тип обращения «%(name)s» теперь активен."
+
+#: core/dashboards.py
+#, python-format
+msgid "Request type «%(name)s» is now inactive."
+msgstr "Тип обращения «%(name)s» теперь неактивен."
+
+#: core/dashboards.py
+#, python-format
+msgid "Could not add the department to «%(name)s»: %(error)s"
+msgstr "Не удалось добавить отдел в «%(name)s»: %(error)s"
+
+#: core/dashboards.py
+#, python-format
+msgid "Department «%(name)s» added to «%(domain)s»."
+msgstr "Отдел «%(name)s» добавлен в «%(domain)s»."
+
+#: core/dashboards.py
+#, python-format
+msgid "«%(name)s» is already at the edge — nothing to move."
+msgstr "«%(name)s» уже с краю — двигать некуда."
+
+#: core/dashboards.py
+#, python-format
+msgid "Could not rename «%(name)s»: %(errors)s"
+msgstr "Не удалось переименовать «%(name)s»: %(errors)s"
+
+#: core/dashboards.py
+#, python-format
+msgid "Could not rename «%(name)s»: %(error)s"
+msgstr "Не удалось переименовать «%(name)s»: %(error)s"
+
+#: core/dashboards.py
+#, python-format
+msgid "Request type renamed to «%(name)s»."
+msgstr "Тип обращения переименован в «%(name)s»."
+
+#: core/dashboards.py
+#, python-format
+msgid "Could not save the template «%(key)s»: %(errors)s"
+msgstr "Не удалось сохранить шаблон «%(key)s»: %(errors)s"
+
+#: core/dashboards.py
+#, python-format
+msgid "Could not save the template «%(key)s»: %(error)s"
+msgstr "Не удалось сохранить шаблон «%(key)s»: %(error)s"
+
+#: core/dashboards.py
+#, python-format
+msgid "Template «%(key)s» saved."
+msgstr "Шаблон «%(key)s» сохранён."
+
+#: core/dashboards.py
+#, python-format
+msgid "Could not attach «%(name)s»: %(errors)s"
+msgstr "Не удалось прикрепить «%(name)s»: %(errors)s"
+
+#: core/dashboards.py
+#, python-format
+msgid "Could not attach «%(name)s»: %(error)s"
+msgstr "Не удалось прикрепить «%(name)s»: %(error)s"
+
+#: core/dashboards.py
+#: core/dashboards.py core/models.py
+#: core/models.py
+#: core/models.py
+#: core/models.py
+#: core/models.py
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/analytics/intake_tree.html
+#: core/templates/admin/analytics/member_load.html
+#: core/templates/admin/analytics/team_load.html
+#: core/templates/admin/analytics/team_load.html
+#: core/templates/admin/index.html
+#: core/templates/admin/teams/access.html
+#: core/templates/admin/teams/teams.html
+msgid "Team"
+msgstr "Команда"
+
+#: core/dashboards.py
+#: core/dashboards.py
+msgid "CSV file"
+msgstr "CSV-файл"
+
+#: core/dashboards.py
+msgid "Or paste from a spreadsheet"
+msgstr "Или вставьте из таблицы"
+
+#: core/dashboards.py
+msgid "Tab- or «;»-separated pasted text is detected automatically."
+msgstr "Формат вставки (через таб или «;») определяется автоматически."
+
+#: core/dashboards.py
+msgid "Upload a CSV file or paste a table below."
+msgstr "Загрузите CSV-файл или вставьте таблицу ниже."
+
+#: core/dashboards.py
+msgid "File is not valid UTF-8 text — check the file encoding."
+msgstr "Файл не в кодировке UTF-8 — проверьте кодировку файла."
+
+#: core/dashboards.py
+msgid "No data rows found — check the file or pasted text."
+msgstr ""
+"Не найдено ни одной строки с данными — проверьте файл или вставленный текст."
+
+#: core/dashboards.py
+msgid "Or paste the JSON directly"
+msgstr "Или вставьте JSON напрямую"
+
+#: core/dashboards.py
+msgid "Upload a JSON file or paste it below."
+msgstr "Загрузите JSON-файл или вставьте его ниже."
+
+#: core/templates/admin/analytics/config_import.html
+#: core/templates/admin/analytics/config_import.html
+msgid "Configuration — import from a JSON file"
+msgstr "Конфигурация — импорт из JSON-файла"
+
+#: core/dashboards.py
+#: core/templates/admin/analytics/connectivity_check.html
+#: core/templates/admin/analytics/connectivity_check.html
+msgid "Connection check"
+msgstr "Проверка связи"
+
+#: core/templates/admin/analytics/duty_roster_import.html
+msgid "Duty: schedule — CSV import"
+msgstr "Дежурства: расписание — импорт из CSV"
+
+#: core/templates/admin/analytics/duty_roster_gcal_sync.html
+msgid "Duty: schedule — sync from Google Calendar"
+msgstr "Дежурства: расписание — синк из Google Calendar"
+
+#: core/templates/admin/analytics/duty_roster_sheet_sync.html
+msgid "Duty: schedule — sync from Google Sheets"
+msgstr "Дежурства: график — синк из Google Sheets"
+
+#: core/dashboards.py
+msgid "E.g. Jane Doe"
+msgstr "Например, Анна Иванова"
+
+#: core/dashboards.py
+#, python-format
+msgid "Could not add the duty officer: %(errors)s"
+msgstr "Не удалось добавить дежурного: %(errors)s"
+
+#: core/dashboards.py
+#, python-format
+msgid "Could not add the duty officer: %(error)s"
+msgstr "Не удалось добавить дежурного: %(error)s"
+
+#: core/dashboards.py
+#, python-format
+msgid "Duty officer «%(name)s» added."
+msgstr "Дежурный «%(name)s» добавлен."
+
+#: core/dashboards.py
+#, python-format
+msgid "Could not save the name: %(error)s"
+msgstr "Не удалось сохранить имя: %(error)s"
+
+#: core/dashboards.py
+msgid "Saved."
+msgstr "Сохранено."
+
+#: core/dashboards.py
+msgid "Name cannot be empty."
+msgstr "Имя не может быть пустым."
+
+#: core/dashboards.py
+#, python-format
+msgid "Could not save the duty officer: %(error)s"
+msgstr "Не удалось сохранить дежурного: %(error)s"
+
+#: core/dashboards.py
+#, python-format
+msgid "Could not assign: %(error)s"
+msgstr "Не удалось назначить: %(error)s"
+
+#: core/dashboards.py
+msgid "Confirm the checkbox to remove past shifts."
+msgstr "Подтвердите флажком удаление прошлых дежурств."
+
+#: core/dashboards.py
+#, python-format
+msgid "Removed %(n)s past duty shifts."
+msgstr "Удалено %(n)s прошлых дежурств."
+
+#: core/dashboards.py
+msgid "Nothing to remove — no past shifts."
+msgstr "Нечего удалять — нет прошлых дежурств."
+
+#: core/dashboards.py
+#, python-format
+msgid "Could not import: %(errors)s"
+msgstr "Не удалось импортировать: %(errors)s"
+
+#: core/dashboards.py core/team_management.py
+msgid "Team created"
+msgstr "Команда создана"
+
+#: core/dashboards.py
+msgid "Create a team"
+msgstr "Создать команду"
+
+#: core/dashboards.py
+msgid "Duty filled in"
+msgstr "Дежурства заполнены"
+
+#: core/models.py
+msgid "Prefix must be at most 8 characters."
+msgstr "Префикс не длиннее 8 символов."
+
+#: core/models.py
+msgid "Prefix must not contain spaces."
+msgstr "Префикс не должен содержать пробелов."
+
+#: core/models.py
+msgid "Prefix must not contain letters/digits/`_`/`-` (otherwise it merges with the trigger word). Use, e.g., ! ? . > ^ $"
+msgstr ""
+"Префикс не должен содержать буквы/цифры/`_`/`-` (иначе он сольётся со словом-"
+"триггером). Используйте, напр., ! ? . > ^ $"
+
+#: core/models.py
+#, python-format
+msgid "Longer than the Slack limit for this option — max %(limit)d characters (currently %(length)d)."
+msgstr ""
+"Длиннее лимита Slack для этого варианта — максимум %(limit)d символов "
+"(сейчас %(length)d)."
+
+#: core/models.py core/templates/admin/analytics/team_load.html
+#: core/templates/admin/analytics/team_load.html
+msgid "Urgent"
+msgstr "Срочная"
+
+#: core/models.py core/templates/admin/analytics/team_load.html
+#: core/templates/admin/analytics/team_load.html
+msgid "Open"
+msgstr "Открыт"
+
+#: core/models.py
+#: core/templates/admin/analytics/team_load.html
+#: core/templates/admin/analytics/team_load.html
+msgid "Closed"
+msgstr "Закрыт"
+
+#: core/models.py
+msgid "Source → Internal"
+msgstr "Исходный канал → Канал команды"
+
+#: core/models.py
+msgid "Internal → Source"
+msgstr "Канал команды → Исходный канал"
+
+#: core/models.py
+msgid "Pending / retrying"
+msgstr "Ожидает / в ретраях"
+
+#: core/models.py
+msgid "Claimed, posting"
+msgstr "Захвачен, идёт пост"
+
+#: core/models.py
+msgid "Text delivered"
+msgstr "Текст доставлен"
+
+#: core/models.py
+msgid "Retries exhausted"
+msgstr "Ретраи исчерпаны"
+
+#: core/models.py
+msgid "Claimed, uploading"
+msgstr "Захвачен, идёт загрузка"
+
+#: core/models.py
+msgid "Attachments copied"
+msgstr "Вложения скопированы"
+
+#: core/models.py
+msgid "No attachments"
+msgstr "Вложений нет"
+
+#: core/models.py
+msgid "Trigger word"
+msgstr "Слово-триггер"
+
+#: core/models.py
+msgid "Time zone"
+msgstr "Часовой пояс"
+
+#: core/models.py
+msgid "Duty schedule — Google Sheets link"
+msgstr "Ссылка на график дежурств — Google Sheets"
+
+#: core/models.py
+#: core/models.py
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/analytics/duty_page.html
+msgid "Active"
+msgstr "Активна"
+
+#: core/models.py
+msgid "Created by (Slack ID)"
+msgstr "Создатель (Slack ID)"
+
+#: core/models.py
+msgid "Updated"
+msgstr "Обновлено"
+
+#: core/models.py
+msgid "Empty — the global value from «Global settings» is used."
+msgstr "Пусто — берётся глобальное значение из «Глобальных настроек»."
+
+#: core/models.py
+msgid "Trigger prefix"
+msgstr "Префикс вызова"
+
+msgid "Work day start"
+msgstr "Начало рабочего дня"
+
+msgid "Work day end"
+msgstr "Конец рабочего дня"
+
+#: core/models.py
+msgid "Skip weekends"
+msgstr "Пропускать выходные"
+
+msgid "Bot language in Slack"
+msgstr "Язык бота в Slack"
+
+#: core/models.py
+msgid "Work day start must be strictly earlier than its end."
+msgstr "Начало рабочего дня должно быть строго раньше конца."
+
+#: core/models.py
+msgid "Effective work window is invalid: the start (taking inheritance from «Global settings» into account) must be earlier than the end. Set both fields consistently."
+msgstr ""
+"Эффективное рабочее окно некорректно: начало (с учётом наследования из "
+"«Глобальных настроек») должно быть раньше конца. Задайте оба поля "
+"согласованно."
+
+#: core/models.py
+#: core/templates/admin/analytics/duty_page.html
+msgid "Slack ID"
+msgstr "Slack ID"
+
+#: core/models.py
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/analytics/duty_page.html
+msgid "Name"
+msgstr "Название"
+
+#: core/models.py
+msgid "Description"
+msgstr "Описание"
+
+#: core/models.py
+msgid "Sort order"
+msgstr "Порядок"
+
+msgid "Duty role"
+msgstr "Роль дежурного"
+
+#: core/models.py
+msgid "The duty calendar belongs to a different team."
+msgstr "Календарь дежурств принадлежит другой команде."
+
+#: core/models.py
+msgid "The request type belongs to a different team."
+msgstr "Тип обращения принадлежит другой команде."
+
+#: core/models.py
+msgid "A department cannot have its own departments (one level only)."
+msgstr "Отдел не может иметь собственные отделы (только один уровень)."
+
+#: core/models.py
+msgid "Departments are only available for the «Create a request» outcome."
+msgstr "Отделы доступны только для концовки «Создать заявку»."
+
+#: core/models.py
+msgid "Request"
+msgstr "Запрос"
+
+#: core/models.py
+msgid "Source root ts (thread root)"
+msgstr "Идентификатор исходной ветки (ts)"
+
+#: core/models.py
+msgid "Source invocation ts (message with !trigger)"
+msgstr "Идентификатор сообщения с командой (ts)"
+
+#: core/models.py
+msgid "Author (Slack ID)"
+msgstr "Автор (Slack ID)"
+
+#: core/models.py
+msgid "Author (name from Slack)"
+msgstr "Автор (имя из Slack)"
+
+msgid "Author (department)"
+msgstr "Отдел автора"
+
+#: core/models.py
+msgid "Duty officer at creation (Slack ID)"
+msgstr "Дежурный при создании (Slack ID)"
+
+#: core/models.py
+msgid "Duty officer at creation (name)"
+msgstr "Дежурный при создании (имя)"
+
+#: core/models.py
+msgid "Answered by (Slack ID)"
+msgstr "Кто ответил (Slack ID)"
+
+#: core/models.py
+msgid "Who actually sent the answer."
+msgstr "Кто фактически отправил ответ."
+
+#: core/models.py
+msgid "Last activity"
+msgstr "Последняя активность"
+
+#: core/models.py
+msgid "Used to compute auto-close on inactivity."
+msgstr "По ней считается автозакрытие по неактивности."
+
+#: core/models.py
+msgid "Last clarification"
+msgstr "Последнее уточнение"
+
+#: core/models.py
+msgid "Matched duty calendar"
+msgstr "Сработавший календарь дежурств"
+
+#: core/models.py
+msgid "The calendar the duty officer was found in."
+msgstr "Календарь, по которому нашли дежурного."
+
+#: core/models.py
+msgid "Question text"
+msgstr "Текст вопроса"
+
+msgid "SLA deadline"
+msgstr "Срок по SLA"
+
+#: core/models.py
+msgid "Breach notification"
+msgstr "Уведомление о просрочке"
+
+#: core/models.py
+msgid "Direction"
+msgstr "Направление"
+
+#: core/models.py
+msgid "Text status"
+msgstr "Статус текста"
+
+#: core/models.py
+msgid "Text error"
+msgstr "Ошибка текста"
+
+#: core/models.py
+msgid "Text delivery attempts"
+msgstr "Попытки доставки текста"
+
+#: core/models.py
+msgid "Text claim time (PENDING→SENDING)"
+msgstr "Время захвата текста (PENDING→SENDING)"
+
+#: core/models.py
+msgid "Expected source file_id"
+msgstr "Ожидаемые file_id источника"
+
+#: core/models.py
+msgid "Already copied source file_id"
+msgstr "Уже скопированные file_id источника"
+
+#: core/models.py
+msgid "ts of internal messages with mirrored files"
+msgstr "Идентификаторы сообщений с копиями файлов в канале команды (ts)"
+
+#: core/models.py
+msgid "Attachments status"
+msgstr "Статус вложений"
+
+#: core/models.py
+msgid "Attachments error"
+msgstr "Ошибка вложений"
+
+#: core/models.py
+msgid "Attachment copy attempts"
+msgstr "Попытки копирования вложений"
+
+#: core/models.py
+msgid "Files claim time (PENDING→SENDING)"
+msgstr "Время захвата файлов (PENDING→SENDING)"
+
+#: core/models.py
+msgid "Data retention (days)"
+msgstr "Хранение данных (дней)"
+
+msgid "Global only, not changed per team."
+msgstr "Действует для всех команд. В настройках команды изменить нельзя."
+
+#: core/models.py
+msgid "Google Calendar timeout (s)"
+msgstr "Таймаут Google Calendar (с)"
+
+#: core/models.py
+msgid "Global only."
+msgstr "Только глобально."
+
+#: core/models.py
+msgid "«Department» field in Slack"
+msgstr "Поле «отдел» в Slack"
+
+#: core/models.py
+msgid "Optional. ID of the profile field the author's department is taken from. In Slack: org admin → Profile field manager → the field → ID like «Xf0123ABCDEF». Global only."
+msgstr ""
+"Необязательно. ID поля профиля, откуда берём отдел автора. В Slack: админка "
+"организации → Profile field manager → нужное поле → ID вида «Xf0123ABCDEF». "
+"Только глобально."
+
+#: core/models.py
+msgid "Failure notifications enabled"
+msgstr "Уведомления о сбоях включены"
+
+#: core/models.py
+msgid "Weekly digest enabled"
+msgstr "Еженедельная сводка включена"
+
+#: core/models.py
+msgid "Load and SLA digest for all teams — on Mondays."
+msgstr "Сводка по нагрузке и SLA всех команд — по понедельникам."
+
+msgid "Downtime message"
+msgstr "Ответ при недоступности"
+
+#: core/models.py
+#, python-format
+msgid "Longer than the Slack text limit — max %(limit)d characters (currently %(length)d)."
+msgstr ""
+"Длиннее лимита Slack для текста — максимум %(limit)d символов (сейчас "
+"%(length)d)."
+
+#: core/models.py
+msgid "Processed event"
+msgstr "Обработанное событие"
+
+#: core/models.py
+msgid "Processed events"
+msgstr "Обработанные события"
+
+#: core/models.py
+msgid "Event key"
+msgstr "Ключ события"
+
+#: core/models.py
+msgid "Processed"
+msgstr "Обработано"
+
+#: core/models.py
+msgid "Duty calendar (fallback)"
+msgstr "Календарь дежурств (фолбэк)"
+
+#: core/models.py
+msgid "Duty calendars (fallback)"
+msgstr "Календари дежурств (фолбэк)"
+
+#: core/models.py
+msgid "E.g. c_abc123@group.calendar.google.com"
+msgstr "Напр. c_abc123@group.calendar.google.com"
+
+#: core/models.py
+msgid "Default calendar"
+msgstr "Календарь по умолчанию"
+
+#: core/models.py
+msgid "Used when no rule has matched."
+msgstr "Берётся, когда ни одно правило не сработало."
+
+#: core/models.py
+msgid " (default)"
+msgstr " (основной)"
+
+msgid "Duty officers"
+msgstr "Дежурные"
+
+#: core/models.py core/templates/admin/analytics/_duty_matrix.html
+msgid "Display name"
+msgstr "Отображаемое имя"
+
+#: core/models.py
+msgid "Manual"
+msgstr "Вручную"
+
+#: core/models.py
+msgid "Google Calendar sync"
+msgstr "Синк из Google Calendar"
+
+#: core/models.py
+msgid "Google Sheets sync"
+msgstr "Синк из Google Sheets"
+
+#: core/models.py core/templates/admin/analytics/_duty_matrix.html
+msgid "Date"
+msgstr "Дата"
+
+#: core/models.py
+msgid "Source"
+msgstr "Источник"
+
+#: core/models.py
+msgid "The duty member belongs to a different team."
+msgstr "Дежурный принадлежит другой команде."
+
+#: core/models.py
+msgid "Request types"
+msgstr "Типы обращений"
+
+#: core/models.py
+msgid "Key"
+msgstr "Ключ"
+
+#: core/models.py
+msgid "Instant reply"
+msgstr "Ответ без заявки"
+
+#: core/models.py
+msgid "Instant replies"
+msgstr "Ответы без заявки"
+
+#: core/models.py
+msgid "Message ts"
+msgstr "ts сообщения"
+
+#: core/services/config_import.py
+#, python-format
+msgid "Not a valid JSON file: %(error)s"
+msgstr "Некорректный JSON-файл: %(error)s"
+
+#: core/services/config_import.py
+msgid "Expected a config export JSON with \"schema_version\" and \"models\" keys."
+msgstr ""
+"Ожидался JSON экспорта конфигурации с ключами «schema_version» и «models»."
+
+#: core/services/config_import.py
+#, python-format
+msgid "File schema_version=%(file)s does not match the app's current %(current)s — export again from a matching app version."
+msgstr ""
+"schema_version файла=%(file)s не совпадает с текущим %(current)s приложения "
+"— экспортируйте заново из подходящей версии приложения."
+
+#: core/services/config_import.py
+msgid "Missing \"team\"."
+msgstr "Не указано «team»."
+
+#: core/services/config_import.py
+#, python-format
+msgid "Unknown team \"%(trigger)s\"."
+msgstr "Неизвестная команда «%(trigger)s»."
+
+#: core/services/config_import.py
+#, python-format
+msgid "Unknown duty calendar \"%(name)s\" for team \"%(team)s\"."
+msgstr "Неизвестный календарь дежурств «%(name)s» для команды «%(team)s»."
+
+#: core/services/config_import.py
+#, python-format
+msgid "Unknown outcome template \"%(key)s\" for team \"%(team)s\"."
+msgstr "Неизвестный шаблон концовки «%(key)s» для команды «%(team)s»."
+
+#: core/services/config_import.py
+#, python-format
+msgid "Unknown request type \"%(name)s\" for team \"%(team)s\"."
+msgstr "Неизвестный тип обращения «%(name)s» для команды «%(team)s»."
+
+#: core/services/config_import.py
+msgid "Missing \"trigger\"."
+msgstr "Не указан «trigger»."
+
+#: core/services/config_import.py
+#: core/services/config_import.py
+msgid "Missing \"name\"."
+msgstr "Не указано «name»."
+
+#: core/services/config_import.py
+msgid "Missing \"slack_user_id\"."
+msgstr "Не указан «slack_user_id»."
+
+#: core/services/config_import.py
+msgid "Missing \"key\"."
+msgstr "Не указан «key»."
+
+#: core/services/intake.py
+msgid "The department must have its own duty role set."
+msgstr "У отдела должна быть своя роль дежурства."
+
+#: core/services/intake_import.py
+msgid "(empty)"
+msgstr "(пусто)"
+
+#: core/services/intake_import.py
+msgid "Column «domain» (zone_name) not found — check the header row against the example file."
+msgstr ""
+"Не найдена колонка «домен» (zone_name) — сверьте строку заголовка с примером "
+"файла."
+
+#: core/services/slack_setup_check.py
+msgid "Invite the bot: type `/invite @portal-for-slack` in the channel."
+msgstr "Пригласите бота: в канале напишите `/invite @portal-for-slack`."
+
+#: core/services/slack_setup_check.py
+#, python-format
+msgid "Slack rejected the token (%(err)s). Check SLACK_OAUTH_TOKEN in the service settings."
+msgstr ""
+"Slack не принял токен (%(err)s). Проверьте SLACK_OAUTH_TOKEN в настройках "
+"сервиса."
+
+#: core/services/slack_setup_check.py
+msgid "Slack didn't respond in time. Check the network and retry the check."
+msgstr "Slack не ответил вовремя. Проверьте сеть и повторите проверку."
+
+#: core/services/slack_setup_check.py
+msgid "Channel check skipped — fix the token first."
+msgstr "Проверка канала пропущена — сначала почините токен."
+
+#: core/services/slack_setup_check.py
+#, python-format
+msgid "Channel found (#%(name)s), the bot is invited."
+msgstr "Канал найден (#%(name)s), бот приглашён."
+
+#: core/services/slack_setup_check.py
+msgid "Channel found, the bot is invited."
+msgstr "Канал найден, бот приглашён."
+
+#: core/services/slack_setup_check.py
+#, python-format
+msgid "Channel found, but the bot is not in it. %(hint)s"
+msgstr "Канал найден, но бот не в нём. %(hint)s"
+
+#: core/services/slack_setup_check.py
+#, python-format
+msgid "Slack returned an error (%(err)s) while checking the channel."
+msgstr "Slack вернул ошибку (%(err)s) при проверке канала."
+
+#: core/services/slack_setup_check.py
+msgid "Slack didn't respond in time while checking the channel. Retry the check."
+msgstr "Slack не ответил вовремя при проверке канала. Повторите проверку."
+
+#: core/templates/admin/actions.html
+msgid "Run the selected action"
+msgstr "Выполнить выбранное действие"
+
+#: core/templates/admin/actions.html
+msgid "Click here to select the objects across all pages"
+msgstr "Нажмите здесь, чтобы выбрать объекты со всех страниц"
+
+#: core/templates/admin/actions.html
+#, python-format
+msgid "Select all %(total_count)s %(module_name)s"
+msgstr "Выбрать всех %(total_count)s %(module_name)s"
+
+#: core/templates/admin/actions.html
+msgid "Clear selection"
+msgstr "Очистить выбор"
+
+#: core/services/sla_format.py
+#: core/templates/admin/analytics/_duty_matrix.html
+msgid "today"
+msgstr "сегодня"
+
+#: core/templates/admin/analytics/_duty_matrix.html
+msgid "Save"
+msgstr "Сохранить"
+
+#: core/templates/admin/analytics/_duty_matrix.html
+#: core/templates/admin/analytics/_duty_matrix.html
+msgid "Assign"
+msgstr "Назначить"
+
+#: core/templates/admin/analytics/_duty_matrix.html
+msgid "I understand — this removes past shifts, it cannot be undone."
+msgstr "Понимаю — это удалит прошедшие смены, отменить нельзя."
+
+#: core/templates/admin/analytics/_duty_matrix.html
+msgid "Remove past shifts"
+msgstr "Удалить прошедшие смены"
+
+#: core/templates/admin/analytics/_intake_tree_preview_tab.html
+#, python-format
+msgid "See what happens when someone contacts <b>%(team)s</b> in Slack."
+msgstr "Посмотрите, как сотрудник отправит обращение в команду <b>%(team)s</b> в Slack."
+
+#: core/templates/admin/analytics/_intake_tree_preview_tab.html
+msgid "What's your question?"
+msgstr "Какой у вас вопрос?"
+
+#: bolt/blocks/intake_wizard.py bolt/blocks/request_modal.py
+#: core/templates/admin/analytics/_intake_tree_preview_tab.html
+#: core/templates/admin/analytics/_intake_tree_preview_tab.html
+msgid "Back"
+msgstr "Назад"
+
+#: core/templates/admin/analytics/_intake_tree_preview_tab.html
+msgid "What's it about?"
+msgstr "О чём?"
+
+#: core/templates/admin/analytics/_intake_tree_preview_tab.html
+msgid "Start over"
+msgstr "Сначала"
+
+#: core/templates/admin/analytics/_intake_tree_preview_tab.html
+#: core/templates/admin/analytics/_intake_tree_preview_tab.html
+msgid "Opens the request form below."
+msgstr "Откроет форму заявки ниже."
+
+msgid "Form modal preview"
+msgstr "Предпросмотр формы обращения"
+
+msgid "Choose the question domain"
+msgstr "Выберите направление"
+
+#: core/templates/admin/analytics/_request_modal_mockup.html
+msgid "Required"
+msgstr "Обязательное"
+
+msgid "— the team has no active domains: the block in the modal is replaced with a 'can be skipped' hint —"
+msgstr "У команды нет активных направлений. В форме обращения этот шаг можно пропустить."
+
+#: core/templates/admin/analytics/_request_modal_mockup.html
+msgid "Clarification"
+msgstr "Уточнение"
+
+#: core/templates/admin/analytics/_request_modal_mockup.html
+#: core/templates/admin/analytics/_request_modal_mockup.html
+msgid "(optional)"
+msgstr "(необязательно)"
+
+msgid "Add details, links, screenshot references — help us understand the problem."
+msgstr "Добавьте подробности, ссылки и скриншоты."
+
+#: core/templates/admin/analytics/_request_modal_mockup.html
+msgid "Urgent request — the deadline is counted in working hours"
+msgstr "Срочный запрос — срок считается по рабочим часам"
+
+#: core/templates/admin/analytics/_request_modal_mockup.html
+msgid "Submit"
+msgstr "Отправить"
+
+#: core/templates/admin/analytics/_zone_departments.html
+msgid "Departments"
+msgstr "Отделы"
+
+msgid "inactive"
+msgstr "Отключено"
+
+msgid "Add department"
+msgstr "Добавить отдел"
+
+#: core/templates/admin/analytics/config_import.html
+#: core/templates/admin/analytics/connectivity_check.html
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/analytics/duty_roster_gcal_sync.html
+#: core/templates/admin/analytics/duty_roster_import.html
+#: core/templates/admin/analytics/duty_roster_sheet_sync.html
+#: core/templates/admin/analytics/intake_schema_import.html
+#: core/templates/admin/analytics/intake_tree.html
+#: core/templates/admin/analytics/intake_tree_confirm_deactivate.html
+#: core/templates/admin/analytics/member_load.html
+#: core/templates/admin/analytics/team_load.html
+#: core/templates/admin/change_form.html
+#: core/templates/admin/change_list.html
+#: core/templates/admin/teams/access.html
+#: core/templates/admin/teams/delete.html
+#: core/templates/admin/teams/teams.html
+msgid "Home"
+msgstr "Главная"
+
+#: core/templates/admin/analytics/config_import.html
+msgid "Export configuration"
+msgstr "Экспорт конфигурации"
+
+#: core/templates/admin/analytics/config_import.html
+#, python-format
+msgid "Created (%(model)s): %(n)s"
+msgstr "Создано (%(model)s): %(n)s"
+
+#: core/templates/admin/analytics/config_import.html
+#, python-format
+msgid "Updated (%(model)s): %(n)s"
+msgstr "Обновлено (%(model)s): %(n)s"
+
+#: core/templates/admin/analytics/config_import.html
+#: core/templates/admin/analytics/intake_schema_import.html
+msgid "Rows skipped (not saved):"
+msgstr "Строки пропущены (не сохранены):"
+
+#: core/templates/admin/analytics/config_import.html
+#: core/templates/admin/analytics/config_import.html
+#: core/templates/admin/analytics/config_import.html
+msgid "Model"
+msgstr "Модель"
+
+#: core/templates/admin/analytics/config_import.html
+#: core/templates/admin/analytics/config_import.html
+#: core/templates/admin/analytics/intake_schema_import.html
+#: core/templates/admin/analytics/intake_schema_import.html
+msgid "Problem"
+msgstr "Проблема"
+
+#: core/templates/admin/analytics/config_import.html
+msgid "Some references could not be resolved — fix the source file (see the list below) and preview again. Nothing was saved."
+msgstr ""
+"Некоторые ссылки не удалось разрешить — исправьте исходный файл (см. список "
+"ниже) и посмотрите предпросмотр снова. Ничего не сохранено."
+
+#: core/templates/admin/analytics/config_import.html
+#, python-format
+msgid "Will create (%(model)s): %(n)s"
+msgstr "Будет создано (%(model)s): %(n)s"
+
+#: core/templates/admin/analytics/config_import.html
+#, python-format
+msgid "Will update (%(model)s): %(n)s"
+msgstr "Будет обновлено (%(model)s): %(n)s"
+
+#: core/templates/admin/analytics/config_import.html
+#: core/templates/admin/analytics/intake_schema_import.html
+msgid "Problems (these rows won't be saved):"
+msgstr "Проблемы (эти строки не будут сохранены):"
+
+#: core/templates/admin/analytics/config_import.html
+msgid "Unresolved references (block the whole import):"
+msgstr "Неразрешённые ссылки (блокируют весь импорт):"
+
+#: core/templates/admin/analytics/config_import.html
+msgid "Reference"
+msgstr "Ссылка"
+
+#: core/templates/admin/analytics/member_load.html
+#: core/templates/admin/analytics/team_load.html
+msgid "Apply"
+msgstr "Применить"
+
+#: core/templates/admin/analytics/connectivity_check.html
+#: core/templates/admin/core/team/change_form.html
+#: core/templates/admin/teams/teams.html
+msgid "Check connection"
+msgstr "Проверить связь"
+
+#: core/templates/admin/analytics/connectivity_check.html
+msgid "Check results"
+msgstr "Результаты проверки"
+
+#: core/templates/admin/analytics/connectivity_check.html
+#: core/templates/admin/analytics/connectivity_check.html
+msgid "OK"
+msgstr "OK"
+
+#: core/templates/admin/analytics/connectivity_check.html
+msgid "Slack token"
+msgstr "Токен Slack"
+
+#: core/templates/admin/analytics/connectivity_check.html
+msgid ""
+"The check calls Slack directly (<code>auth.test</code>, <code>conversations.info</code>) —\n"
+"  it publishes nothing to the channel."
+msgstr ""
+"Проверка вызывает Slack напрямую (<code>auth.test</code>, "
+"<code>conversations.info</code>) — ничего не публикует в канал."
+
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/analytics/intake_tree.html
+msgid "Show"
+msgstr "Показать"
+
+#: core/templates/admin/analytics/duty_page.html
+msgid "No teams available."
+msgstr "Нет доступных команд."
+
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/analytics/intake_tree.html
+#: core/templates/admin/analytics/intake_tree.html
+#: core/templates/admin/analytics/intake_tree.html
+msgid "Save name"
+msgstr "Сохранить имя"
+
+msgid "active"
+msgstr "Включено"
+
+msgid "Deactivate"
+msgstr "Отключить"
+
+#: core/templates/admin/analytics/duty_page.html
+msgid "Add"
+msgstr "Добавить"
+
+#: core/templates/admin/analytics/duty_page.html
+#, python-format
+msgid "Time zone: <b>%(tz)s</b>."
+msgstr "Часовой пояс: <b>%(tz)s</b>."
+
+#: core/templates/admin/analytics/duty_page.html
+msgid "Default"
+msgstr "Основной"
+
+#: core/templates/admin/analytics/duty_page.html
+msgid "default"
+msgstr "основной"
+
+#: core/templates/admin/analytics/duty_page.html
+msgid "No fallback calendars configured."
+msgstr "Резервные календари не настроены."
+
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/analytics/duty_roster_import.html
+msgid "CSV import"
+msgstr "Импорт из CSV"
+
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/analytics/duty_roster_import.html
+msgid "Import"
+msgstr "Импортировать"
+
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/analytics/duty_roster_import.html
+#, python-format
+msgid "Created: %(created)s · Updated: %(updated)s · Errors: %(errors)s"
+msgstr "Создано: %(created)s · Обновлено: %(updated)s · Ошибок: %(errors)s"
+
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/analytics/duty_roster_import.html
+#: core/templates/admin/analytics/intake_schema_import.html
+#: core/templates/admin/analytics/intake_schema_import.html
+#: core/templates/admin/analytics/intake_schema_import.html
+msgid "Line"
+msgstr "Строка"
+
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/analytics/duty_roster_import.html
+msgid "Error"
+msgstr "Ошибка"
+
+#: core/templates/admin/analytics/duty_page.html
+msgid "Google Calendar"
+msgstr "Google Calendar"
+
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/core/dutyrosterentry/change_list.html
+msgid "Sync from Google Calendar now"
+msgstr "Синхронизировать из Google Calendar сейчас"
+
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/analytics/duty_page.html
+#, python-format
+msgid "Created: %(created)s · Updated: %(updated)s · Deleted: %(deleted)s"
+msgstr "Создано: %(created)s · Обновлено: %(updated)s · Удалено: %(deleted)s"
+
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/analytics/duty_roster_gcal_sync.html
+#: core/templates/admin/analytics/duty_roster_sheet_sync.html
+msgid "Issue"
+msgstr "Проблема"
+
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/analytics/duty_page.html
+msgid "Google Sheets"
+msgstr "Google Sheets"
+
+#: core/templates/admin/analytics/duty_page.html
+#: core/templates/admin/core/dutyrosterentry/change_list.html
+msgid "Sync from Google Sheets now"
+msgstr "Синхронизировать из Google Sheets сейчас"
+
+#: core/templates/admin/analytics/duty_page.html
+msgid "Set the link in team settings →"
+msgstr "Укажите ссылку в настройках команды →"
+
+#: core/templates/admin/analytics/duty_page.html
+msgid "Format examples"
+msgstr "Примеры формата"
+
+#: core/templates/admin/analytics/duty_page.html
+msgid "Anna Ivanova"
+msgstr "Анна Иванова"
+
+#: core/templates/admin/analytics/duty_roster_gcal_sync.html
+msgid "Sync from Google Calendar"
+msgstr "Синк из Google Calendar"
+
+#: core/templates/admin/analytics/duty_roster_gcal_sync.html
+#: core/templates/admin/analytics/duty_roster_sheet_sync.html
+msgid "Sync now"
+msgstr "Синхронизировать"
+
+#: core/templates/admin/analytics/duty_roster_gcal_sync.html
+#: core/templates/admin/analytics/duty_roster_sheet_sync.html
+msgid "Sync result"
+msgstr "Результат синхронизации"
+
+#: core/templates/admin/analytics/duty_roster_gcal_sync.html
+#: core/templates/admin/analytics/duty_roster_sheet_sync.html
+#, python-format
+msgid "Created: %(created)s · Updated: %(updated)s · Deleted: %(deleted)s · New duty members: %(members_created)s"
+msgstr ""
+"Создано: %(created)s · Обновлено: %(updated)s · Удалено: %(deleted)s · Новых "
+"дежурных: %(members_created)s"
+
+#: core/templates/admin/analytics/duty_roster_import.html
+msgid ""
+"Columns: <code>date</code> (YYYY-MM-DD), <code>role</code> (slug; empty means «default»),\n"
+"  and either <code>slack_user_id</code> or <code>display_name</code> — resolved against the selected\n"
+"  team's existing duty members (the import does not create new members)."
+msgstr ""
+"Колонки: <code>date</code> (ГГГГ-ММ-ДД), <code>role</code> (слаг; пусто — "
+"значит «default»),\n"
+"  и либо <code>slack_user_id</code>, либо <code>display_name</code> — "
+"сверяется с уже заведёнными\n"
+"  дежурными этой команды (импорт не создаёт новых дежурных)."
+
+#: core/templates/admin/analytics/duty_roster_import.html
+msgid "Import result"
+msgstr "Результат импорта"
+
+#: core/templates/admin/analytics/duty_roster_sheet_sync.html
+msgid "Sync from Google Sheets"
+msgstr "Синк из Google Sheets"
+
+#: core/templates/admin/analytics/intake_schema_import.html
+msgctxt "breadcrumb, noun"
+msgid "Import"
+msgstr "Импорт"
+
+#: core/templates/admin/analytics/intake_schema_import.html
+msgid "Upload a CSV or paste a table from Excel/Google Sheets — columns as in the example:"
+msgstr ""
+"Загрузите CSV или вставьте таблицу из Excel/Google Sheets — колонки как в "
+"примере:"
+
+#: core/templates/admin/analytics/intake_schema_import.html
+msgid "Download an example CSV"
+msgstr "Скачать пример CSV"
+
+#: core/templates/admin/analytics/intake_schema_import.html
+#, python-format
+msgid "Request types created: %(n)s"
+msgstr "Создано типов обращений: %(n)s"
+
+#: core/templates/admin/analytics/intake_schema_import.html
+#, python-format
+msgid "Request types updated: %(n)s"
+msgstr "Обновлено типов обращений: %(n)s"
+
+#: core/templates/admin/analytics/intake_schema_import.html
+#, python-format
+msgid "Templates created: %(n)s"
+msgstr "Создано шаблонов: %(n)s"
+
+#: core/templates/admin/analytics/intake_schema_import.html
+#, python-format
+msgid "Templates updated: %(n)s"
+msgstr "Обновлено шаблонов: %(n)s"
+
+#: core/templates/admin/analytics/intake_schema_import.html
+#, python-format
+msgid "Will create request types: %(n)s"
+msgstr "Будет создано типов обращений: %(n)s"
+
+#: core/templates/admin/analytics/intake_schema_import.html
+#, python-format
+msgid "Will update request types: %(n)s"
+msgstr "Будет обновлено типов обращений: %(n)s"
+
+#: core/templates/admin/analytics/intake_schema_import.html
+#, python-format
+msgid "Will create templates: %(n)s"
+msgstr "Будет создано шаблонов: %(n)s"
+
+#: core/templates/admin/analytics/intake_schema_import.html
+#, python-format
+msgid "Will update templates: %(n)s"
+msgstr "Будет обновлено шаблонов: %(n)s"
+
+#: core/templates/admin/analytics/intake_schema_import.html
+#: core/templates/admin/analytics/intake_schema_import.html
+msgid "Recognized as"
+msgstr "Распознано как"
+
+#: core/templates/admin/analytics/intake_schema_import.html
+msgid "— pick one —"
+msgstr "— выберите —"
+
+#: core/templates/admin/analytics/intake_schema_import.html
+msgid "Leave the request type cell empty to continue the previous row — same «merged cell» pattern as a spreadsheet export."
+msgstr ""
+"Оставьте ячейку типа обращения пустой, чтобы продолжить предыдущую строку — "
+"как объединённая ячейка при экспорте таблицы."
+
+#: core/templates/admin/analytics/intake_schema_import.html
+msgid "Written as…"
+msgstr "Написано как…"
+
+#: core/templates/admin/analytics/intake_tree.html
+#: core/templates/admin/app_list.html
+msgid "View"
+msgstr "Просмотр"
+
+#: core/templates/admin/analytics/intake_tree.html
+#, python-format
+msgid "&#9888; More than %(n)s active path — step 1 of the wizard falls back from radio buttons to a dropdown (static_select)."
+msgid_plural "&#9888; More than %(n)s active paths — step 1 of the wizard falls back from radio buttons to a dropdown (static_select)."
+msgstr[0] ""
+"&#9888; Активных путей больше %(n)s — шаг 1 мастера переключается с radio "
+"buttons на выпадающий список (static_select)."
+msgstr[1] ""
+"&#9888; Активных путей больше %(n)s — шаг 1 мастера переключается с radio "
+"buttons на выпадающий список (static_select)."
+msgstr[2] ""
+"&#9888; Активных путей больше %(n)s — шаг 1 мастера переключается с radio "
+"buttons на выпадающий список (static_select)."
+
+#: core/templates/admin/analytics/intake_tree.html
+msgid "Create first request type"
+msgstr "Создать первый тип обращения"
+
+#: core/templates/admin/analytics/intake_tree.html
+msgid "Already have a ready-made scheme in a spreadsheet?"
+msgstr "Уже есть готовая схема в таблице?"
+
+#: core/templates/admin/analytics/intake_tree.html
+msgid "Import from a spreadsheet →"
+msgstr "Импортировать из таблицы →"
+
+#: core/templates/admin/analytics/intake_tree.html
+#: core/templates/admin/analytics/intake_tree.html
+msgid "Move up"
+msgstr "Переместить выше"
+
+#: core/templates/admin/analytics/intake_tree.html
+#: core/templates/admin/analytics/intake_tree.html
+msgid "Move down"
+msgstr "Переместить ниже"
+
+#: core/templates/admin/analytics/intake_tree.html
+#: core/templates/admin/analytics/intake_tree.html
+#: core/templates/admin/analytics/intake_tree.html
+msgid "Delete"
+msgstr "Удалить"
+
+#: core/templates/admin/analytics/intake_tree.html
+#: core/templates/admin/analytics/intake_tree.html
+#: core/templates/admin/analytics/intake_tree.html
+msgid "Save text"
+msgstr "Сохранить текст"
+
+msgid "The bot performs this action as soon as someone selects the request type."
+msgstr "Бот выполнит действие сразу после выбора типа обращения."
+
+#: core/templates/admin/analytics/intake_tree.html
+msgid "— no domains assigned to this path yet —"
+msgstr "— доменов на этом пути пока нет —"
+
+msgid "Add request type"
+msgstr "Добавить тип обращения"
+
+#: core/templates/admin/analytics/intake_tree.html
+msgid "Attach"
+msgstr "Прикрепить"
+
+#: core/templates/admin/analytics/intake_tree.html
+msgid "Create and attach"
+msgstr "Создать и прикрепить"
+
+#: core/templates/admin/analytics/member_load.html
+#: core/templates/admin/analytics/member_load.html
+#: core/templates/admin/analytics/team_load.html
+#: core/templates/admin/analytics/team_load.html
+#: core/templates/admin/change_list.html
+#: core/templates/admin/change_list.html
+msgid "Filter"
+msgstr "Фильтр"
+
+#: core/templates/admin/analytics/member_load.html
+#: core/templates/admin/analytics/team_load.html
+msgid "From date"
+msgstr "С даты"
+
+#: core/templates/admin/analytics/member_load.html
+#: core/templates/admin/analytics/team_load.html
+msgid "To date"
+msgstr "По дату"
+
+#: core/templates/admin/analytics/member_load.html
+#: core/templates/admin/analytics/team_load.html
+msgid "All teams"
+msgstr "Все команды"
+
+#: core/templates/admin/analytics/member_load.html
+msgid "Member (Slack ID)"
+msgstr "Участник (Slack ID)"
+
+#: core/templates/admin/analytics/member_load.html
+msgid "Summary by member"
+msgstr "Сводка по участникам"
+
+#: core/templates/admin/analytics/member_load.html
+msgid "Member"
+msgstr "Участник"
+
+#: core/templates/admin/analytics/member_load.html
+msgid "Duty shifts"
+msgstr "Дежурств"
+
+#: core/templates/admin/analytics/member_load.html
+msgid "Answers"
+msgstr "Ответов"
+
+#: core/templates/admin/analytics/member_load.html
+msgid "SLA breaches"
+msgstr "Просрочек SLA"
+
+#: core/templates/admin/analytics/team_load.html
+#: core/templates/admin/analytics/team_load.html
+msgid "Any"
+msgstr "Любой"
+
+#: core/templates/admin/analytics/team_load.html
+msgid "Total requests"
+msgstr "Всего запросов"
+
+msgid "Within SLA"
+msgstr "В пределах SLA"
+
+msgid "Average response time"
+msgstr "Среднее время ответа"
+
+msgid "Median response time"
+msgstr "Медианное время ответа"
+
+#: core/templates/admin/analytics/team_load.html
+msgid "Activity by day"
+msgstr "Активность по дням"
+
+#: core/templates/admin/analytics/team_load.html
+msgid "Summary by team"
+msgstr "Сводка по командам"
+
+#: core/templates/admin/analytics/team_load.html
+msgid "Total"
+msgstr "Всего"
+
+#: core/templates/admin/analytics/team_load.html
+msgid "Overdue"
+msgstr "Просрочено"
+
+#: core/templates/admin/analytics/team_load.html
+msgid "— no domain —"
+msgstr "— без домена —"
+
+#: core/templates/admin/app_list.html
+#: core/templates/admin/change_form.html
+#, python-format
+msgid "Add %(name)s"
+msgstr "Добавить %(name)s"
+
+#: core/templates/admin/app_list.html
+msgid "Change"
+msgstr "Изменить"
+
+#: core/templates/admin/app_list.html
+msgid "You don’t have permission to view or edit anything."
+msgstr "У вас нет прав на просмотр или изменение чего-либо."
+
+#: core/templates/admin/base_site.html
+msgid "Django site admin"
+msgstr "Администрирование сайта Django"
+
+#: core/templates/admin/base_site.html
+msgid "Django administration"
+msgstr "Администрирование Django"
+
+#: core/templates/admin/change_form.html
+#: core/templates/admin/change_list.html
+#: core/templates/admin/login.html
+msgid "Error:"
+msgstr "Ошибка:"
+
+#: core/templates/admin/change_form.html
+#: core/templates/admin/change_list.html
+#: core/templates/admin/login.html
+msgid "Please correct the error below."
+msgid_plural "Please correct the errors below."
+msgstr[0] "Исправьте ошибку ниже."
+msgstr[1] "Исправьте ошибки ниже."
+msgstr[2] "Исправьте ошибки ниже."
+
+#: core/templates/admin/change_list.html
+msgid "Clear all filters"
+msgstr "Сбросить все фильтры"
+
+#: core/templates/admin/change_list_results.html
+#: core/templates/admin/core/request/change_list_results.html
+msgid "Sorting"
+msgstr "Сортировка"
+
+#: core/templates/admin/change_list_results.html
+#: core/templates/admin/core/request/change_list_results.html
+msgid "Sort"
+msgstr "Сортировка"
+
+#: core/templates/admin/core/dutyrosterentry/change_list.html
+msgid "Import from CSV"
+msgstr "Импорт из CSV"
+
+#: core/templates/admin/core/dutyrosterentry/change_list.html
+msgid ""
+"Three ways to fill the schedule: add rows by hand below («Add roster shift») · import a CSV\n"
+"  («Import from CSV») · publish a Google Sheet and paste the link into the team's «Duty (Google Sheets)»\n"
+"  settings — it syncs automatically. A Google Calendar can also be set as a fallback."
+msgstr ""
+"Три способа заполнить график: добавить строки руками ниже («Добавить смену "
+"дежурства») · импортировать CSV\n"
+"  («Импорт из CSV») · опубликовать Google Sheet и вставить ссылку в "
+"настройки команды «Дежурства (Google Sheets)»\n"
+"  — синкается автоматически. Google Calendar можно задать как фолбэк."
+
+#: core/templates/admin/core/request/change_list_results.html
+#, python-format
+msgid "Select %(name)s"
+msgstr "Выбрать %(name)s"
+
+#: core/templates/admin/core/request/change_list_results.html
+msgid "created"
+msgstr "создано"
+
+#: core/templates/admin/core/team/change_form.html
+msgid "Form preview"
+msgstr "Предпросмотр анкеты"
+
+#: core/templates/admin/core/team/change_form.html
+msgid "Settings look consistent. Open 'Form preview' before testing."
+msgstr ""
+"Настройки выглядят согласованно. Перед тестом откройте «Предпросмотр анкеты»."
+
+#: core/templates/admin/first_run.html
+#: core/templates/admin/login.html core/views_firstrun.py
+msgid "Create the first admin account"
+msgstr "Создать первую учётную запись администратора"
+
+#: core/templates/admin/first_run.html
+msgid "Create account and log in"
+msgstr "Создать учётную запись и войти"
+
+#: core/templates/admin/index.html
+msgid "Test the bot in Slack"
+msgstr "Проверьте бота в Slack"
+
+msgid "Groups"
+msgstr "Группы доступа"
+
+#: core/templates/admin/login.html
+msgid "Administration panel"
+msgstr "Панель администрирования"
+
+#: core/templates/admin/login.html
+msgid "Sign in with SSO"
+msgstr "Вход через SSO"
+
+#: core/templates/admin/login.html
+msgid "Single sign-on is not configured on this instance — ask your IT team to set it up. See <code>docs/SSO_OIDC.md</code>."
+msgstr ""
+"Единый вход (SSO) на этой инсталляции не настроен — попросите IT-команду "
+"включить его. См. <code>docs/SSO_OIDC.md</code>."
+
+#: core/templates/admin/login.html
+#, python-format
+msgid "You are authenticated as %(username)s, but are not authorized to access this page. Would you like to login to a different account?"
+msgstr ""
+"Вы вошли как %(username)s, но у вас нет доступа к этой странице. Войти под "
+"другой учётной записью?"
+
+#: core/templates/admin/login.html
+msgid "Forgotten your login credentials?"
+msgstr "Забыли пароль?"
+
+#: core/templates/admin/login.html
+msgid "Log in"
+msgstr "Войти"
+
+#: core/templates/admin/nav_sidebar.html
+msgid "Toggle navigation"
+msgstr "Переключить навигацию"
+
+#: core/templates/admin/nav_sidebar.html
+msgid "Sidebar"
+msgstr "Боковая панель"
+
+#: core/templatetags/analytics_extras.py
+#, python-format
+msgid "%(n)s s"
+msgstr "%(n)s с"
+
+#: core/templatetags/analytics_extras.py
+#, python-format
+msgid "%(n)s min"
+msgstr "%(n)s мин"
+
+#: core/templatetags/analytics_extras.py
+#, python-format
+msgid "%(n)s h"
+msgstr "%(n)s ч"
+
+#: bolt/blocks/clarify_modal.py
+msgid "What to ask the author"
+msgstr "Что уточнить у автора"
+
+#: bolt/blocks/clarify_modal.py
+msgid "e.g. attach a screenshot, specify the environment…"
+msgstr "Например: приложите скрин, укажите окружение…"
+
+#: bolt/blocks/clarify_modal.py
+msgid "Mark images from the thread — only the selected ones will be sent to the author with the clarification."
+msgstr "Отметьте картинки из треда — только выбранные уйдут автору вместе с уточнением."
+
+#: bolt/blocks/answer_modal.py bolt/blocks/clarify_modal.py
+msgid "file"
+msgstr "файл"
+
+#: bolt/blocks/clarify_modal.py
+msgid "Attach to clarification"
+msgstr "Приложить к уточнению"
+
+#: bolt/blocks/clarify_modal.py
+msgid "showing the last 10 attachments; forward earlier ones in a separate clarification"
+msgstr "показаны последние 10 вложений; более ранние — перешлите отдельным уточнением"
+
+#: bolt/blocks/clarify_modal.py
+msgid "To attach images: upload them to this request's thread, then click «Ask the author» again and select the files you need."
+msgstr "Чтобы приложить картинки: загрузите их в тред этого запроса, затем снова нажмите «Уточнить у автора» и отметьте нужные файлы."
+
+#: bolt/blocks/clarify_modal.py
+#, python-format
+msgid "Clarification #%(id)s"
+msgstr "Уточнение #%(id)s"
+
+#: bolt/blocks/clarify_modal.py
+msgid "Ask"
+msgstr "Спросить"
+
+#: bolt/blocks/answer_modal.py
+msgid "Answer text"
+msgstr "Текст ответа"
+
+#: bolt/blocks/answer_modal.py
+msgid "Anonymity"
+msgstr "Анонимность"
+
+#: bolt/blocks/answer_modal.py
+msgid "Send anonymously (on behalf of the team)"
+msgstr "Отправить анонимно (от имени команды)"
+
+#: bolt/blocks/answer_modal.py
+msgid "Mark images from the thread — only the selected ones will be sent to the author with the answer."
+msgstr "Отметьте картинки из треда — только выбранные уйдут автору вместе с ответом."
+
+#: bolt/blocks/answer_modal.py
+msgid "Attach to answer"
+msgstr "Приложить к ответу"
+
+#: bolt/blocks/answer_modal.py
+msgid "showing the last 10 attachments; forward earlier ones in a separate answer"
+msgstr "показаны последние 10 вложений; более ранние — перешлите отдельным ответом"
+
+#: bolt/blocks/answer_modal.py
+msgid "There is no separate «Attach» button. To attach images: upload them to this request's thread, then click «Send answer» again and select the files you need."
+msgstr "Отдельной кнопки «Прикрепить» нет. Чтобы приложить картинки: загрузите их в тред этого запроса, затем снова нажмите «Отправить ответ» и отметьте нужные файлы."
+
+#: bolt/blocks/answer_modal.py
+#, python-format
+msgid "Answer to request #%(id)s"
+msgstr "Ответ на запрос #%(id)s"
+
+#: bolt/blocks/answer_modal.py bolt/blocks/request_modal.py
+msgid "Send"
+msgstr "Отправить"
+
+msgid ":information_source: The team has no domains of responsibility yet. You can skip this."
+msgstr ":information_source: У команды пока нет направлений. Этот шаг можно пропустить."
+
+msgid "Choose the question's domain"
+msgstr "Выберите направление"
+
+msgid "_Showing the first %(limit)s domains out of %(total)s — Slack limit. Reduce the number of the team's active domains._"
+msgstr "_Показаны первые %(limit)s направлений из %(total)s — ограничение Slack. Уменьшите число активных направлений команды._"
+
+#: bolt/blocks/request_modal.py
+msgid "Department"
+msgstr "Отдел"
+
+#: bolt/blocks/request_modal.py
+#: core/templates/admin/analytics/_request_modal_mockup.html
+#: core/templates/admin/analytics/_request_modal_mockup.html
+msgid "Choose a department"
+msgstr "Выберите отдел"
+
+msgid "_Showing the first %(limit)s departments out of %(total)s — Slack limit. Reduce the number of the domain's active departments._"
+msgstr "_Показаны первые %(limit)s отделов из %(total)s — ограничение Slack. Уменьшите число активных отделов направления._"
+
+#: bolt/blocks/request_modal.py
+#, python-format
+msgid "*Request type:* %(path)s"
+msgstr "*Тип обращения:* %(path)s"
+
+#: bolt/blocks/request_modal.py
+msgid "Details (optional)"
+msgstr "Уточнение (необязательно)"
+
+msgid "Add details, links, screenshots — help us understand the problem."
+msgstr "Добавьте подробности, ссылки и скриншоты."
+
+#: bolt/blocks/request_modal.py
+msgid "Urgent request — deadline counted in working hours"
+msgstr "Срочный запрос — срок считается по рабочим часам"
+
+#: bolt/blocks/intake_wizard.py bolt/blocks/request_modal.py
+msgid "New request"
+msgstr "Новое обращение"
+
+#: bolt/blocks/intake_wizard.py
+#, python-format
+msgid "_Showing the first %(limit)s options out of %(total)s — Slack limit._"
+msgstr "_Показаны первые %(limit)s вариантов из %(total)s — ограничение Slack._"
+
+#: bolt/blocks/intake_wizard.py
+msgid "What is your question about?"
+msgstr "Какой у тебя вопрос?"
+
+#: bolt/blocks/intake_wizard.py
+msgid "Choose an option"
+msgstr "Выберите вариант"
+
+#: bolt/blocks/intake_wizard.py
+msgid "Next"
+msgstr "Далее"
+
+#: bolt/blocks/intake_wizard.py
+msgid "What is the question about?"
+msgstr "О чём вопрос?"
+
+#: bolt/blocks/internal_post.py
+msgid ":rotating_light: *URGENT*\n"
+msgstr ":rotating_light: *СРОЧНО*\n"
+
+#: bolt/blocks/internal_post.py
+msgid "not assigned"
+msgstr "не определён"
+
+#: bolt/blocks/internal_post.py
+#, python-format
+msgid ""
+"%(urgency_badge)s%(badge)s*Request #%(id)s* from %(author_link)s\n"
+"*Domain:* %(domain)s\n"
+"*Duty:* %(duty)s\n"
+"*SLA by:* %(deadline)s\n"
+"*Source thread:* <%(source)s|link>"
+msgstr "%(urgency_badge)s%(badge)s*Запрос #%(id)s* от %(author_link)s\n*Домен:* %(domain)s\n*Дежурный:* %(duty)s\n*SLA до:* %(deadline)s\n*Исходный тред:* <%(source)s|ссылка>"
+
+#: bolt/blocks/internal_post.py
+msgid "_(no description — see the source thread)_"
+msgstr "_(без описания — см. исходный тред)_"
+
+#: bolt/blocks/internal_post.py
+msgid "Close request"
+msgstr "Закрыть запрос"
+
+#: bolt/blocks/internal_post.py
+msgid "We will close the request. You won't be able to reply after closing."
+msgstr "Мы закроем запрос. Доответить после закрытия будет нельзя."
+
+#: bolt/blocks/internal_post.py
+msgid "Close without an answer"
+msgstr "Закрыть без ответа"
+
+#: bolt/blocks/internal_post.py
+msgid "We will close the request and stop mirroring."
+msgstr "Мы закроем запрос и остановим зеркалирование."
+
+#: bolt/blocks/internal_post.py
+msgid "Send answer"
+msgstr "Отправить ответ"
+
+#: bolt/blocks/internal_post.py
+msgid "Ask the author"
+msgstr "Уточнить у автора"
+
+#: bolt/blocks/internal_post.py
+msgid "Close the request?"
+msgstr "Закрыть запрос?"
+
+#: bolt/blocks/internal_post.py
+msgid "Close"
+msgstr "Закрыть"
+
+#: bolt/blocks/internal_post.py
+msgid "_Buttons are hidden — new messages in this thread are not mirrored._"
+msgstr "_Кнопки скрыты — новые сообщения в этом треде не зеркалируются._"
+
+#: bolt/blocks/internal_post.py
+msgid " … (text truncated, full text in the source thread)"
+msgstr " … (текст обрезан, полностью — в исходном треде)"
+
+#: core/services/sla_format.py
+msgctxt "SLA deadline month (genitive in Russian)"
+msgid "January"
+msgstr "января"
+
+#: core/services/sla_format.py
+msgctxt "SLA deadline month (genitive in Russian)"
+msgid "February"
+msgstr "февраля"
+
+#: core/services/sla_format.py
+msgctxt "SLA deadline month (genitive in Russian)"
+msgid "March"
+msgstr "марта"
+
+#: core/services/sla_format.py
+msgctxt "SLA deadline month (genitive in Russian)"
+msgid "April"
+msgstr "апреля"
+
+#: core/services/sla_format.py
+msgctxt "SLA deadline month (genitive in Russian)"
+msgid "May"
+msgstr "мая"
+
+#: core/services/sla_format.py
+msgctxt "SLA deadline month (genitive in Russian)"
+msgid "June"
+msgstr "июня"
+
+#: core/services/sla_format.py
+msgctxt "SLA deadline month (genitive in Russian)"
+msgid "July"
+msgstr "июля"
+
+#: core/services/sla_format.py
+msgctxt "SLA deadline month (genitive in Russian)"
+msgid "August"
+msgstr "августа"
+
+#: core/services/sla_format.py
+msgctxt "SLA deadline month (genitive in Russian)"
+msgid "September"
+msgstr "сентября"
+
+#: core/services/sla_format.py
+msgctxt "SLA deadline month (genitive in Russian)"
+msgid "October"
+msgstr "октября"
+
+#: core/services/sla_format.py
+msgctxt "SLA deadline month (genitive in Russian)"
+msgid "November"
+msgstr "ноября"
+
+#: core/services/sla_format.py
+msgctxt "SLA deadline month (genitive in Russian)"
+msgid "December"
+msgstr "декабря"
+
+#: core/services/sla_format.py
+msgid "tomorrow"
+msgstr "завтра"
+
+#: core/services/sla_format.py
+msgid "urgent"
+msgstr "срочный"
+
+#: core/services/sla_format.py
+msgid "normal"
+msgstr "обычный"
+
+#: core/services/sla_format.py
+msgid "We'll clarify the response deadline separately if needed."
+msgstr "Срок ответа уточним отдельно, если понадобится."
+
+#: core/services/sla_format.py
+#, python-format
+msgid "Expected response time: *%(deadline)s*"
+msgstr "Ожидаемый срок ответа: *%(deadline)s*"
+
+#: core/services/sla_format.py
+msgid "_Urgent request — the deadline is counted in working hours._"
+msgstr "_Срочный запрос — срок считается по рабочим часам._"
+
+#: core/services/sla_format.py
+msgid "_Only working hours count for regular requests._"
+msgstr "_Для обычных запросов учитываются только рабочие часы._"
+
+#: core/services/sla_format.py
+msgid "_The answer may come next week — the team doesn't work on weekends._"
+msgstr "_Ответ может прийти на следующей неделе — в выходные команда не работает._"
+
+#: core/services/sla_format.py
+#, python-format
+msgid ":hourglass_flowing_sand: Request #%(id)s needs a bit more time from the team — we're already aware and will answer in this thread soon."
+msgstr ":hourglass_flowing_sand: По запросу #%(id)s команде нужно ещё немного времени на ответ — мы уже в курсе и скоро ответим в этом треде."
+
+#: core/services/internal_card_status.py
+msgid ":eyes: *In progress* — waiting for the team's answer in this thread.\n"
+msgstr ":eyes: *В работе* — ожидаем ответ команды в этом треде.\n"
+
+#: core/services/internal_card_status.py
+msgid ":white_check_mark: *Answered* — can be replied to again or closed.\n"
+msgstr ":white_check_mark: *Отвечено* — можно доответить или закрыть.\n"
+
+#: core/services/internal_card_status.py
+msgid ":lock: *Closed* — thread finished, an answer was sent.\n"
+msgstr ":lock: *Закрыт* — тред завершён, ответ был отправлен.\n"
+
+#: core/services/internal_card_status.py
+msgid ":no_entry_sign: *Closed without an answer* — thread finished, mirroring stopped.\n"
+msgstr ":no_entry_sign: *Закрыт без ответа* — тред завершён, зеркалирование остановлено.\n"
+
+#: core/services/internal_card_status.py
+#, python-format
+msgid "Request #%(id)s — in progress"
+msgstr "Запрос #%(id)s — в работе"
+
+#: core/services/internal_card_status.py
+#, python-format
+msgid "Request #%(id)s — answered"
+msgstr "Запрос #%(id)s — отвечено"
+
+#: core/services/internal_card_status.py
+#, python-format
+msgid "Request #%(id)s — closed"
+msgstr "Запрос #%(id)s — закрыт"
+
+#: core/services/internal_card_status.py
+#, python-format
+msgid "Request #%(id)s — closed without an answer"
+msgstr "Запрос #%(id)s — закрыт без ответа"
+
+#: core/services/mirror_format.py
+msgid " … (truncated, full text in the source message)"
+msgstr " … (обрезано, полностью — в исходном сообщении)"
+
+#: core/services/mirror_format.py
+msgid "_(attachment)_"
+msgstr "_(вложение)_"
+
+#: core/services/mirror_pipeline.py
+msgid "attachment"
+msgstr "вложение"
+
+#: core/services/mirror_pipeline.py
+msgid ":paperclip: _Failed to copy the attachment into this thread (see the ops alert). Original(s) in the source thread:_\n"
+msgstr ":paperclip: _Не удалось скопировать вложение в этот тред (см. ops-алерт). Оригинал(ы) в исходном треде:_\n"
+
+#: bolt/handlers/create_request.py bolt/handlers/edits.py
+msgid "(no description — see the source thread)"
+msgstr "(без описания — см. исходный тред)"
+
+#: bolt/handlers/edits.py
+msgid "The source message was deleted by the author."
+msgstr "Исходное сообщение удалено автором."
+
+#: bolt/handlers/mirror.py
+#, python-format
+msgid "Request #%(id)s is closed. You can reopen it — or file a new one via `%(trigger)s`."
+msgstr "Запрос #%(id)s закрыт. Можно вернуть его в работу — или завести новый через `%(trigger)s`."
+
+#: bolt/handlers/mirror.py
+#, python-format
+msgid "Request #%(id)s is closed. You can keep discussing in the thread — the bot won't step in anymore. If you need support, reopen the request."
+msgstr "Запрос #%(id)s закрыт. Обсуждать в треде можно и дальше — бот больше не вмешается. Если нужен саппорт, верните запрос в работу."
+
+#: bolt/handlers/mirror.py
+msgid "Reopen"
+msgstr "Вернуть в работу"
+
+#: bolt/blocks/ephemeral.py
+#, python-format
+msgid "Create a request for %(trigger)s?"
+msgstr "Создать запрос для %(trigger)s?"
+
+#: bolt/handlers/create_request.py
+#, python-brace-format
+msgid "The on-duty person will answer here: {duty_mention}"
+msgstr "Дежурный ответит здесь: {duty_mention}"
+
+#: bolt/handlers/create_request.py
+#, python-brace-format
+msgid "Take a look here: {channel_link}"
+msgstr "Загляните сюда: {channel_link}"
+
+#: bolt/handlers/create_request.py
+msgid "no one is on duty today"
+msgstr "дежурный не назначен на сегодня"
+
+#: bolt/handlers/create_request.py
+#: bolt/handlers/create_request.py
+msgid "Session expired. Start over via the trigger."
+msgstr "Сессия устарела. Начните заново через триггер."
+
+#: bolt/handlers/create_request.py
+#: bolt/handlers/create_request.py
+msgid "Team removed or disabled. Try again."
+msgstr "Команда удалена или отключена. Попробуйте заново."
+
+#: bolt/handlers/create_request.py
+msgid "Choose an option."
+msgstr "Выберите вариант."
+
+#: bolt/handlers/create_request.py
+msgid "This path has no domains yet. Contact your administrator."
+msgstr "У этого пути пока нет доменов. Обратитесь к администратору."
+
+#: bolt/handlers/create_request.py
+msgid "This request type has both a direct outcome and domains set at the same time. Ask the admin to keep only one."
+msgstr "У этого типа обращения одновременно заданы и прямая концовка, и домены. Попросите админа оставить что-то одно."
+
+#: bolt/handlers/create_request.py
+msgid "Path unavailable. Start over via the trigger."
+msgstr "Путь недоступен. Начните заново через триггер."
+
+#: bolt/handlers/create_request.py
+msgid "Choose a department."
+msgstr "Выберите отдел."
+
+#: bolt/handlers/create_request.py
+msgid "The request type has already changed or become unavailable. Start over."
+msgstr "Тип обращения уже изменился или стал недоступен. Начните заново."
+
+#: bolt/handlers/create_request.py
+msgid "This thread already has an active request."
+msgstr "В этом треде уже есть активный запрос."
+
+#: bolt/handlers/create_request.py
+msgid "Failed to post to the internal channel. Notify the admin."
+msgstr "Не удалось опубликовать в канале команды. Сообщите администратору."
+
+#: bolt/handlers/create_request.py
+#, python-format
+msgid "New request #%(id)s from %(author)s"
+msgstr "Новый запрос #%(id)s от %(author)s"
+
+#: bolt/handlers/answer.py
+msgid " … (text truncated)"
+msgstr " … (текст обрезан)"
+
+#: bolt/handlers/answer.py
+msgid ":warning: Failed to re-read attachments — files not attached."
+msgstr ":warning: Не удалось перечитать вложения — файлы не приложены."
+
+#: bolt/handlers/answer.py
+msgid ":warning: Some files are unavailable — attachments not attached."
+msgstr ":warning: Часть файлов недоступна — вложения не приложены."
+
+#: bolt/handlers/answer.py
+#, python-format
+msgid ":warning: %(count)s file(s) over 50 MB — not attached."
+msgstr ":warning: %(count)s файл(ов) больше 50 МБ — не приложены."
+
+#: bolt/handlers/answer.py
+msgid ":x: Some files are unavailable / no access — not all attachments attached."
+msgstr ":x: Часть файлов недоступна / нет доступа — не все вложения приложены."
+
+#: bolt/handlers/answer.py
+msgid ":warning: Failed to attach some files — try again in a separate answer."
+msgstr ":warning: Не удалось приложить часть файлов — попробуйте отдельным ответом."
+
+#: bolt/handlers/answer.py
+#, python-format
+msgid ""
+"\n"
+"_+%(count)s attachment(s)_"
+msgstr "\n_+%(count)s влож._"
+
+#: bolt/handlers/answer.py
+#: bolt/handlers/answer.py
+msgid ":no_entry: This action is only available to team members."
+msgstr ":no_entry: Действие доступно только участникам команды."
+
+#: bolt/handlers/answer.py
+msgid ":lock: The request is already closed."
+msgstr ":lock: Запрос уже закрыт."
+
+#: bolt/handlers/answer.py
+msgid ":warning: Failed to read attachments in the thread — you can still send the clarification, but files can't be selected right now."
+msgstr ":warning: Не удалось прочитать вложения в треде — уточнение можно отправить, но файлы сейчас не выбрать."
+
+#: bolt/handlers/answer.py
+msgid "Session expired. Close the window and reopen it."
+msgstr "Сессия устарела. Закройте окно и откройте заново."
+
+#: bolt/handlers/answer.py
+msgid "Write what you need to ask the author."
+msgstr "Напишите, что нужно уточнить у автора."
+
+#: bolt/handlers/answer.py
+msgid "Request deleted."
+msgstr "Запрос удалён."
+
+#: bolt/handlers/answer.py
+msgid "Request already closed."
+msgstr "Запрос уже закрыт."
+
+#: bolt/handlers/answer.py
+msgid ":no_entry: Only a team member can ask for clarification."
+msgstr ":no_entry: Уточнять может только участник команды."
+
+#: bolt/handlers/answer.py
+#, python-format
+msgid "Team %(trigger)s"
+msgstr "Команда %(trigger)s"
+
+#: bolt/handlers/answer.py
+msgid ":x: Failed to send the clarification to the source thread."
+msgstr ":x: Не удалось отправить уточнение в исходный тред."
+
+#: bolt/handlers/answer.py
+msgid ":warning: Failed to read attachments in the thread — you can still send the answer, but files can't be selected right now."
+msgstr ":warning: Не удалось прочитать вложения в треде — ответ можно отправить, но файлы сейчас не выбрать."
+
+#: bolt/handlers/answer.py
+msgid "Can't send an empty answer."
+msgstr "Нельзя отправить пустой ответ."
+
+#: bolt/handlers/answer.py
+msgid ":no_entry: Only a team member can answer."
+msgstr ":no_entry: Отвечать может только участник команды."
+
+#: bolt/handlers/answer.py
+msgid " _(anonymous)_"
+msgstr " _(анонимно)_"
+
+#: bolt/handlers/answer.py
+msgid ":x: Failed to send the answer to the source thread."
+msgstr ":x: Не удалось отправить ответ в исходный тред."
+
+#: bolt/handlers/answer.py
+#, python-format
+msgid ":arrows_counterclockwise: Request #%(id)s is back in progress — continue in this thread."
+msgstr ":arrows_counterclockwise: Запрос #%(id)s снова в работе — продолжайте в этом треде."
+
+#: bolt/handlers/answer.py
+msgid ":no_entry: Only a team member can mark «Answered»."
+msgstr ":no_entry: Отмечать «Отвечено» может только участник команды."
+
+#: bolt/handlers/answer.py
+msgid ":no_entry: Only a team member can close."
+msgstr ":no_entry: Закрывать может только участник команды."
+
+#: bolt/handlers/answer.py
+msgid "if you have an important clarification, send it directly in this thread"
+msgstr "если у тебя важное уточнение, отправь его прямо в этот тред"
+
+#: bolt/handlers/answer.py
+#, python-format
+msgid ":lock: #%(id)s closed."
+msgstr ":lock: #%(id)s закрыт."
+
+#: bolt/handlers/answer.py
+#, python-format
+msgid ":lock: #%(id)s closed without an answer."
+msgstr ":lock: #%(id)s закрыт без ответа."
+
+#: core/services/ops_notify.py
+msgid "queuing the mirror for delivery"
+msgstr "постановка зеркала в очередь доставки"
+
+#: core/services/ops_notify.py
+msgid "text mirror (source → internal)"
+msgstr "зеркало текста (исходный канал → канал команды)"
+
+#: core/services/ops_notify.py
+msgid "attachment mirror (source → internal)"
+msgstr "зеркало вложений (исходный канал → канал команды)"
+
+#: core/services/ops_notify.py
+msgid "reading the source message"
+msgstr "чтение исходного сообщения"
+
+#: core/services/ops_notify.py
+msgid "unexpected mirror delivery failure"
+msgstr "непредвиденный сбой доставки зеркала"
+
+#: core/services/ops_notify.py
+msgid "answer to the source thread"
+msgstr "ответ в исходный тред"
+
+#: core/services/ops_notify.py
+msgid "clarification to the source thread"
+msgstr "уточнение в исходный тред"
+
+#: core/services/ops_notify.py
+msgid "creating the internal card"
+msgstr "создание карточки в канале команды"
+
+#: core/services/ops_notify.py
+msgid "PostgreSQL is unavailable (readiness check failed)."
+msgstr "PostgreSQL недоступен (проверка готовности не пройдена)."
+
+#: core/services/ops_notify.py
+msgid "Redis requires AUTH, and REDIS_PASSWORD is not configured/incorrect."
+msgstr "Redis требует AUTH, а REDIS_PASSWORD не сконфигурирован/неверный."
+
+#: core/services/ops_notify.py
+msgid "Redis is unavailable (cache ping failed)."
+msgstr "Redis недоступен (нет ответа на проверку соединения)."
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "Dangling mirror reservations (dst_ts empty >%(minutes)s min)."
+msgstr "Висячие резервации зеркала (dst_ts пустой >%(minutes)s мин)."
+
+#: core/services/ops_notify.py
+msgid "Mirror: attachments not copied after retries."
+msgstr "Зеркало: вложения не скопированы после ретраев."
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "Old ProcessedEvent rows (>%(hours)sh) — cleanup may not be running."
+msgstr "Старые ProcessedEvent (>%(hours)sч) — возможно, не работает cleanup."
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "No new requests in %(days)s days while teams are active."
+msgstr "Нет новых запросов %(days)s дней при активных командах."
+
+#: core/services/ops_notify.py
+msgid ":rotating_light: *portal-for-slack — operational alert*"
+msgstr ":rotating_light: *portal-for-slack — операционный алерт*"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid ":bar_chart: *portal-for-slack — %(days)s-day summary* (%(from)s … %(to)s)"
+msgstr ":bar_chart: *portal-for-slack — сводка за %(days)s дн.* (%(from)s … %(to)s)"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• Active teams: *%(count)s*"
+msgstr "• Активных команд: *%(count)s*"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• Created in period: *%(total)s* (open: *%(open)s*, answered: *%(answered)s*, closed: *%(closed)s*)"
+msgstr "• Создано за период: *%(total)s* (открыто: *%(open)s*, отвечено: *%(answered)s*, закрыто: *%(closed)s*)"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• Currently in the system (total): *%(total)s* (open: *%(open)s*, answered: *%(answered)s*, closed: *%(closed)s*)"
+msgstr "• Сейчас в системе (всего): *%(total)s* (открыто: *%(open)s*, отвечено: *%(answered)s*, закрыто: *%(closed)s*)"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• Urgent / normal in period: *%(urgent)s* / *%(normal)s*"
+msgstr "• Срочных / обычных за период: *%(urgent)s* / *%(normal)s*"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• Median first response: *%(median)s*"
+msgstr "• Медиана первого ответа: *%(median)s*"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• SLA compliance: *%(compliance)s* (breached: *%(breached)s*)"
+msgstr "• SLA compliance: *%(compliance)s* (breached: *%(breached)s*)"
+
+#: core/services/ops_notify.py
+msgid "*By team (created in period):*"
+msgstr "*По командам (создано за период):*"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• `%(trigger)s`: %(total)s (open %(open)s, answered %(answered)s, closed %(closed)s)"
+msgstr "• `%(trigger)s`: %(total)s (открыто %(open)s, отвечено %(answered)s, закрыто %(closed)s)"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "_…and %(count)s more team(s)_"
+msgstr "_…и ещё %(count)s команд_"
+
+#: core/services/ops_notify.py
+msgid ":warning: *portal-for-slack — message not delivered*"
+msgstr ":warning: *portal-for-slack — сообщение не доставлено*"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• Failure: *%(kind)s*"
+msgstr "• Сбой: *%(kind)s*"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• Request: *#%(id)s*"
+msgstr "• Запрос: *#%(id)s*"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• MirrorEvent: `%(id)s`"
+msgstr "• MirrorEvent: `%(id)s`"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• Source thread (client): <%(link)s|open>"
+msgstr "• Исходный тред (клиент): <%(link)s|открыть>"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• Internal thread (team): <%(link)s|open>"
+msgstr "• Ветка в канале команды: <%(link)s|открыть>"
+
+#: core/services/ops_notify.py
+msgid "• Internal thread (team): _(not created yet)_"
+msgstr "• Ветка в канале команды: _(ещё не создан)_"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• Direction: `%(direction)s`"
+msgstr "• Направление: `%(direction)s`"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• Text: status `%(status)s` → ts `%(ts)s`"
+msgstr "• Текст: status `%(status)s` → ts `%(ts)s`"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• Attachments: status `%(status)s`"
+msgstr "• Вложения: status `%(status)s`"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• Expected file_id: %(ids)s"
+msgstr "• Ожидаемые file_id: %(ids)s"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• Copied: %(ids)s"
+msgstr "• Скопировано: %(ids)s"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• Attempts text/files: %(text)s/%(files)s"
+msgstr "• Попытки текст/файлы: %(text)s/%(files)s"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "• Error: %(error)s"
+msgstr "• Ошибка: %(error)s"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "%(sec)ss"
+msgstr "%(sec)sс"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "%(min)sm %(sec)ss"
+msgstr "%(min)sм %(sec)sс"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "%(hour)sh %(min)sm"
+msgstr "%(hour)sч %(min)sм"
+
+#: core/tasks.py
+msgid "the team"
+msgstr "команда"
+
+#: core/tasks.py
+#, python-format
+msgid ":rotating_light: SLA #%(id)s (%(urgency)s). %(duty)s."
+msgstr ":rotating_light: SLA #%(id)s (%(urgency)s). %(duty)s."
+
+#: core/tasks.py
+#, python-format
+msgid ":hourglass_flowing_sand: #%(id)s auto-closed (%(hours)sh without activity)."
+msgstr ":hourglass_flowing_sand: #%(id)s автозакрыт (%(hours)sч без активности)."
+
+#: core/admin.py
+msgid "Language of the bot messages in Slack. Empty — the <code>BOT_LANGUAGE</code> environment variable is used (English by default). A team can override it on its own page, in the «Team settings» section."
+msgstr ""
+"Язык сообщений бота в Slack. Пусто — берётся переменная окружения "
+"<code>BOT_LANGUAGE</code> (по умолчанию английский). Команда может задать "
+"свой язык на своей странице, в разделе «Настройки команды»."
+
+#: core/models.py
+msgid "OIDC identity"
+msgstr "OIDC-идентичность"
+
+#: core/models.py
+msgid "OIDC identities"
+msgstr "OIDC-идентичности"
+
+#: core/models.py
+msgid "Issuer (iss claim)"
+msgstr "Издатель (поле iss)"
+
+#: core/models.py
+msgid "Subject (sub claim)"
+msgstr "Идентификатор пользователя (поле sub)"
+
+#: core/models.py
+msgid "Opened"
+msgstr "Открыт"
+
+#: core/models.py
+msgid "Reopened"
+msgstr "Возвращён в работу"
+
+#: core/models.py
+msgid "Work period"
+msgstr "Период работы"
+
+#: core/models.py
+msgid "Work periods"
+msgstr "Периоды работы"
+
+#: core/models.py
+msgid "Number"
+msgstr "Номер"
+
+#: core/models.py
+msgid "Kind"
+msgstr "Тип"
+
+#: core/models.py
+msgid "Started"
+msgstr "Начало"
+
+#: core/models.py
+msgid "Ended"
+msgstr "Окончание"
+
+#: core/models.py
+msgid "End reason"
+msgstr "Причина окончания"
+
+#: core/models.py
+msgid "Reopened by"
+msgstr "Кто вернул в работу"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid "Overdue OPEN requests without sla_breach_notified_at (>%(hours)sh): %(items)s"
+msgstr ""
+"Просроченные OPEN-запросы без sla_breach_notified_at (>%(hours)sч): "
+"%(items)s"
+
+#: core/services/ops_notify.py
+#, python-format
+msgid " and %(rest)s more"
+msgstr " и ещё %(rest)s"
+
+#: core/team_management.py
+msgid "Accept requests"
+msgstr "Принимать обращения"
+
+msgid "Duty time zone"
+msgstr "Часовой пояс дежурств"
+
+msgid "Employee"
+msgstr "Сотрудник"
+
+#: core/team_management.py
+msgid "Unknown action."
+msgstr "Неизвестное действие."
+
+#: core/team_management.py
+msgid "Team settings updated"
+msgstr "Обновлены настройки команды"
+
+#: core/team_management.py
+msgid "Team saved."
+msgstr "Команда сохранена."
+
+#: core/team_management.py
+msgid "Select a team."
+msgstr "Выберите команду."
+
+#: core/team_management.py
+msgid "Select an employee or a group."
+msgstr "Выберите сотрудника или группу."
+
+msgid "Team access"
+msgstr "Доступ к командам"
+
+#: core/team_management.py
+msgid "Confirm deletion: enter the exact team name and check the confirmation box."
+msgstr "Подтвердите удаление: введите точное название команды и отметьте согласие."
+
+#: core/team_management.py
+msgid "The team name changed. Confirm again."
+msgstr "Название команды изменилось. Повторите подтверждение."
+
+#: core/team_management.py
+msgid "Close all requests first, including answered requests. Deletion is blocked."
+msgstr "Сначала закройте все обращения, включая отвеченные. Удаление заблокировано."
+
+#: core/team_management.py
+msgid "Protected related data exists. The team was not deleted."
+msgstr "Есть защищённые связанные данные. Команда не удалена."
+
+#: core/team_management.py
+msgid "The team and its closed history have been permanently deleted."
+msgstr "Команда и её закрытая история удалены безвозвратно."
+
+#: core/team_management.py
+msgid "Permanently delete team"
+msgstr "Удалить команду безвозвратно"
+
+#: core/team_management.py
+#, python-format
+msgid "Team access revoked: %(kind)s %(id)s"
+msgstr "Отозван доступ: %(kind)s %(id)s"
+
+#: core/team_management.py
+#, python-format
+msgid "Team access granted: %(kind)s %(id)s"
+msgstr "Выдан доступ: %(kind)s %(id)s"
+
+#: core/templates/admin/teams/access.html
+msgid "Grant employee access"
+msgstr "Выдать доступ сотруднику"
+
+#: core/templates/admin/teams/access.html
+msgid "Grant group access"
+msgstr "Выдать доступ группе"
+
+#: core/templates/admin/teams/access.html
+msgid "Account disabled"
+msgstr "аккаунт выключен"
+
+#: core/templates/admin/teams/access.html
+msgid "Employees"
+msgstr "Сотрудники"
+
+#: core/templates/admin/teams/access.html
+#: core/templates/admin/teams/teams.html
+msgid "Open team"
+msgstr "Открыть"
+
+#: core/templates/admin/teams/delete.html
+msgid "This deletes team settings, routing, duty, access grants, instant replies and all closed history, including mirror events and request episodes. Employees, groups and Slack messages are retained. The admin cannot restore deleted data."
+msgstr "Будут удалены настройки команды, схема обращений, дежурства, назначения доступа, мгновенные ответы и вся закрытая история, включая события зеркала и эпизоды обращений. Сотрудники, группы и сообщения в Slack сохранятся. Восстановить данные из админки нельзя."
+
+#: core/templates/admin/teams/delete.html
+msgid "I understand that the team and its closed history will be permanently deleted."
+msgstr "Я понимаю, что команда и закрытая история будут удалены безвозвратно."
+
+#: core/templates/admin/teams/delete.html
+msgid "Deletion is blocked: close all team requests first."
+msgstr "Удаление заблокировано: сначала закройте все обращения команды."
+
+#: core/templates/admin/teams/delete.html
+msgid "Not closed (including answered):"
+msgstr "Незакрытых (включая отвеченные):"
+
+#: core/templates/admin/teams/delete.html
+msgid "Enter the exact team name:"
+msgstr "Введите точное название команды:"
+
+msgid "Delete team and history"
+msgstr "Удалить команду и историю"
+
+#: core/templates/admin/teams/delete.html
+msgid "Closed requests:"
+msgstr "Закрытых обращений:"
+
+#: core/templates/admin/teams/delete.html
+msgid "Deletion"
+msgstr "Удаление"
+
+#: core/templates/admin/teams/teams.html
+msgid "Deletes settings and closed history. A team with unclosed requests cannot be deleted."
+msgstr "Удаляет настройки и закрытую историю. Команду с незакрытыми обращениями удалить нельзя."
+
+#: core/templates/admin/teams/teams.html
+msgid "No teams are available. An administrator can grant access to an employee or their group."
+msgstr "Нет доступных команд. Администратор может выдать доступ сотруднику или его группе."
+
+#: core/templates/admin/teams/teams.html
+msgid "+ Add team"
+msgstr "+ Добавить команду"
+
+#: core/templates/admin/teams/teams.html
+msgid "Team deletion"
+msgstr "Удаление команды"
+
+#: core/templates/admin/teams/teams.html
+msgid "Delete team…"
+msgstr "Удалить команду…"
+
+#: core/templates/admin/teams/delete.html
+#, python-format
+msgid "Permanently delete “%(name)s”?"
+msgstr "Удалить «%(name)s» безвозвратно?"
+
+#: core/templates/admin/teams/access.html
+msgid "Create a team first"
+msgstr "Сначала создайте команду"
+
+#: core/templates/admin/teams/access.html
+#, python-format
+msgid "%(member_count)s member"
+msgid_plural "%(member_count)s members"
+msgstr[0] "%(member_count)s участник"
+msgstr[1] "%(member_count)s участника"
+msgstr[2] "%(member_count)s участников"
+
+#: core/templates/admin/core/request/change_list_results.html
+msgid "Check the search query and filters. Without filters, records appear after the bot handles requests in Slack."
+msgstr "Проверьте поисковый запрос и фильтры. Если они не заданы, записи появятся после работы бота в Slack."
+
+#: core/templates/admin/analytics/duty_page.html
+msgid "Ask an administrator to give you access to a team."
+msgstr "Попросите администратора выдать доступ к команде."
+
+
+msgid "Language"
+msgstr "Язык"
+
+msgid "Run action"
+msgstr "Выполнить действие"
+
+msgid "Selected records"
+msgstr "Выбранные записи"
+
+msgid "Sections in %(name)s"
+msgstr "Разделы: %(name)s"
+
+msgid "Section"
+msgstr "Раздел"
+
+msgid "Add record"
+msgstr "Добавить запись"
+
+msgid "Open records"
+msgstr "Открыть записи"
+
+msgid "Create an account with full administrator access. This setup page is available only while no superuser account exists."
+msgstr "Создайте учётную запись с полным доступом администратора. Эта страница доступна, только пока нет ни одного суперпользователя."
+
+msgid "Required setup complete; a request is saved"
+msgstr "Обязательные шаги настройки выполнены; обращение сохранено"
+
+#: core/services/duty/roster_import.py
+msgid "Enter a date."
+msgstr "Укажите дату."
+
+#: core/services/duty/roster_import.py
+msgid "Use YYYY-MM-DD or DD.MM.YYYY for dates."
+msgstr "Укажите дату в формате ГГГГ-ММ-ДД или ДД.ММ.ГГГГ."
+
+#: core/services/duty/roster_import.py
+msgid "No duty officer matches this Slack member ID."
+msgstr "Дежурный с таким Slack ID не найден."
+
+#: core/services/duty/roster_import.py
+msgid "No duty officer matches this name."
+msgstr "Дежурный с таким именем не найден."
+
+#: core/services/duty/roster_import.py
+msgid "Several duty officers have this name. Use slack_user_id."
+msgstr "У нескольких дежурных такое имя. Укажите slack_user_id."
+
+#: core/services/duty/roster_import.py
+msgid "Enter slack_user_id or display_name."
+msgstr "Укажите slack_user_id или display_name."
+
+#: core/services/hhmm.py
+msgid "Enter a time in HH:MM format."
+msgstr "Введите время в формате ЧЧ:ММ."
+
+msgid "SIGN IN"
+msgstr "ВХОД"
+
+msgid "Administrator sign-in"
+msgstr "Вход для сотрудников"
+
+msgid "or sign in with a local account"
+msgstr "или войдите с локальной учётной записью"
+
+msgid "Team channel"
+msgstr "Канал команды"
+
+msgid "Check the Slack token and access to the channel configured for team \"%(team)s\". This does not check event processing."
+msgstr "Проверьте токен Slack и доступ к каналу команды «%(team)s». Эта проверка не проверяет обработку событий."
+
+msgid "Check failed"
+msgstr "Проверка не пройдена"
+
+msgid "Back to setup"
+msgstr "Вернуться к настройке"
+
+msgid "Duty schedule"
+msgstr "Дежурства"
+
+msgid "Rename"
+msgstr "Переименовать"
+
+msgid "Add duty officer"
+msgstr "Добавить дежурного"
+
+msgid "Fallback calendars"
+msgstr "Резервные календари"
+
+msgid "Fallback source: used when no duty officer is assigned for the current date and role in the schedule."
+msgstr "Резервный источник: используется, если в расписании нет дежурного на текущую дату и роль."
+
+msgid "Import and synchronization"
+msgstr "Импорт и синхронизация"
+
+msgid "No duty officer name is saved for this Slack user ID. Add a display name."
+msgstr "Для этого ID пользователя Slack не сохранено имя дежурного. Укажите отображаемое имя."
+
+msgid "Set display name"
+msgstr "Указать имя"
+
+msgid "Change assignment"
+msgstr "Изменить назначение"
+
+msgid "Assign duty officer"
+msgstr "Назначить дежурного"
+
+msgid "Remove assignment"
+msgstr "Удалить назначение"
+
+msgid "Request routing"
+msgstr "Схема обращений"
+
+msgid "Edit routing"
+msgstr "Настроить схему"
+
+msgid "Preview in Slack"
+msgstr "Предпросмотр в Slack"
+
+msgid "No teams are available. Ask an administrator for team access, or create a team if you have permission."
+msgstr "Нет доступных команд. Попросите администратора предоставить доступ к команде или создайте команду, если у вас есть права."
+
+msgid "<b>%(team)s</b>: request type → topic → department. Set what the bot does at each endpoint. Use the full settings form for other options."
+msgstr "<b>%(team)s</b>: тип обращения → направление → отдел. Настройте действие бота на конечном шаге. Остальные параметры доступны в полной форме настроек."
+
+msgid "Import or update routing from a spreadsheet →"
+msgstr "Импортировать или обновить схему из таблицы →"
+
+msgid "Team <b>%(team)s</b> has no request types yet. The request form currently offers topics without a request type step."
+msgstr "У команды <b>%(team)s</b> пока нет типов обращений. Сейчас в форме можно выбрать направление без выбора типа обращения."
+
+msgid "Urgent by default"
+msgstr "Срочное по умолчанию"
+
+msgid "Disable"
+msgstr "Отключить"
+
+msgid "Enable"
+msgstr "Включить"
+
+msgid "Sets whether Urgent is selected by default for this request type. The requester can change it."
+msgstr "Определяет, выбрана ли срочность по умолчанию для этого типа обращения. Автор может изменить её."
+
+msgid "Remove default urgency"
+msgstr "Убрать срочность по умолчанию"
+
+msgid "Set urgent by default"
+msgstr "Выбирать срочность по умолчанию"
+
+msgid "All settings →"
+msgstr "Все настройки →"
+
+msgid "Add topic to this request type"
+msgstr "Добавить направление в этот тип обращения"
+
+msgid "Add topic"
+msgstr "Добавить направление"
+
+msgid "Change bot action"
+msgstr "Изменить действие бота"
+
+msgid "Save bot action"
+msgstr "Сохранить действие бота"
+
+msgid "Slack channel ID: %(c)s"
+msgstr "ID канала Slack: %(c)s"
+
+msgid "Duty role: %(r)s"
+msgstr "Роль дежурного: %(r)s"
+
+msgid "Fallback calendar: %(n)s"
+msgstr "Резервный календарь: %(n)s"
+
+msgid "Reply template: %(k)s"
+msgstr "Шаблон ответа: %(k)s"
+
+msgid "Uses the parent topic’s bot action and settings"
+msgstr "Использует действие бота и настройки родительского направления"
+
+msgid "Bot action"
+msgstr "Действие бота"
+
+msgid "Topic"
+msgstr "Направление"
+
+msgid "All topics"
+msgstr "Все направления"
+
+msgid "Requests by topic"
+msgstr "Обращения по направлениям"
+
+msgid "SLA: normal / urgent (working hours)"
+msgstr "SLA: обычное / срочное (рабочие часы)"
+
+msgid "Topics missing from the file will be retained:"
+msgstr "Направления, которых нет в файле, будут сохранены:"
+
+msgid "View request routing →"
+msgstr "Открыть схему обращений →"
+
+msgid "Choose a bot action for each highlighted row, then import the changes. Nothing has been saved yet."
+msgstr "Выберите действие бота в каждой выделенной строке, затем импортируйте изменения. Пока ничего не сохранено."
+
+msgid "Bot action in the file"
+msgstr "Действие бота в файле"
+
+msgid "How bot actions are recognized"
+msgstr "Как определяется действие бота"
+
+msgid "Describe the bot action in plain language. Review the recognized action in the preview; choose an action manually for any unrecognized row before importing."
+msgstr "Опишите действие бота обычными словами. Проверьте распознанное действие в предпросмотре; для нераспознанных строк выберите его вручную перед импортом."
+
+msgid "Preview only: no changes have been saved."
+msgstr "Предпросмотр: изменения не сохранены."
+
+msgid "Import complete"
+msgstr "Импорт завершён"
+
+msgid "Import changes"
+msgstr "Импортировать изменения"
+
+msgid "Preview changes"
+msgstr "Предпросмотр изменений"
+
+msgid "Team workspace"
+msgstr "Работа команды"
+
+msgid "Accepting requests"
+msgstr "Приём обращений включён"
+
+msgid "Requests disabled"
+msgstr "Приём обращений отключён"
+
+msgid "Employee accounts and permissions"
+msgstr "Учётные записи и права сотрудников"
+
+msgid "Access groups and permissions"
+msgstr "Группы доступа и права"
+
+msgid "No employees have direct access to this team. Access through groups may still apply."
+msgstr "Прямой доступ к этой команде не выдан ни одному сотруднику. Доступ через группы может сохраняться."
+
+msgid "No access groups have been granted access to this team."
+msgstr "Ни одной группе доступа не предоставлен доступ к этой команде."
+
+msgid "This group has no employees. Add employees through their account settings."
+msgstr "В этой группе нет сотрудников. Добавьте их через настройки учётных записей."
+
+msgid "No records found."
+msgstr "Записей не найдено."
+
+msgid "Enter the team channel Slack ID, for example C0123ABCDEF, not its URL. Copy the ID at the bottom of the channel details in Slack."
+msgstr "Введите ID канала команды в Slack, например C0123ABCDEF, а не ссылку. Скопируйте ID внизу сведений о канале в Slack."
+
+msgid "Topics (configure bot actions on the «Request routing» page)"
+msgstr "Направления (действия бота настраиваются в разделе «Схема обращений»)"
+
+msgid "Enter an email address."
+msgstr "Введите адрес электронной почты."
+
+msgid "An employee with this email address already exists."
+msgstr "Сотрудник с таким адресом электронной почты уже существует."
+
+msgid "Available permissions cover bot sections and viewing employee accounts. System permissions are hidden."
+msgstr "Доступны права на разделы бота и просмотр учётных записей сотрудников. Системные права скрыты."
+
+msgid "The bot checks the schedule for the selected role and date first, then uses the fallback calendar."
+msgstr "Бот сначала проверяет расписание для выбранной роли и даты, затем использует резервный календарь."
+
+msgid "Configure the fields for the selected bot action."
+msgstr "Заполните поля выбранного действия бота."
+
+msgid "While enabled, commands for all teams receive only the message below. New request forms, requests and forwarding are paused. Turn this mode off when the service is ready to accept requests."
+msgstr "Во всех командах бот отвечает на вызов только текстом ниже. Создание и пересылка новых обращений приостановлены. Отключите режим, когда сервис снова будет готов принимать обращения."
+
+msgid "Add duty officers with their Slack user IDs here, then assign their shifts in the duty schedule."
+msgstr "Добавьте дежурных и их ID пользователей Slack, затем назначьте смены в расписании дежурств."
+
+msgid "The bot first looks for a duty shift for the selected role and date, then checks the fallback calendar. Calendar and Sheets shifts are managed by their hourly synchronization. Changing a shift source to «Manual» stops automatic updates and deletion for that shift."
+msgstr "Бот сначала ищет смену для выбранной роли и даты, затем проверяет резервный календарь. Сменами из календаря и Google Sheets управляет ежечасная синхронизация. Если сменить источник на «Вручную», эта смена больше не будет автоматически обновляться или удаляться."
+
+msgid "Active request types are offered at the first step in Slack. For example: «Ask a question», «Report a problem», «Suggest an idea»."
+msgstr "Активные типы обращений доступны на первом шаге в Slack. Например: «Задать вопрос», «Сообщить о проблеме», «Предложить идею»."
+
+msgid "Optional. Select a bot action to skip topic selection for this request type."
+msgstr "Необязательно. Выберите действие бота, чтобы пропустить выбор направления для этого типа обращения."
+
+msgid "The template key is an internal name. Users see the reply text only."
+msgstr "Ключ шаблона — внутреннее название. Пользователь видит только текст ответа."
+
+msgid "Maximum %(option_limit)d characters. Without a bot action at the request type level, the name also titles the topic selection window, where Slack allows %(title_limit)d characters."
+msgstr "Не более %(option_limit)d символов. Если в типе обращения не задано действие бота, название также используется в заголовке окна выбора направления. Для заголовка Slack допускает %(title_limit)d символа."
+
+msgid "Diagnostics and logs"
+msgstr "Диагностика и журналы"
+
+msgid "Import request routing from a spreadsheet"
+msgstr "Импорт схемы обращений из таблицы"
+
+msgid "Import configuration from JSON"
+msgstr "Импорт настроек из JSON"
+
+msgid "Import duty schedule from CSV"
+msgstr "Импорт дежурств из CSV"
+
+msgid "Sync duty schedule from Google Calendar"
+msgstr "Синхронизация дежурств с Google Calendar"
+
+msgid "Sync duty schedule from Google Sheets"
+msgstr "Синхронизация дежурств с Google Sheets"
+
+msgid "No reply template selected. Open «Full edit» to choose one."
+msgstr "Шаблон ответа не выбран. Откройте полную форму, чтобы выбрать его."
+
+msgid "Creates a reply template with a key based on the topic name. Supported variables: {duty_mention}, {channel_link}, {user}."
+msgstr "Создаёт шаблон ответа с ключом из названия направления. Доступные переменные: {duty_mention}, {channel_link}, {user}."
+
+msgid "Topic «%(name)s» added to «%(path)s»."
+msgstr "Направление «%(name)s» добавлено в «%(path)s»."
+
+msgid "Bot action for «%(name)s» saved."
+msgstr "Действие бота для «%(name)s» сохранено."
+
+msgid "Topic renamed to «%(name)s»."
+msgstr "Направление переименовано в «%(name)s»."
+
+msgid "Topic «%(zone)s» moved to «%(path)s»."
+msgstr "Направление «%(zone)s» перенесено в «%(path)s»."
+
+msgid "Request type «%(path)s» created with topic «%(zone)s»."
+msgstr "Создан тип обращения «%(path)s» с направлением «%(zone)s»."
+
+msgid "Configuration JSON file"
+msgstr "Файл настроек JSON"
+
+msgid "Validate without saving"
+msgstr "Проверить без сохранения"
+
+msgid "Add a Google Sheets duty schedule link in the team settings first."
+msgstr "Сначала добавьте ссылку на расписание Google Sheets в настройках команды."
+
+msgid "Request routing configured"
+msgstr "Схема обращений настроена"
+
+msgid "Configure request routing"
+msgstr "Настроить схему обращений"
+
+msgid "Configure duty schedule"
+msgstr "Настроить дежурства"
+
+msgid "«%(name)s» now selects urgent by default."
+msgstr "Для «%(name)s» срочность теперь отмечена по умолчанию."
+
+msgid "«%(name)s» no longer selects urgent by default."
+msgstr "Для «%(name)s» срочность больше не отмечается по умолчанию."
+
+msgid "Could not add a topic to «%(path)s»: %(error)s"
+msgstr "Не удалось добавить направление в «%(path)s»: %(error)s"
+
+msgid "Topic «%(name)s» enabled."
+msgstr "Направление «%(name)s» включено."
+
+msgid "Topic «%(name)s» disabled."
+msgstr "Направление «%(name)s» отключено."
+
+msgid "Could not save the bot action for «%(name)s»: %(error)s"
+msgstr "Не удалось сохранить действие бота для «%(name)s»: %(error)s"
+
+msgid "Another synchronization is running. Try again after it finishes."
+msgstr "Уже выполняется другая синхронизация. Повторите попытку после её завершения."
+
+msgid "Answers by duty officer"
+msgstr "Ответы по дежурным"
+
+msgid "You do not have permission to create reply templates."
+msgstr "У вас нет права создавать шаблоны ответов."
+
+msgid "Configuration imported."
+msgstr "Настройки импортированы."
+
+msgid "Request routing imported for «%(team)s»."
+msgstr "Схема обращений импортирована для «%(team)s»."
+
+msgid "Create a request"
+msgstr "Создать обращение"
+
+msgid "Show a channel link"
+msgstr "Показать ссылку на канал"
+
+msgid "Notify the duty officer"
+msgstr "Позвать дежурного"
+
+msgid "Show a saved reply"
+msgstr "Показать готовый ответ"
+
+msgid "Topics"
+msgstr "Направления"
+
+msgid "Employee team access"
+msgstr "Доступ сотрудников к командам"
+
+msgid "Group team access"
+msgstr "Доступ групп к командам"
+
+msgid "Duty shift"
+msgstr "Смена дежурного"
+
+msgid "Reply template"
+msgstr "Шаблон ответа"
+
+msgid "Reply templates"
+msgstr "Шаблоны ответов"
+
+msgid "Command word without a prefix or bot mention. For example, enter «it» for «!it laptop broke» or «@bot it laptop broke». The prefix is configured separately."
+msgstr "Слово команды без префикса и упоминания бота. Например, «it» для «!it сломался ноутбук» или «@bot it сломался ноутбук». Префикс задаётся отдельно."
+
+msgid "Team channel Slack ID"
+msgstr "ID канала команды в Slack"
+
+msgid "Enter a Slack channel ID, for example C0123ABCDEF, not a URL. Open the channel details in Slack and copy the channel ID at the bottom. The bot sends requests to this channel."
+msgstr "Введите ID канала Slack, например C0123ABCDEF, а не ссылку. Откройте сведения о канале в Slack и скопируйте ID внизу. В этот канал бот отправляет обращения."
+
+msgid "For example, Europe/Berlin. Sets the local date and time used to find the duty officer."
+msgstr "Например, Europe/Berlin. Часовой пояс определяет местные дату и время для выбора дежурного."
+
+msgid "Response SLA for normal requests (working hours)"
+msgstr "Срок ответа на обычное обращение (рабочие часы)"
+
+msgid "Response SLA for urgent requests (working hours)"
+msgstr "Срок ответа на срочное обращение (рабочие часы)"
+
+msgid "Auto-close after an answer (hours)"
+msgstr "Закрыть после ответа (часы)"
+
+msgid "Auto-close while awaiting clarification (hours)"
+msgstr "Закрыть в ожидании уточнения (часы)"
+
+msgid "Commands per minute"
+msgstr "Команд в минуту"
+
+msgid "Shown to the user as a topic or department name in Slack."
+msgstr "Название направления или отдела, которое увидит пользователь в Slack."
+
+msgid "Short description below the topic name in Slack."
+msgstr "Краткое описание под названием направления в Slack."
+
+msgid "Fallback duty calendar"
+msgstr "Резервный календарь дежурств"
+
+msgid "The request type that contains this topic. Leave empty for a team that uses topics without request types."
+msgstr "Тип обращения, к которому относится направление. Оставьте пустым, если команда использует направления без выбора типа обращения."
+
+msgid "What the bot does when the user selects this topic."
+msgstr "Что сделает бот после выбора направления."
+
+msgid "Slack channel ID for the link"
+msgstr "ID канала Slack для ссылки"
+
+msgid "Enter a Slack channel ID, for example C0123ABCDEF, not a URL. Find it at the bottom of the channel details in Slack. For «Show a channel link», the bot shows a link without posting in that channel. Put links to documents in the reply text."
+msgstr "Введите ID канала Slack, например C0123ABCDEF, а не ссылку. ID находится внизу сведений о канале в Slack. Для действия «Показать ссылку на канал» бот покажет ссылку, но не отправит сообщение в этот канал. Ссылки на документы добавляйте в текст ответа."
+
+msgid "Reply text for the selected bot action. The template can include the supported variables."
+msgstr "Текст ответа для выбранного действия бота. В шаблоне можно использовать поддерживаемые переменные."
+
+msgid "Parent topic"
+msgstr "Родительское направление"
+
+msgid "Select a topic to make this row its department. The department inherits the bot action; its duty role can be set separately."
+msgstr "Выберите направление, чтобы создать в нём отдел. Отдел наследует действие бота; роль дежурного задаётся отдельно."
+
+msgid "Time to first answer (seconds)"
+msgstr "Время до первого ответа (секунды)"
+
+msgid "Time from request creation to the first answer."
+msgstr "Время от создания обращения до первого ответа."
+
+msgid "When the team last asked the author for clarification. A separate auto-close timer applies while waiting for a reply."
+msgstr "Когда команда в последний раз попросила автора уточнить обращение. В ожидании ответа действует отдельный срок автоматического закрытия."
+
+msgid "Applies while the team is waiting for the author to clarify the request."
+msgstr "Действует, пока команда ждёт уточнения обращения от автора."
+
+msgid "Notifications channel Slack ID"
+msgstr "ID канала уведомлений в Slack"
+
+msgid "Slack channel ID for failure alerts and the weekly digest, for example C0123ABCDEF. Leave empty to use OPS_ALERT_CHANNEL_ID from the service environment."
+msgstr "ID канала Slack для уведомлений о сбоях и еженедельной сводки, например C0123ABCDEF. Если оставить пустым, используется OPS_ALERT_CHANNEL_ID из настроек сервиса."
+
+msgid "Failure alerts for background tasks and message delivery, checked hourly."
+msgstr "Уведомления о сбоях фоновых задач и доставки сообщений. Проверка — раз в час."
+
+msgid "While enabled, commands for all teams receive only the message below. The bot does not open the request form or create and forward new requests."
+msgstr "Во всех командах бот отвечает на вызов только текстом ниже. Форма обращения не открывается, новые обращения не создаются и не пересылаются."
+
+msgid "Only the author sees this reply while downtime mode is enabled. Maximum 3000 characters."
+msgstr "Этот ответ видит только автор команды, пока включён режим недоступности. Не более 3000 символов."
+
+msgid "Access group"
+msgstr "Группа доступа"
+
+msgid "Role identifier, for example «sos» for emergencies or «day» for the day shift. «default» is the regular duty role."
+msgstr "Обозначение роли, например «sos» для срочных обращений или «day» для дневной смены. «default» — основная роль дежурного."
+
+msgid "Manual shifts are not changed by synchronization. Calendar and Sheets synchronization each create, update and delete only shifts from their own source."
+msgstr "Ручные смены не меняются при синхронизации. Синхронизация календаря и Google Sheets создаёт, обновляет и удаляет только смены из своего источника."
+
+msgid "Request type name shown at the first step in Slack."
+msgstr "Название типа обращения на первом шаге в Slack."
+
+msgid "Short description below the request type name in Slack."
+msgstr "Краткое описание под названием типа обращения в Slack."
+
+msgid "For «Create a request», selects «Urgent» in the request form. The user can turn it off. Does not affect actions that do not create a request."
+msgstr "Для действия «Создать обращение» заранее отмечает срочность в форме. Пользователь может снять отметку. Не влияет на действия без создания обращения."
+
+msgid "Bot action without topic selection"
+msgstr "Действие бота без выбора направления"
+
+msgid "Optional. Select an action to skip topic selection for this request type. Leave empty to let the user choose a topic."
+msgstr "Необязательно. Выберите действие, чтобы пропустить выбор направления для этого типа обращения. Оставьте пустым, чтобы пользователь выбирал направление."
+
+msgid "Internal name for finding the template in the list. Users see the reply text, not this name."
+msgstr "Внутреннее название для поиска шаблона в списке. Пользователь видит текст ответа, а не это название."
+
+msgid "Reply shown to the user. Supported variables: {duty_mention}, {channel_link}, {user}. Other variable names are rejected when saving. Paste links to documents or boards directly into this text."
+msgstr "Ответ, который увидит пользователь. Доступные переменные: {duty_mention}, {channel_link}, {user}. С другими именами переменных шаблон не сохранится. Ссылки на документы и доски вставляйте прямо в этот текст."
+
+msgid "Request channel Slack ID"
+msgstr "ID канала обращений в Slack"
+
+msgid "Slack timestamp of the message that opened request routing, if known."
+msgstr "Идентификатор времени сообщения Slack, с которого начался выбор типа обращения, если он известен."
+
+msgid "This request type already has a bot action without topic selection. Clear that action before using active departments."
+msgstr "Для этого типа обращения уже задано действие без выбора направления. Уберите его, прежде чем использовать активные отделы."
+
+msgid "A topic with this name already exists in this request type."
+msgstr "В этом типе обращения уже есть направление с таким названием."
+
+msgid "A topic without a request type already has this name in this team."
+msgstr "В этой команде уже есть направление без типа обращения с таким названием."
+
+msgid "This request type skips topic selection. Clear its bot action before adding active topics."
+msgstr "Для этого типа обращения пропущен выбор направления. Уберите действие бота в типе обращения, прежде чем добавлять активные направления."
+
+msgid "Choose a reply template from the same team."
+msgstr "Выберите шаблон ответа той же команды."
+
+msgid "A department must belong to the same team and request type as its parent topic."
+msgstr "Отдел должен относиться к той же команде и типу обращения, что и родительское направление."
+
+msgid "This topic already has departments. Remove or move them before making it a department."
+msgstr "В этом направлении уже есть отделы. Удалите или перенесите их, прежде чем превращать направление в отдел."
+
+msgid "This request type has active topics. Clear its bot action or deactivate the topics."
+msgstr "В этом типе обращения есть активные направления. Уберите действие бота в типе обращения или отключите направления."
+
+msgid "Shorten the name to %(limit)d characters (currently %(length)d), or choose a bot action without topic selection. Slack uses this name as the title of the topic selection window."
+msgstr "Сократите название до %(limit)d символов (сейчас %(length)d) или задайте действие бота без выбора направления. Slack использует это название в заголовке окна выбора направления."
+
+msgid "Unknown topic \"%(name)s\" for team \"%(team)s\"."
+msgstr "Направление «%(name)s» не найдено в команде «%(team)s»."
+
+msgid "Unknown variable «{%(name)s}». Use one of: %(allowed)s."
+msgstr "Неизвестная переменная «{%(name)s}». Используйте: %(allowed)s."
+
+msgid "Select a bot action for this request type, or clear the channel, duty role and reply template fields."
+msgstr "Выберите действие бота для типа обращения или очистите поля канала, роли дежурного и шаблона ответа."
+
+msgid "For «Show a channel link», set a Slack channel ID or select a reply template containing {channel_link}."
+msgstr "Для действия «Показать ссылку на канал» укажите ID канала Slack или выберите шаблон ответа с {channel_link}."
+
+msgid "Select a duty role for «Notify the duty officer»."
+msgstr "Укажите роль дежурного для действия «Позвать дежурного»."
+
+msgid "Select a reply template for «Show a saved reply»."
+msgstr "Выберите шаблон ответа для действия «Показать готовый ответ»."
+
+msgid "Enter the team channel Slack ID above before checking the channel."
+msgstr "Введите ID канала команды в Slack в поле выше, затем повторите проверку."
+
+msgid "Slack accepted the bot token."
+msgstr "Slack принял токен бота."
+
+msgid "Slack accepted the token for bot @%(user)s."
+msgstr "Slack принял токен бота @%(user)s."
+
+msgid "Slack could not find this channel. Check its ID, for example C0123ABCDEF, in the channel details. Invite the bot if the channel is private."
+msgstr "Slack не нашёл канал. Проверьте ID, например C0123ABCDEF, в сведениях о канале. Если канал закрытый, пригласите бота."
+
+msgid "Team command word"
+msgstr "Слово команды бота"
+
+msgid "Team access granted. The employee’s section permissions still apply."
+msgstr "Доступ к команде выдан. Доступные разделы зависят от прав сотрудника."
+
+msgid "Applies to all teams. Review this period before shortening it."
+msgstr "Для всех команд. Прежде чем сократить срок, проверьте, сколько времени нужно хранить данные."
+
+msgid "Automatic closing"
+msgstr "Автоматическое закрытие"
+
+msgid "Command limits"
+msgstr "Ограничения команд бота"
+
+msgid "Connections and diagnostics"
+msgstr "Подключение и диагностика"
+
+msgid "Data retention"
+msgstr "Хранение данных"
+
+msgid "Failure alerts are checked hourly; the weekly digest is sent on Monday. Set a channel here or in the server configuration. Without a channel, nothing is sent."
+msgstr "Ошибки проверяются каждый час; сводка приходит по понедельникам. Укажите канал здесь или в настройках сервера. Без канала уведомления не отправляются."
+
+msgid "Not available"
+msgstr "Недоступно"
+
+msgid "Open source discussion"
+msgstr "Открыть исходное обсуждение"
+
+msgid "Open team discussion"
+msgstr "Открыть обсуждение команды"
+
+msgid "Source discussion"
+msgstr "Исходное обсуждение"
+
+msgid "Team discussion"
+msgstr "Обсуждение команды"
+
+msgid "General bot settings"
+msgstr "Общие настройки бота"
+
+msgid "%(help)s Leave empty to inherit. Current value: %(value)s (%(source)s)."
+msgstr "%(help)s Оставьте пустым, чтобы использовать общее значение. Сейчас действует: %(value)s (%(source)s)."
+
+msgid "24-hour time, for example 09:00."
+msgstr "Время в формате 24 часов, например 09:00."
+
+msgid "24-hour time, for example 18:00."
+msgstr "Время в формате 24 часов, например 18:00."
+
+msgid "Additional settings"
+msgstr "Дополнительные настройки"
+
+msgid "Assign people on the Duty page. Calendar fallback is available in advanced settings."
+msgstr "Назначайте дежурных в разделе «Дежурства». Резервные календари доступны в расширенных настройках."
+
+msgid "Both normal and urgent deadlines use working hours."
+msgstr "Сроки обычных и срочных обращений считаются в рабочих часах."
+
+msgid "Command prefix"
+msgstr "Префикс команды бота"
+
+msgid "Command word without a prefix, for example it. This also identifies the team."
+msgstr "Слово без префикса, например it. Оно также служит названием команды."
+
+msgid "Duty schedule sources"
+msgstr "Источники расписания дежурств"
+
+msgid "Use a time zone such as UTC or Europe/Paris for work hours and shifts."
+msgstr "Часовой пояс для расчёта рабочих часов и дат дежурств, например UTC или Europe/Paris."
+
+msgid "Hours without activity for open or answered requests, unless awaiting clarification. Zero closes them on the next check."
+msgstr "Часы без активности для открытых и отвеченных запросов, если они не ожидают уточнения. Ноль закрывает их при ближайшей проверке."
+
+msgid "Hours without activity while awaiting clarification. Zero closes them on the next check."
+msgstr "Часы без активности в ожидании уточнения. Ноль закрывает запросы при ближайшей проверке."
+
+msgid "No"
+msgstr "Нет"
+
+msgid "Normal response time, working hours"
+msgstr "Срок обычного ответа, рабочие часы"
+
+msgid "Not set"
+msgstr "Не задано"
+
+msgid "Paste the Slack channel ID, for example C0123ABCDEF, not a link. Find it at the bottom of the channel details."
+msgstr "Вставьте ID канала Slack, например C0123ABCDEF, а не ссылку. ID находится внизу сведений о канале."
+
+msgid "Response time and working hours"
+msgstr "Сроки ответа и рабочие часы"
+
+msgid "Separate timers apply after an answer and after a clarification."
+msgstr "После ответа и после запроса уточнения действуют отдельные сроки."
+
+msgid "Team and Slack"
+msgstr "Команда и Slack"
+
+msgid "Urgent response time, working hours"
+msgstr "Срок срочного ответа, рабочие часы"
+
+msgid "Where requests are sent and how employees call the bot."
+msgstr "Куда приходят обращения и как сотрудники вызывают бота."
+
+msgid "Yes"
+msgstr "Да"
+
+msgid "global settings"
+msgstr "общие настройки"
+
+msgid "server configuration"
+msgstr "настройки сервера"
+
+msgid "this team"
+msgstr "эта команда"
+
+msgid "Duty calendar configured"
+msgstr "Календарь дежурств настроен"
+
+msgid "Duty not required for this scheme"
+msgstr "Дежурства не нужны для этой схемы"
+
+msgid "First Slack interaction recorded"
+msgstr "Первое обращение или ответ в Slack получены"
+
+msgid "No active request route. Add a request type and a bot action."
+msgstr "Нет активного маршрута обращения. Добавьте тип обращения и действие бота."
+
+msgid "No one is assigned today for a duty action. Fill the matching role on the Duty page."
+msgstr "Для действия с дежурным никто не назначен на сегодня. Заполните нужную роль в разделе «Дежурства»."
+
+msgid "Some bot actions need attention. Check the request routing scheme."
+msgstr "Не все действия бота настроены. Проверьте схему обращений."
+
+msgid "Some request routes have no duty assignment today or active calendar fallback. Assign a person or set a default calendar."
+msgstr "Для части маршрутов нет дежурного на сегодня и активного резервного календаря. Назначьте сотрудника или задайте основной календарь."
+
+msgid "Role in the duty schedule, for example default. Required for «Notify the duty officer»; that action uses the schedule only. Mirrored requests can also use a calendar fallback."
+msgstr "Укажите роль из графика, например default. Для действия «Позвать дежурного» роль обязательна. При создании обращения бот может дополнительно проверить календарь."
+
+msgid "For mirrored requests when the schedule has no duty officer for this role and date."
+msgstr "Если на эту дату и роль нет смены, бот поищет дежурного в выбранном календаре."
+
+msgid "Choose a team to manage its routing, duty schedule and service rules."
+msgstr "Выберите команду, чтобы настроить схему обращений, дежурства и правила работы."
+
+msgid "Read-only access. An administrator can grant permission to change these settings."
+msgstr "Настройки доступны только для просмотра. Право на изменение выдаёт администратор."
+
+msgid "Save team settings"
+msgstr "Сохранить настройки команды"
+
+msgid "Calendar connections and advanced configuration"
+msgstr "Календари и дополнительные настройки"
+
+msgid "Manage fallback calendars and Slack team administrators. Service rules are edited above."
+msgstr "Здесь можно подключить резервные календари и назначить администраторов команды в Slack. Правила работы настраиваются выше."
+
+msgid "Open advanced configuration"
+msgstr "Открыть дополнительные настройки"
+
+msgid "Back to team settings"
+msgstr "К настройкам команды"
+
+msgid "These defaults apply to teams without their own values. Team overrides remain unchanged."
+msgstr "Эти значения действуют для команд без собственных настроек. Индивидуальные значения команд сохранятся."
+
+msgid "Export or import system configuration"
+msgstr "Экспорт и импорт конфигурации системы"
+
+msgid "This page exports or imports configuration for all teams. Upload a previously exported JSON file and review the changes before applying them."
+msgstr "Экспорт и импорт охватывают все команды. Загрузите ранее выгруженный JSON-файл и проверьте изменения перед применением."
+
+msgid "Open a task below. Team-specific pages keep the team you selected."
+msgstr "Выберите задачу. При переходе между разделами выбранная команда сохраняется."
+
+msgid "Team setup"
+msgstr "Настройка команды"
+
+msgid "Show setup"
+msgstr "Показать настройку"
+
+msgid "Setup progress is shown for this team. It does not confirm a live connection to Slack."
+msgstr "Здесь показана готовность настроек выбранной команды. Текущее соединение со Slack нужно проверять отдельно."
+
+msgid "Add the bot to a test channel, invoke this command, then complete the form. This creates a real request in Slack."
+msgstr "Добавьте бота в тестовый канал, введите эту команду и отправьте форму. В Slack будет создано настоящее обращение."
+
+msgid "Setup steps"
+msgstr "Шаги настройки"
+
+msgid "Done"
+msgstr "Готово"
+
+msgid "Next step"
+msgstr "Следующий шаг"
+
+msgid "Optional"
+msgstr "Необязательно"
+
+msgid "Choose whose team data an employee or group can access. Permissions to view or edit sections are configured separately."
+msgstr "Выберите, данные каких команд доступны сотруднику или группе. Права на просмотр и изменение разделов настраиваются отдельно."
+
+msgid "Grant access in two steps"
+msgstr "Как выдать доступ"
+
+msgid "In the employee account or group, allow the required sections and actions. The employee needs an active account with admin sign-in enabled."
+msgstr "В учётной записи сотрудника или группе разрешите нужные разделы и действия. Учётная запись должна быть активна, а вход в админку — разрешён."
+
+msgid "Below, grant access to the team directly or through a group."
+msgstr "Ниже выдайте доступ к команде сотруднику или его группе."
+
+msgid "Direct and group access are combined. Removing one grant does not remove access provided by another grant. Superusers can access every team."
+msgstr "Прямой доступ и доступ через группы дополняют друг друга. После удаления одного назначения доступ может сохраниться через другое. Суперпользователи видят все команды."
+
+msgid "Remove direct grant"
+msgstr "Убрать прямой доступ"
+
+msgid "Remove group grant"
+msgstr "Убрать доступ группы"
+
+msgid "Local preview: no messages are sent to Slack and no requests are created."
+msgstr "Это локальный предпросмотр: сообщения в Slack не отправляются, обращения не создаются."
+
+msgid "More than 10 active topics are shown as a dropdown in Slack."
+msgstr "Больше 10 активных направлений показываются в Slack выпадающим списком."
+
+msgid "Dropdown in Slack"
+msgstr "Выпадающий список в Slack"
+
+msgid "Schedule"
+msgstr "Расписание"
+
+msgid "Read-only schedule. An administrator can grant permission to manage shifts."
+msgstr "Расписание доступно только для просмотра. Право на изменение дежурств выдаёт администратор."
+
+msgid "No duty officers have been added to this team."
+msgstr "В этой команде пока нет дежурных."
+
+msgid "Edit fallback calendars →"
+msgstr "Настроить резервные календари →"
+
+msgid "No Google Sheets source is configured."
+msgstr "Таблица Google Sheets не подключена."
+
+msgid "Import a CSV file once, or connect Google Sheets for repeated synchronization. Public and private spreadsheets use different connection settings."
+msgstr "CSV подходит для разового импорта. Google Sheets — для повторной синхронизации. Настройки подключения зависят от доступа к таблице."
+
+msgid "Synchronization updates imported shifts for this team. Manual assignments are preserved."
+msgstr "Синхронизация обновляет импортированные дежурства этой команды. Ручные назначения сохраняются."
+
+msgid "Edit reply text"
+msgstr "Изменить текст ответа"
+
+msgid "Topics without a request type"
+msgstr "Направления без типа обращения"
+
+msgid "Without request types, these topics appear directly in the request form. To include a topic in routing with request types, assign it to a type below."
+msgstr "Если типов обращений нет, эти направления доступны сразу в форме обращения. Чтобы включить направление в схему с типами, выберите для него тип ниже."
+
+msgid "Assign to a request type"
+msgstr "Выбрать тип обращения"
+
+msgid "Create a request type for this topic"
+msgstr "Создать тип для этого направления"
+
+msgid "I understand — disable this request type and hide its topics."
+msgstr "Понимаю: тип обращения будет отключён, а его направления скрыты."
+
+msgid "Updates shifts from the Google Sheets source configured for the selected team. It can update or remove previous Google Sheets imports; manual assignments and Google Calendar imports are preserved."
+msgstr "Обновляет дежурства выбранной команды из подключённой Google Sheets. Ранее импортированные из неё записи могут измениться или удалиться. Ручные назначения и импорт из Google Calendar сохранятся."
+
+msgid "Updates shifts from the selected team's active calendars for the next %(days_ahead)s days. Previous calendar imports may be updated or removed; manual assignments are preserved."
+msgstr "Обновляет дежурства из активных календарей выбранной команды на ближайшие %(days_ahead)s дней. Ранее импортированные из календарей записи могут измениться или удалиться; ручные назначения сохранятся."
+
+msgid "Select all objects on this page for an action"
+msgstr "Выбрать все записи на странице"
+
+msgid "Start typing to filter…"
+msgstr "Найти раздел…"
+
+msgid "Filter navigation items"
+msgstr "Найти раздел"
+
+msgid "Request routing — import from a spreadsheet"
+msgstr "Схема обращений — импорт из таблицы"
+
+msgid "Language of the bot messages in Slack. Empty — falls back to the BOT_LANGUAGE environment variable. The admin interface language is switched separately, by the selector in the header."
+msgstr "Язык сообщений бота в Slack. Если не выбран, используется BOT_LANGUAGE. Язык админки переключается отдельно, в шапке."
+
+msgid ":warning: Could not verify channel membership right now — please try again in a minute."
+msgstr ":warning: Не удалось проверить доступ к каналу. Попробуйте ещё раз через минуту."
+
+msgid "Team <b>%(team)s</b> has no duty roles yet. Set a duty role in request routing; its column will appear here for assigning shifts."
+msgstr "У команды <b>%(team)s</b> пока нет ролей дежурного. Укажите роль в схеме обращений — здесь появится её колонка для назначения смен."
+
+msgid "Check your search and filters."
+msgstr "Проверьте поисковый запрос и фильтры."
+
+msgid "Use Add to create a record."
+msgstr "Чтобы создать запись, нажмите «Добавить»."
+
+msgid "Global bot settings"
+msgstr "Общие настройки бота"
+
+msgid "Inherit"
+msgstr "Наследовать"
+
+msgid "Current value: %(value)s (%(source)s)."
+msgstr "Текущее значение: %(value)s (%(source)s)."
+
+msgid "Published CSV link or private Google Sheets link. Private sheets require access for the connected Google account. Synced hourly."
+msgstr "Ссылка на опубликованный CSV или закрытую таблицу Google Sheets. Для закрытой таблицы нужен доступ у подключённого аккаунта Google. Синхронизация раз в час."
+
+msgid "Schedule roles not used by any route: %(roles)s."
+msgstr "Роли расписания, не используемые в маршрутах: %(roles)s."
+
+msgid "Duty roles in routes with no matching schedule role: %(roles)s."
+msgstr "Роли маршрутов без соответствующей роли в расписании: %(roles)s."
+
+msgid "Topics created: %(n)s"
+msgstr "Создано направлений: %(n)s"
+
+msgid "Topics updated: %(n)s"
+msgstr "Обновлено направлений: %(n)s"
+
+msgid "Will create topics: %(n)s"
+msgstr "Будет создано направлений: %(n)s"
+
+msgid "Will update topics: %(n)s"
+msgstr "Будет обновлено направлений: %(n)s"
+
+#, python-format
+msgid "«%(name)s» has %(n)s active topic. Deactivating the request type also hides all of its topics from the request form, not just the type itself."
+msgid_plural "«%(name)s» has %(n)s active topics. Deactivating the request type also hides all of its topics from the request form, not just the type itself."
+msgstr[0] "У «%(name)s» %(n)s активное направление. При выключении типа все его направления тоже исчезнут из формы обращения."
+msgstr[1] "У «%(name)s» %(n)s активных направления. При выключении типа все его направления тоже исчезнут из формы обращения."
+msgstr[2] "У «%(name)s» %(n)s активных направлений. При выключении типа все его направления тоже исчезнут из формы обращения."
+
+#: core/models.py
+msgid "Source channel ID"
+msgstr "Slack ID исходного канала"
+
+#: core/models.py
+msgid "Internal thread ts"
+msgstr "Идентификатор ветки в канале команды (ts)"
+
+#: core/models.py
+msgid "Single-channel mode"
+msgstr "Один канал для запросов и ответов"
+
+#: core/models.py
+msgid "Closed-thread notice sent at"
+msgstr "Уведомление о закрытии отправлено"
+
+#: core/models.py
+msgid "Closed-thread notice channel"
+msgstr "Канал уведомления о закрытии"
+
+#: core/models.py
+msgid "Closed-thread notice ts"
+msgstr "Идентификатор уведомления о закрытии (ts)"
+
+#: core/models.py
+msgid "Source ts"
+msgstr "Идентификатор исходного сообщения (ts)"
+
+#: core/models.py
+msgid "Destination ts"
+msgstr "Идентификатор копии сообщения (ts)"
+
+#: core/models.py
+msgid "Destination channel ID"
+msgstr "Slack ID канала назначения"
+
+#. Related-widget tooltips must not contain unescaped HTML quotes.
+#, python-format
+msgid "Change selected %(model)s"
+msgstr "Изменить выбранный объект: %(model)s"
+
+#. Related-widget tooltips must not contain unescaped HTML quotes.
+#, python-format
+msgid "Add another %(model)s"
+msgstr "Добавить объект: %(model)s"
+
+#. Related-widget tooltips must not contain unescaped HTML quotes.
+#, python-format
+msgid "Delete selected %(model)s"
+msgstr "Удалить выбранный объект: %(model)s"
+
+#. Related-widget tooltips must not contain unescaped HTML quotes.
+#, python-format
+msgid "View selected %(model)s"
+msgstr "Просмотреть выбранный объект: %(model)s"
+
+msgid "Resolved"
+msgstr "Решено"
+
+msgid "Return to work"
+msgstr "Вернуть в работу"
+
+msgid "Send solution"
+msgstr "Отправить решение"
+
+msgid "Accept handover"
+msgstr "Принять запрос"
+
+msgid "Take ownership"
+msgstr "Взять в работу"
+
+msgid "Update progress"
+msgstr "Изменить статус"
+
+msgid "Hand over"
+msgstr "Передать коллеге"
+
+msgid "Link a reply already sent"
+msgstr "Выбрать готовое решение из треда"
+
+msgid "Cancel request"
+msgstr "Отменить запрос"
+
+#, python-format
+msgid "*#%(id)s · Cancelled* — %(reason)s"
+msgstr "*#%(id)s · Отменено* — %(reason)s"
+
+#, python-format
+msgid "*#%(id)s · Resolved*"
+msgstr "*#%(id)s · Решено*"
+
+#, python-format
+msgid "<%(link)s|View solution>"
+msgstr "<%(link)s|Посмотреть решение>"
+
+msgid "Delivered to the original thread"
+msgstr "Доставлено в исходный тред"
+
+#, python-format
+msgid "*#%(id)s · In progress*"
+msgstr "*#%(id)s · В работе*"
+
+msgid ":rotating_light: *URGENT*"
+msgstr ":rotating_light: *СРОЧНО*"
+
+#, python-format
+msgid "Assignee: %(owner)s"
+msgstr "Ответственный — %(owner)s"
+
+msgid "An assignee is needed."
+msgstr "Нужен ответственный."
+
+#, python-format
+msgid "<@%(user)s>, please assign this request."
+msgstr "<@%(user)s>, помогите назначить ответственного."
+
+#, python-format
+msgid "Handover pending: %(user)s"
+msgstr "Ждём, пока %(user)s примет запрос"
+
+#, python-format
+msgid "Resolve by %(deadline)s"
+msgstr "Решить до %(deadline)s"
+
+msgid "Waiting for the author"
+msgstr "Ждём ответа автора"
+
+msgid "Waiting for a partner"
+msgstr "Ждём партнёра"
+
+#, python-format
+msgid "Next update: %(day)s"
+msgstr "Вернёмся с новостями %(day)s"
+
+msgid "The team sees new messages and files in this thread until the request is resolved."
+msgstr "Пока запрос в работе, команда видит новые сообщения и файлы из этого треда."
+
+#, python-format
+msgid "From %(author)s"
+msgstr "Автор — %(author)s"
+
+#, python-format
+msgid "<%(link)s|Original question>"
+msgstr "<%(link)s|Исходный вопрос>"
+
+#, python-format
+msgid "Added by %(user)s"
+msgstr "Дополнение от %(user)s"
+
+#, python-format
+msgid "Request #%(id)s — cancelled"
+msgstr "Запрос №%(id)s отменён"
+
+#, python-format
+msgid "Request #%(id)s — resolved"
+msgstr "Запрос №%(id)s решён"
+
+msgid "Write directly in this thread. Everyone is already here."
+msgstr "Напишите прямо в этом треде. Все участники уже здесь."
+
+msgid "Copy your draft and post it in the thread. Everyone is already here."
+msgstr "Скопируйте текст и отправьте прямо в тред. Все участники уже там."
+
+msgid "Reopen the form from the request card."
+msgstr "Откройте форму заново из карточки запроса."
+
+#, python-format
+msgid ":rotating_light: #%(id)s is past its resolution deadline. Assignee: %(owner)s."
+msgstr ":rotating_light: #%(id)s · Срок решения прошёл. Ответственный — %(owner)s."
+
+#, python-format
+msgid "The deadline for #%(id)s has passed. The team is still working on it."
+msgstr "По запросу №%(id)s прошёл срок решения. Команда продолжает работу."
+
+#, python-format
+msgid "#%(id)s is still open. No updates for five days. Please post an update or record the solution."
+msgstr "По запросу №%(id)s пять дней нет новостей. Расскажите, как идут дела, или отметьте, что вопрос решён."
+
+#, python-format
+msgid "Continue with <%(link)s|this question>? No request has been created yet."
+msgstr "Оформить <%(link)s|этот вопрос>? Запрос ещё не создан."
+
+msgid "Write a question for the team. No request has been created yet."
+msgstr "Напишите, что хотите узнать у команды. Запрос ещё не создан."
+
+#, python-format
+msgid "%(status)s. <%(link)s|View request and available actions>"
+msgstr "%(status)s. <%(link)s|Открыть карточку запроса>"
+
+#, python-format
+msgid "Request #%(id)s: delivery could not be confirmed. Contact the team; do not submit again."
+msgstr "Не удалось подтвердить отправку запроса №%(id)s. Назовите команде этот номер. Повторно отправлять запрос не нужно."
+
+msgid "Continue with this question"
+msgstr "Оформить этот вопрос"
+
+msgid "Write a question"
+msgstr "Написать вопрос"
+
+msgid "Choose a topic, then review the result"
+msgstr "Выберите тему и проверьте, что произойдёт дальше"
+
+msgid "Creates a request for the team"
+msgstr "Бот создаст запрос для команды"
+
+msgid "Shows an instruction; no request"
+msgstr "Бот покажет инструкцию без создания запроса"
+
+msgid "Shows another channel; no request"
+msgstr "Бот подскажет канал без создания запроса"
+
+msgid "Notifies the duty officer; no request"
+msgstr "Бот позовёт дежурного без создания запроса"
+
+msgid "Not sure who to ask"
+msgstr "Не знаю, к кому обратиться"
+
+msgid "Creates a request; the team will choose the right topic"
+msgstr "Бот создаст запрос, а команда сама выберет тему"
+
+msgid "Add information the team needs."
+msgstr "Добавьте подробности, которые помогут команде."
+
+msgid "Addition (optional)"
+msgstr "Дополнение к вопросу"
+
+msgid "What do you need from the team?"
+msgstr "Чем команда может помочь?"
+
+msgid "Discuss here. Your text will be visible to this channel's participants."
+msgstr "Обсуждение останется в этом треде. Текст увидят участники канала."
+
+msgid "Your question will be sent to the team channel. While the request is open, new replies and files in this thread will be forwarded. The team replies here."
+msgstr "Вопрос получит команда в своём канале. Пока запрос открыт, бот пересылает туда новые ответы и файлы из этого треда. Ответ команды появится здесь."
+
+msgid "Publish and notify"
+msgstr "Опубликовать и позвать"
+
+msgid "Send to team"
+msgstr "Отправить команде"
+
+#, python-format
+msgid "Original question: <%(link)s|full message>\n%(question)s"
+msgstr "<%(link)s|Весь вопрос в Slack>\n%(question)s"
+
+msgid "Write the question you want to publish. Earlier thread messages will not be copied."
+msgstr "Напишите вопрос для команды. Предыдущие сообщения из треда останутся здесь."
+
+msgid "Current status"
+msgstr "Статус запроса"
+
+msgid "When will you post an update?"
+msgstr "Когда вернётесь с новостями?"
+
+msgid "Loading the discussion…"
+msgstr "Загружаю сообщения…"
+
+msgid "Check delivery"
+msgstr "Проверить доставку"
+
+msgid "In progress"
+msgstr "В работе"
+
+#, python-format
+msgid "Request #%(id)s"
+msgstr "Запрос №%(id)s"
+
+msgid "Slack did not confirm delivery. Check the original thread without resending."
+msgstr "Slack не подтвердил отправку. Бот проверит тред автора без повторной отправки."
+
+msgid "Retry attachments"
+msgstr "Дослать вложения"
+
+msgid "Solution for the author"
+msgstr "Решение для автора"
+
+msgid "File delivery is unconfirmed. Contact support before sending anything else."
+msgstr "Slack не подтвердил загрузку файла. Обратитесь в поддержку перед повторной отправкой."
+
+msgid "The text was sent. Only the missing attachments will be retried."
+msgstr "Текст уже у автора. Бот отправит только недостающие вложения."
+
+msgid "The author will see your message and selected files. Delivery marks this request as resolved."
+msgstr "Автор увидит сообщение и выбранные файлы. После доставки бот отметит запрос как решённый."
+
+msgid "The author will see your question and selected files. The resolution deadline keeps running."
+msgstr "Автор увидит вопрос и выбранные файлы. Срок решения продолжит идти."
+
+msgid "To attach an image, add it to the team thread and reopen this form."
+msgstr "Чтобы прикрепить изображение, добавьте его в тред команды и снова откройте форму."
+
+msgid "Which reply solves the problem?"
+msgstr "В каком сообщении есть решение?"
+
+msgid "The card will link to this reply. The bot will not copy it."
+msgstr "В карточке появится ссылка на ответ. Сам текст останется в треде."
+
+msgid "Post your solution in the original thread, then paste its Slack link here."
+msgstr "Ответьте в треде автора и вставьте сюда ссылку на свой ответ из Slack."
+
+msgid "Link to your reply"
+msgstr "Ссылка на ваш ответ"
+
+msgid "You remain responsible until your colleague accepts. The deadline stays the same."
+msgstr "Пока коллега не примет запрос, за него отвечаете вы. Срок решения останется прежним."
+
+msgid "Who will take over?"
+msgstr "Кому передать запрос?"
+
+msgid "This stops forwarding and closes the request without recording a solution."
+msgstr "Бот прекратит пересылку и закроет запрос без решения."
+
+msgid "Why cancel this request?"
+msgstr "Почему отменяете запрос?"
+
+msgid "The resolution deadline keeps running."
+msgstr "Срок решения продолжает идти."
+
+msgid "Attachment"
+msgstr "Вложение"
+
+msgid "Duplicate request"
+msgstr "Повторный запрос"
+
+msgid "Request withdrawn"
+msgstr "Автор отозвал запрос"
+
+msgid "Choose another topic"
+msgstr "Выбрать другую тему"
+
+msgid "Delivery could not be confirmed. Do not submit again; contact the team to check the request."
+msgstr "Не удалось подтвердить доставку. Попросите команду проверить запрос. Повторно отправлять его не нужно."
+
+msgid "Could not save the draft. Your text is still in the form; try Back again."
+msgstr "Не удалось сохранить черновик. Текст остался в форме. Нажмите «Назад» ещё раз."
+
+msgid "We could not find a duty officer. Contact the team directly or choose another topic."
+msgstr "Дежурный не найден. Напишите команде напрямую или выберите другую тему."
+
+msgid "The duty officer was notified in this thread."
+msgstr "Бот позвал дежурного в этот тред."
+
+msgid "The original question is unavailable. Open the form again and write the question you want to send."
+msgstr "Исходный вопрос недоступен. Откройте форму заново и напишите, что хотите отправить команде."
+
+msgid "The team will choose the right topic"
+msgstr "Команда сама выберет тему"
+
+msgid "No request was created. Your text was not forwarded. Continue in the recommended channel."
+msgstr "Запрос не создан. Напишите в предложенный канал. Бот не пересылал туда ваш текст."
+
+msgid "No request was created. This is an instruction; your text was not forwarded."
+msgstr "Запрос не создан. Воспользуйтесь инструкцией. Бот не пересылал ваш текст."
+
+msgid "Write what you need from the team."
+msgstr "Напишите, чем команда может помочь."
+
+msgid "The card was posted, but confirmation could not be saved. Do not submit again; contact the team."
+msgstr "Карточка опубликована, но бот не смог сохранить подтверждение. Свяжитесь с командой. Повторять отправку не нужно."
+
+msgid "The duty notification could not be delivered. Try again."
+msgstr "Не удалось позвать дежурного. Попробуйте ещё раз."
+
+msgid "The topic is no longer available. Choose another topic."
+msgstr "Эта тема больше недоступна. Выберите другую."
+
+msgid "This card is out of date. Open the latest one."
+msgstr "Карточка устарела. Откройте последнюю версию."
+
+msgid "Only the current assignee can do this on an open request."
+msgstr "Это может сделать только ответственный, пока запрос в работе."
+
+#, python-format
+msgid "<@%(user)s>, the author returned #%(id)s to work."
+msgstr "<@%(user)s>, автор вернул запрос №%(id)s в работу."
+
+#, python-format
+msgid "<@%(user)s>, please accept #%(id)s on the request card."
+msgstr "<@%(user)s>, примите запрос №%(id)s в карточке."
+
+msgid "Choose a message from the current discussion."
+msgstr "Выберите сообщение из текущего обсуждения."
+
+msgid "Could not verify that reply. Check the thread and try again."
+msgstr "Не удалось проверить ответ. Проверьте сообщение в треде и попробуйте ещё раз."
+
+msgid "Open the current request card in its original channel."
+msgstr "Откройте актуальную карточку в канале, где она появилась."
+
+msgid "Could not open the form. Please try again."
+msgstr "Не удалось открыть форму. Попробуйте ещё раз."
+
+msgid "Use a Slack link to a reply in the original thread."
+msgstr "Вставьте ссылку из Slack на ответ в треде автора."
+
+msgid "Choose why the request is being cancelled."
+msgstr "Укажите причину отмены запроса."
+
+msgid "Could not verify team membership. Please try again."
+msgstr "Не удалось проверить, состоите ли вы в канале команды. Попробуйте ещё раз."
+
+msgid "Could not verify the thread. Please try again."
+msgstr "Не удалось проверить тред. Попробуйте ещё раз."
+
+msgid "You cannot accept this request. Check the proposed assignee."
+msgstr "Принять запрос может только тот, кому его передают."
+
+msgid "Choose someone in the team channel."
+msgstr "Выберите участника канала команды."
+
+msgid "Slack rejected the message. Reopen the form to send it again."
+msgstr "Slack отклонил сообщение. Откройте форму заново и повторите отправку."
+
+msgid "Enter a message for the author."
+msgstr "Напишите сообщение автору."
+
+msgid "Shorten the message before sending. Nothing has been sent."
+msgstr "Сократите сообщение. Бот ещё ничего не отправил."
+
+msgid "Choose images from the team thread."
+msgstr "Выберите изображения из треда команды."
+
+msgid "Slack did not confirm delivery. Reopen the form to check without resending."
+msgstr "Slack не подтвердил отправку. Откройте форму заново, чтобы проверить доставку без повторной отправки."
+
+msgid "The text was sent. Reopen the form to retry the missing attachments."
+msgstr "Текст уже у автора. Откройте форму заново, чтобы дослать недостающие вложения."
+
+msgid "An image is no longer available. Nothing has been sent."
+msgstr "Одно из изображений больше недоступно. Бот ничего не отправил."
+
+#, python-format
+msgid "We could not safely confirm request #%(id)s. Contact the team with this number; do not submit again."
+msgstr "Не удалось подтвердить доставку запроса №%(id)s. Назовите команде этот номер. Повторно отправлять запрос не нужно."
+
+msgid "✅ Resolved"
+msgstr "✅ Решено"
+
+msgid "Unassigned"
+msgstr "Нужен ответственный"
+
+msgid "Current assignee"
+msgstr "Ответственный"
+
+msgid "Cancelled"
+msgstr "Отменено"
+
+msgid "Delivery skipped"
+msgstr "Пересылка пропущена"
+
+msgid "Track requests until resolution"
+msgstr "Контроль до решения"
+
+msgid "New requests only. The deadline runs until the assignee marks a solution. After five silent days the bot reminds the assignee instead of closing the request."
+msgstr "Выбор действует только для новых запросов. Если выбрано «После решения», срок идёт до отметки ответственного. Через пять дней тишины бот напомнит ему о запросе."
+
+msgid "Team channel at creation"
+msgstr "Канал команды при создании запроса"
+
+msgid "Source status message"
+msgstr "Сообщение со статусом в треде автора"
+
+msgid "Show original question to team"
+msgstr "Показывать команде исходный вопрос"
+
+msgid "Submitted by (Slack ID)"
+msgstr "Кто оформил запрос (ID в Slack)"
+
+msgid "Details added in the form"
+msgstr "Дополнение из формы"
+
+msgid "Current assignee (Slack ID)"
+msgstr "Текущий ответственный (ID в Slack)"
+
+msgid "Proposed replacement (Slack ID)"
+msgstr "Кому предложили принять запрос (ID в Slack)"
+
+msgid "Current work period"
+msgstr "Текущий период работы"
+
+msgid "Inactivity reminder"
+msgstr "Напоминание после пяти дней тишины"
+
+msgid "Waiting for"
+msgstr "Чьего ответа ждём"
+
+msgid "Next update"
+msgstr "Когда вернёмся с новостями"
+
+msgid "Solution message in Slack"
+msgstr "Сообщение с решением в Slack"
+
+msgid "Resolution recorded at"
+msgstr "Когда отметили решение"
+
+msgid "Resolved by (Slack ID)"
+msgstr "Кто отметил решение (ID в Slack)"
+
+msgid "Reason for cancellation"
+msgstr "Причина отмены"
+
+msgid "Ended by (Slack ID)"
+msgstr "Кто завершил работу (ID в Slack)"
+
+msgid "First reply"
+msgstr "Первый ответ"
+
+msgid "Author"
+msgstr "Автор"
+
+msgid "Partner"
+msgstr "Партнёр"
+
+msgid "The resolution workflow must be true or false."
+msgstr "Для контроля до решения укажите true или false."
+
+msgid "Delivery is pending. Check the original thread before continuing."
+msgstr "Доставка ещё не подтверждена. Проверьте тред автора, прежде чем продолжить."
+
+msgid "Only the proposed replacement or a coordinator of an unassigned request can accept it."
+msgstr "Принять запрос может тот, кому его передали. Если ответственного нет, запрос может взять координатор или дежурный команды."
+
+msgid "This colleague has already been asked to take over."
+msgstr "Этому коллеге уже предложили принять запрос."
+
+msgid "Choose another team member."
+msgstr "Выберите другого участника команды."
+
+msgid "Choose a valid status."
+msgstr "Выберите статус из списка."
+
+msgid "This work period has already ended."
+msgstr "Этот период работы уже завершён."
+
+msgid "Only the author can return a resolved request to work."
+msgstr "Вернуть решённый запрос в работу может только его автор."
+
+msgid "Could not calculate the new deadline. Check the team's working hours."
+msgstr "Не удалось рассчитать срок. Проверьте рабочие часы команды."
+
+msgid "Another request is already open in this thread."
+msgstr "В этом треде уже есть другой открытый запрос."
+
+msgid "This message is already being sent."
+msgstr "Бот уже отправляет это сообщение."
+
+msgid "When does the deadline stop?"
+msgstr "Когда останавливается таймер?"
+
+msgid "Normal requests, working hours"
+msgstr "Обычный запрос, рабочих часов"
+
+msgid "Urgent requests, working hours"
+msgstr "Срочный запрос, рабочих часов"
+
+msgid "Hours before archiving"
+msgstr "Часов до архивации"
+
+msgid "Hours to wait for clarification in answer mode"
+msgstr "Сколько часов ждать уточнения в режиме «После ответа»"
+
+msgid "In solution mode this timer starts after resolution. In answer mode it starts after the last activity. Zero closes them on the next check."
+msgstr "В режиме «После решения» отсчёт идёт с момента решения. В режиме «После ответа» он идёт с последнего сообщения. При нуле бот закроет запрос на ближайшей проверке."
+
+msgid "Only requests awaiting clarification in answer mode use this timer. Zero closes them on the next check."
+msgstr "Действует, когда команда ждёт уточнения в режиме «После ответа». При нуле бот закроет запрос на ближайшей проверке."
+
+msgid "Deadlines and working hours"
+msgstr "Сроки и рабочие часы"
+
+msgid "Unresolved requests stay open in solution mode."
+msgstr "В режиме «После решения» бот оставляет нерешённые запросы открытыми."
+
+msgid "After an answer"
+msgstr "После ответа"
+
+msgid "After a confirmed solution"
+msgstr "После решения"
+
+msgid "Resolutions (all work periods)"
+msgstr "Решений за все периоды работы"
+
+msgid "SLA includes earlier work periods; cancellations excluded."
+msgstr "При расчёте SLA учитываются предыдущие периоды работы. Отменённые периоды исключены."
+
+msgid "First replies"
+msgstr "Первых ответов"
+
+msgid "Average resolution time"
+msgstr "Среднее время до решения"
+
+msgid "Open solution"
+msgstr "Открыть решение"
+
+msgid "Closed automatically"
+msgstr "Закрыт автоматически"
+
+msgid "Use the Slack card to change the status or assignee."
+msgstr "Статус и ответственного можно изменить в карточке запроса в Slack."
+
+msgid "Question"
+msgstr "Вопрос"
+
+msgid "Activity"
+msgstr "История запроса"
+
+msgid "Slack details"
+msgstr "Данные Slack"
+
+msgid "Resolution deadline"
+msgstr "Срок решения"
+
+msgid "First replies and resolutions"
+msgstr "Первые ответы и решения"
+
+msgid "Each return starts a new work period. One request can have several resolutions."
+msgstr "Когда автор возвращает запрос в работу, срок отсчитывается заново. У одного запроса может быть несколько решений."
+
+#, python-format
+msgid "Team %(team)s will see your question and all new replies and files in this thread while the request is open. Their answer will appear here."
+msgstr "Команда %(team)s получит вопрос. Пока запрос открыт, бот будет пересылать команде новые сообщения и файлы из этого треда. Ответ придёт сюда."
+
+msgid "the original author"
+msgstr "автора сообщения"
+
+#, python-format
+msgid "You are submitting for %(author)s. They can return the request to work."
+msgstr "Вы отправляете запрос за %(author)s. Он сможет вернуть вопрос в работу."
+
+msgid "Update card"
+msgstr "Обновить карточку"
+
+msgid "Delivery was confirmed. Finish updating the card without resending."
+msgstr "Сообщение доставлено. Обновите карточку. Бот ничего не отправит повторно."
+
+msgid "The team's settings changed. Nothing was sent. Call the bot again to confirm the destination."
+msgstr "Настройки команды изменились. Бот ничего не отправил. Позовите его снова и проверьте, кто получит вопрос."
+
+msgid "The original message changed. Nothing was sent. Reopen the form to review the new text."
+msgstr "Исходное сообщение изменилось. Бот ничего не отправил. Откройте форму ещё раз и проверьте текст."
+
+msgid "Pending Slack update"
+msgstr "Обновление карточки в очереди"
+
+msgid "Finish setting up these request types"
+msgstr "Осталось настроить типы обращений"
+
+msgid "All active request types are configured. Slack activity was recorded earlier."
+msgstr "Все включённые типы обращений настроены. Раньше бот уже обрабатывал обращения в Slack."
+
+msgid "Activity in Slack"
+msgstr "Активность в Slack"
+
+msgid "You have no teams yet. Tell the administrator which team you need. They can add you or your group under “Team access”."
+msgstr "У вас пока нет команд. Скажите администратору, какая команда вам нужна. В разделе «Доступ к командам» он может добавить вас или вашу группу."
+
+msgid "After choosing this request type"
+msgstr "После выбора типа обращения"
+
+msgid "Perform an action immediately"
+msgstr "Сразу выполнить действие"
+
+msgid "Offer topics to choose from"
+msgstr "Предложить направления"
+
+msgid "Choose a bot action."
+msgstr "Выберите действие бота."
+
+msgid "This name is already in use."
+msgstr "Такое название уже используется."
+
+msgid "Use a Google Sheets HTTPS link from docs.google.com or a published CSV on googleusercontent.com."
+msgstr "Вставьте ссылку на Google Таблицы, которая начинается с https://docs.google.com, или на опубликованный CSV с googleusercontent.com."
+
+msgid "The first row must include the Date and Who columns."
+msgstr "Укажите в первой строке названия столбцов «Дата» и «Кто»."
+
+msgid "The bot could not sign in to Google. Check the OAuth connection."
+msgstr "Бот не смог войти в Google. Проверьте подключение OAuth."
+
+msgid "Google could not open this spreadsheet. Check the link and grant the bot read access."
+msgstr "Не удалось открыть таблицу. Проверьте ссылку и дайте боту доступ на чтение."
+
+msgid "The spreadsheet is empty. Add column headings and at least one shift."
+msgstr "Таблица пуста. Добавьте названия столбцов и хотя бы одну смену."
+
+msgid "Incomplete source read. No shifts were saved."
+msgstr "Бот прочитал только часть данных. График остался без изменений."
+
+msgid "No data about the last synchronization."
+msgstr "Данных о последнем обновлении пока нет."
+
+msgid "Source is not configured."
+msgstr "Источник не подключён."
+
+msgid "Google connection is not configured. Ask the installation administrator."
+msgstr "Бот не подключён к Google. Попросите администратора настроить подключение."
+
+msgid "Complete source read."
+msgstr "Бот прочитал все данные."
+
+msgid "Incomplete source read. Existing shifts were preserved; readable rows may have been updated."
+msgstr "Бот прочитал часть данных. Новые смены могли появиться в графике. Прежние смены не удалены."
+
+msgid "Source could not be read. Check Google access and connection settings; existing shifts were preserved."
+msgstr "Не удалось загрузить график. Проверьте доступ бота к Google. Прежние смены сохранены."
+
+msgid "Manual assignment / replacement"
+msgstr "Вручную или по замене"
+
+msgid "Enter a Slack channel ID such as C0123ABCDEF. Put web links in the reply text."
+msgstr "Укажите ID канала Slack, например C0123ABCDEF. Ссылки на сайты добавьте в текст ответа."
+
+msgid "Use 1–32 lowercase Latin letters, digits, _ or -, with at least one letter and no prefix."
+msgstr "Введите от 1 до 32 символов без префикса. Подойдут строчные латинские буквы, цифры, _ и -. Нужна хотя бы одна буква."
+
+msgid "Enter a Slack channel ID beginning with C or G, without a URL, # or spaces."
+msgstr "Введите ID канала Slack, начинающийся с C или G, без ссылки, # и пробелов."
+
+msgid "Example request time in the team time zone"
+msgstr "Когда пришёл запрос по времени команды"
+
+msgid "Example request urgency"
+msgstr "Срочность запроса в примере"
+
+msgid "Enter a valid time zone, such as UTC or Europe/Paris."
+msgstr "Укажите часовой пояс, например UTC или Europe/Paris."
+
+msgid "Request reception"
+msgstr "Приём обращений"
+
+msgid "New teams start with requests disabled."
+msgstr "По умолчанию новая команда не принимает обращения."
+
+msgid "Check the example date, working hours and positive SLA hours."
+msgstr "Проверьте дату и рабочие часы. Срок должен быть больше нуля."
+
+msgid "View requests"
+msgstr "Просматривать запросы"
+
+msgid "Change team settings"
+msgstr "Менять настройки команды"
+
+msgid "Create request types"
+msgstr "Добавлять типы обращений"
+
+msgid "Change the action for a request type"
+msgstr "Менять действие бота для типа обращения"
+
+msgid "Change the action for a topic"
+msgstr "Менять действие бота для направления"
+
+msgid "Assign duty officers"
+msgstr "Назначать дежурных"
+
+msgid "Sync the duty schedule"
+msgstr "Обновлять график из Google"
+
+msgid "Schedule sources and connection"
+msgstr "Откуда брать график"
+
+msgid "Manual assignments work without Google. Synchronization only reads Google; it never changes your calendars or spreadsheets. Manual assignments and replacements are preserved."
+msgstr "Назначать дежурных можно без Google. Бот читает календари и таблицы и сохраняет ручные назначения и замены."
+
+msgid "No active Calendar source is configured."
+msgstr "Календарь не подключён."
+
+msgid "Last attempt"
+msgstr "Последняя попытка"
+
+msgid "Last complete read"
+msgstr "Последнее успешное чтение"
+
+msgid "Read-only connection check"
+msgstr "Пробное чтение"
+
+msgid "Test reading without saving shifts"
+msgstr "Проверить без сохранения"
+
+msgid "Read and update imported shifts"
+msgstr "Обновить график"
+
+msgid "An administrator must grant permission to change and remove imported shifts and add duty officers before you can test or synchronize this source."
+msgstr "Для проверки и обновления графика нужны права добавлять дежурных, менять и удалять смены. Попросите их у администратора."
+
+msgid "Connect or edit Calendar sources →"
+msgstr "Подключить или изменить календари →"
+
+msgid "Ask an administrator with team settings access to connect or edit this source."
+msgstr "Попросите администратора команды подключить источник или изменить его настройки."
+
+msgid "What the Google connection needs"
+msgstr "Что нужно для подключения Google"
+
+msgid "The installation administrator configures the Google OAuth account and enables Calendar and Sheets APIs. Share each private calendar or spreadsheet with that account. Saving a link does not prove access: use the read-only test, then synchronize to apply shifts."
+msgstr "Администратор бота подключает аккаунт Google через OAuth и включает API Календаря и Таблиц. Дайте этому аккаунту доступ на чтение каждого закрытого календаря и таблицы. Проверьте подключение, затем обновите график."
+
+msgid "Calendar events use the role in the title and a Slack user ID or email in the description. A private spreadsheet needs read access; a published CSV must contain date and who columns."
+msgstr "В названии события укажите роль, в описании — ID сотрудника в Slack или рабочую почту. В первой строке таблицы укажите «Дата» и «Кто». Подойдут и названия date и who."
+
+msgid "Who is on duty today"
+msgstr "Кто дежурит сегодня"
+
+msgid "Team time zone"
+msgstr "Часовой пояс команды"
+
+msgid "Add first duty officer"
+msgstr "Добавить первого дежурного"
+
+msgid "Ask an administrator to add a duty officer or grant permission to add people."
+msgstr "Попросите администратора добавить дежурного или дать вам право добавлять сотрудников."
+
+msgid "No active duty officer is assigned for this role today."
+msgstr "На сегодня никто не назначен."
+
+msgid "A fallback calendar may be used when the request is sent. Its current recipient has not been checked on this page."
+msgstr "При создании запроса бот может найти дежурного в резервном календаре. Здесь видны только смены из графика."
+
+msgid "Check fallback configuration"
+msgstr "Проверить резервный источник"
+
+msgid "Replace for today"
+msgstr "Заменить на сегодня"
+
+msgid "Assign for today"
+msgstr "Назначить на сегодня"
+
+msgid "Set a duty role in request routing, then assign today's shift here."
+msgstr "Добавьте роль в схеме обращений, затем вернитесь сюда и назначьте дежурного."
+
+msgid "Set an action"
+msgstr "Задать действие"
+
+msgid "Message to the administrator"
+msgstr "Сообщение администратору"
+
+#, python-format
+msgid "Please give %(account)s access to [team name] in Portal. I need to [view requests / manage routing and duty]."
+msgstr "Дайте, пожалуйста, доступ к команде [название] в Portal для учётной записи %(account)s. Мне нужно [смотреть запросы / настраивать схему обращений и дежурства]."
+
+msgid "Copy message"
+msgstr "Скопировать сообщение"
+
+msgid "Copied"
+msgstr "Скопировано"
+
+msgid "Select and copy the text above."
+msgstr "Выделите и скопируйте текст выше."
+
+msgid "View only"
+msgstr "Только просмотр"
+
+msgid "Open requests"
+msgstr "Открытые запросы"
+
+msgid "Nearest deadline"
+msgstr "Ближайший срок"
+
+msgid "Calling the duty officer requires a shift in the roster today."
+msgstr "Для действия «Позвать дежурного» назначьте смену на сегодня."
+
+msgid "A request may use a backup calendar. The calendar alone does not confirm who is on duty."
+msgstr "Если в графике нет смены, бот проверит резервный календарь при создании запроса. Кто дежурит, пока неизвестно."
+
+msgid "Request types ready"
+msgstr "Настроено типов обращений"
+
+msgid "Check the preview and channel first. Enabling requests opens the team to real messages."
+msgstr "Посмотрите схему глазами сотрудника и проверьте связь с каналом. После включения бот начнёт принимать реальные обращения."
+
+msgid "Enable requests"
+msgstr "Включить приём обращений"
+
+msgid "Invite the bot to a test channel and send the command. Depending on your choice, it can create a real request or send a reply."
+msgstr "Пригласите бота в тестовый канал и отправьте команду. В зависимости от выбора бот создаст настоящий запрос или сразу ответит."
+
+msgid "Employee preview"
+msgstr "Глазами сотрудника"
+
+msgid "Last recorded Slack activity"
+msgstr "Последнее обращение в Slack"
+
+msgid "Search"
+msgstr "Найти"
+
+#, python-format
+msgid "%(counter)s result"
+msgid_plural "%(counter)s results"
+msgstr[0] "%(counter)s результат"
+msgstr[1] "%(counter)s результата"
+msgstr[2] "%(counter)s результатов"
+
+#, python-format
+msgid "%(full_result_count)s total"
+msgstr "Всего %(full_result_count)s"
+
+msgid "Show all"
+msgstr "Показать все"
+
+msgid "Check employee access"
+msgstr "Проверить доступ сотрудника"
+
+msgid "Check access"
+msgstr "Проверить доступ"
+
+msgid "Admin sign-in disabled"
+msgstr "Вход в админку отключён"
+
+msgid "Superuser"
+msgstr "Суперпользователь"
+
+msgid "Direct access"
+msgstr "Личный доступ"
+
+msgid "Through groups"
+msgstr "Через группы"
+
+msgid "No access to this team"
+msgstr "Нет доступа к этой команде"
+
+msgid "Allowed"
+msgstr "Разрешено"
+
+msgid "No permission"
+msgstr "Нет права"
+
+msgid "Section permissions apply to every team this person can access. Check their account and groups before changing them."
+msgstr "Права на разделы действуют во всех доступных сотруднику командах. Перед изменением проверьте его учётную запись и группы."
+
+msgid "Enable the account and admin sign-in before checking team permissions."
+msgstr "Чтобы сотрудник мог работать, включите его учётную запись и разрешите вход в админку."
+
+msgid "Example Slack command"
+msgstr "Пример вызова в Slack"
+
+msgid "Describe your question"
+msgstr "Опишите свой вопрос"
+
+msgid "Channel existence and bot membership are checked separately with Check connection after saving."
+msgstr "После сохранения нажмите «Проверить связь». Бот проверит канал и своё участие в нём."
+
+msgid "Save draft"
+msgstr "Сохранить черновик"
+
+msgid "The example time uses the selected team time zone. Calculate again after changing settings; nothing is saved."
+msgstr "Время указано в часовом поясе команды. Расчёт учитывает изменения в форме и не сохраняет их."
+
+msgid "Calculate example without saving"
+msgstr "Рассчитать без сохранения"
+
+msgid "Calculated from the selected settings"
+msgstr "Пример по этим настройкам"
+
+msgid "Request created"
+msgstr "Запрос создан"
+
+msgid "Deadline"
+msgstr "Срок по рабочему графику"
+
+msgid "Unresolved requests do not close for silence. The deadline continues while waiting for clarification. This mode applies to new requests only."
+msgstr "До решения запрос остаётся открытым, даже если в обсуждении тихо. Пока ждём уточнения, срок продолжает идти. Это правило действует для новых запросов."
+
+msgid "If resolved at the example time, archiving becomes eligible at"
+msgstr "Если решить вопрос сразу, запрос попадёт в архив не раньше"
+
+msgid "elapsed hours"
+msgstr "ч"
+
+msgid "Without further activity, closing becomes eligible at"
+msgstr "Если больше никто не напишет, запрос закроется не раньше"
+
+msgid "If clarification is requested at the example time and nobody writes again, closing becomes eligible at"
+msgstr "Если сразу запросить уточнение и не получить ответ, запрос закроется не раньше"
+
+msgid "These are eligibility thresholds, not scheduled execution times. Closing happens on a later background check. Zero hours means the next check; an empty setting inherits the global value."
+msgstr "Бот закроет запрос при первой проверке после указанного времени. При нуле часов — на ближайшей проверке. Пустое поле берёт значение из общих настроек."
+
+msgid "Google denied access. Check sharing settings for the account connected to the bot."
+msgstr "Google отказал в доступе. Откройте доступ для аккаунта, который подключён к боту."
+
+msgid "No matching shifts in the source."
+msgstr "В источнике нет подходящих смен."
+
+msgid "Read complete. No shifts were saved."
+msgstr "Источник доступен. Проверка не меняет график."
+
+msgid "No changes to the schedule. Manual assignments are kept."
+msgstr "График уже актуален. Ручные назначения сохранены."
+
+#, python-format
+msgid "Matching shifts: %(matched)s"
+msgstr "Подходящих смен: %(matched)s"
+
+msgid "With these settings a quiet request may close before its deadline."
+msgstr "При таком графике обращение без новых сообщений может закрыться раньше срока."
+
+msgid "Increase the wait in Automatic closing or stop the timer only after a confirmed solution."
+msgstr "Увеличьте время ожидания в разделе «Автоматическое закрытие» или выберите «После решения»."
+
+msgid "Enter a command word above"
+msgstr "Введите слово команды выше"
+
+msgid "Save a draft to set up routing first. To accept requests immediately, turn on Request reception."
+msgstr "Сохраните черновик, чтобы сначала настроить схему. Для немедленного запуска поставьте галочку «Принимать обращения»."
+
+msgid "Create and enable"
+msgstr "Создать и включить"
+
+msgid "Choose a role or enter a new one, then assign a person under Duty schedule. Requests use default if you leave this blank. Notifying a duty officer requires a role."
+msgstr "Выберите роль или введите новую. Назначьте сотрудника в разделе «Дежурства». Для обращения без роли бот ищет default. Чтобы позвать дежурного, укажите роль."
+
+msgid "Message to the duty officer in the thread"
+msgstr "Сообщение дежурному в треде"
+
+msgid "Reply to the author"
+msgstr "Ответ автору"
+
+msgid "On duty today"
+msgstr "Сегодня дежурит"
+
+msgid "No one is assigned in the schedule. The bot can check a fallback calendar when the request is sent."
+msgstr "В графике никого нет. При отправке бот проверит резервный календарь, если он подключён."
+
+msgid "Open duty schedule"
+msgstr "Открыть дежурства"
+
+msgid "Where this request will go"
+msgstr "Куда попадёт обращение"
+
+msgid "Choose a department to see who is on duty."
+msgstr "Выберите отдел, чтобы увидеть дежурного."
+
+msgid "Choose a topic to see who is on duty."
+msgstr "Выберите направление, чтобы увидеть дежурного."
+
+msgid "This team is not accepting requests yet."
+msgstr "Приём обращений в этой команде пока выключен."
+
+msgid "Start with the employee’s question. Choose what the bot should do next. Add topics only if the employee needs a second choice."
+msgstr "Назовите тип обращения и выберите действие бота. Добавляйте направления, только если сотруднику нужен ещё один выбор."
+
+msgid "Check who is on duty"
+msgstr "Проверить, кто дежурит"
+
+msgid "Slack uses a dropdown for more than ten choices. The «Not sure who to ask» option counts too."
+msgstr "Slack покажет выпадающий список, если вариантов больше десяти. «Не знаю, к кому обратиться» тоже считается."
+
+msgid "The employee can change urgency in the request form."
+msgstr "Сотрудник может изменить срочность в форме обращения."
+
+msgid "The date has changed. Check today's schedule and assign the shift again."
+msgstr "Наступил новый день. Проверьте график на сегодня и назначьте дежурного заново."
+
+msgid "New team"
+msgstr "Новая команда"
+
+#, python-format
+msgid "Slack only shows the first %(limit)s active options here. Move this option up or disable another."
+msgstr "В этом меню Slack показывает первые %(limit)s включённых вариантов. Поднимите этот вариант выше или выключите другой."
+
+msgid "Slack cannot open this type. Remove the direct action or disable its topics."
+msgstr "Сотрудник не сможет открыть этот тип в Slack. Уберите прямое действие или выключите направления."
+
+msgid "This team already has a request type with that name. Choose another name."
+msgstr "Такой тип обращения у команды уже есть. Выберите другое название."

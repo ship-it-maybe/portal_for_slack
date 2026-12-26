@@ -1,0 +1,179 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+
+.isi-mapping-wrap { margin: 10px 0 18px; }
+.isi-mapping td, .isi-mapping th { font-size: 12px; }
+.isi-note { font-size: 12px; color: var(--scb-text-faint); }
+.isi-summary { margin: 10px 0; }
+.isi-summary li { margin-bottom: 2px; }
+</style>
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{{ admin_home_url }}">{% trans 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:intake_tree' %}{% if team_id %}?team={{ team_id }}{% endif %}">{% translate "Request routing" %}</a>
+  &rsaquo; {% translate "Import" context "breadcrumb, noun" %}
+</div>
+{% endblock %}
+
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<h1>{% translate "Request routing — import from a spreadsheet" %}</h1>
+<p class="help">
+  {% translate "Upload a CSV or paste a table from Excel/Google Sheets — columns as in the example:" %}
+  <a href="{% url 'admin:intake_schema_import_example' %}">{% translate "Download an example CSV" %}</a>
+</p>
+
+{% if format_error %}
+<p class="errornote">{{ format_error }}</p>
+{% endif %}
+
+{% if applied %}
+<div class="module isi-summary">
+  <h2>{% translate "Import complete" %}</h2>
+  <div class="scb-panel-body">
+    <ul>
+      <li>{% blocktranslate with n=report.created_paths %}Request types created: {{ n }}{% endblocktranslate %}</li>
+      <li>{% blocktranslate with n=report.updated_paths %}Request types updated: {{ n }}{% endblocktranslate %}</li>
+      <li>{% blocktranslate with n=report.created_zones %}Topics created: {{ n }}{% endblocktranslate %}</li>
+      <li>{% blocktranslate with n=report.updated_zones %}Topics updated: {{ n }}{% endblocktranslate %}</li>
+      <li>{% blocktranslate with n=report.created_templates %}Templates created: {{ n }}{% endblocktranslate %}</li>
+      <li>{% blocktranslate with n=report.updated_templates %}Templates updated: {{ n }}{% endblocktranslate %}</li>
+    </ul>
+  </div>
+  {% if report.row_errors %}
+  <p class="scb-panel-body" style="padding-top:0; padding-bottom:4px;"><strong>{% translate "Rows skipped (not saved):" %}</strong></p>
+  <table class="scb-report-table"><thead><tr><th>{% translate "Line" %}</th><th>{% translate "Problem" %}</th></tr></thead>
+    <tbody>
+    {% for err in report.row_errors %}
+    <tr><td>{{ err.line }}</td><td>{{ err.message }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if report.missing_zone_names %}
+  <p class="scb-panel-body">
+    {% translate "Topics missing from the file will be retained:" %}
+    {{ report.missing_zone_names|join:", " }}
+  </p>
+  {% endif %}
+  <p class="scb-panel-body"><a class="button" href="{% url 'admin:intake_tree' %}?team={{ team_id }}">{% translate "View request routing →" %}</a></p>
+</div>
+{% endif %}
+
+{% if not applied %}
+<form class="scb-workflow-form" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <input type="hidden" name="stage" value="preview">
+  {{ form.as_p }}
+  <button type="submit" class="button default">{% translate "Preview changes" %}</button>
+</form>
+{% endif %}
+
+{% if report and not applied %}
+<div class="module isi-summary">
+  <h2>{% translate "Preview changes" %}</h2>
+  <div class="scb-panel-body">
+    {% if report.blocked %}
+    <p class="errornote">
+      {% translate "Choose a bot action for each highlighted row, then import the changes. Nothing has been saved yet." %}
+    </p>
+    {% else %}
+    <p><strong>{% translate "Preview only: no changes have been saved." %}</strong></p>
+    {% endif %}
+    <ul>
+      <li>{% blocktranslate with n=report.created_paths %}Will create request types: {{ n }}{% endblocktranslate %}</li>
+      <li>{% blocktranslate with n=report.updated_paths %}Will update request types: {{ n }}{% endblocktranslate %}</li>
+      <li>{% blocktranslate with n=report.created_zones %}Will create topics: {{ n }}{% endblocktranslate %}</li>
+      <li>{% blocktranslate with n=report.updated_zones %}Will update topics: {{ n }}{% endblocktranslate %}</li>
+      <li>{% blocktranslate with n=report.created_templates %}Will create templates: {{ n }}{% endblocktranslate %}</li>
+      <li>{% blocktranslate with n=report.updated_templates %}Will update templates: {{ n }}{% endblocktranslate %}</li>
+    </ul>
+  </div>
+  {% if report.row_errors %}
+  <p class="scb-panel-body" style="padding-top:0; padding-bottom:4px;"><strong>{% translate "Problems (these rows won't be saved):" %}</strong></p>
+  <table class="scb-report-table"><thead><tr><th>{% translate "Line" %}</th><th>{% translate "Problem" %}</th></tr></thead>
+    <tbody>
+    {% for err in report.row_errors %}
+    <tr><td>{{ err.line }}</td><td>{{ err.message }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if report.missing_zone_names %}
+  <p class="scb-panel-body">
+    {% translate "Topics missing from the file will be retained:" %}
+    {{ report.missing_zone_names|join:", " }}
+  </p>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if preview_rows %}
+<form class="scb-workflow-form" method="post">
+  {% csrf_token %}
+  <input type="hidden" name="stage" value="apply">
+  <input type="hidden" name="team" value="{{ team_id }}">
+  <textarea name="raw_text" style="display:none">{{ raw_text }}</textarea>
+  <div class="scb-report-table-wrap" style="margin-bottom:14px;">
+    <table class="isi-preview scb-report-table">
+      <thead>
+        <tr>
+          <th>{% translate "Line" %}</th>
+          <th>{% translate "Request type" %}</th>
+          <th>{% translate "Topic" %}</th>
+          <th>{% translate "Bot action in the file" %}</th>
+          <th>{% translate "Recognized as" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in preview_rows %}
+        <tr{% if not row.outcome_type %} class="scb-report-table__row--flag"{% endif %}>
+          <td>{{ row.line }}</td>
+          <td>{{ row.path_name|default:"—" }}</td>
+          <td>{{ row.zone_name }}</td>
+          <td>{{ row.outcome_raw|default:"—" }}</td>
+          <td>
+            <select name="outcome_{{ row.line }}">
+              <option value=""{% if not row.outcome_type %} selected{% endif %}>{% translate "— pick one —" %}</option>
+              {% for value, label in outcome_choices %}
+              <option value="{{ value }}"{% if row.outcome_type == value %} selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <button type="submit" class="button default">{% translate "Import changes" %}</button>
+</form>
+{% endif %}
+
+<details class="module">
+  <summary>{% translate "How bot actions are recognized" %}</summary>
+  <div class="scb-panel-body">
+    <p class="isi-note">
+      {% translate "Describe the bot action in plain language. Review the recognized action in the preview; choose an action manually for any unrecognized row before importing." %}
+    </p>
+    <p class="isi-note">
+      {% translate "Leave the request type cell empty to continue the previous row — same «merged cell» pattern as a spreadsheet export." %}
+    </p>
+    <div class="isi-mapping-wrap scb-report-table-wrap">
+      <table class="isi-mapping scb-report-table">
+        <thead><tr><th>{% translate "Written as…" %}</th><th>{% translate "Recognized as" %}</th></tr></thead>
+        <tbody>
+          {% for phrase, label in mapping_examples %}
+          <tr><td>{{ phrase }}</td><td>{{ label }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</details>
+{% endblock %}

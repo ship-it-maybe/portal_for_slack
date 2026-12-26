@@ -1,0 +1,87 @@
+{% extends "admin/base_site.html" %}
+{% load i18n analytics_extras %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+
+.an-id { color: var(--scb-text-quiet); font-size: 11px; }
+</style>
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{{ admin_home_url }}">{% trans 'Home' %}</a>
+  &rsaquo; {% translate "Analytics" %} &rsaquo; {% translate "Member load" %}
+</div>
+{% endblock %}
+
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<h1>{% translate "Member load" %}</h1>
+
+<form method="get" class="scb-filterbar" role="group" aria-label="{% translate 'Filter' %}">
+  <span class="scb-filterbar__label">{% translate "Filter" %}:</span>
+  <span class="scb-filter">
+    <label class="scb-filter__label" for="id_from">{% translate "From date" %}</label>
+    <input class="scb-filter__select" type="date" id="id_from" name="from" value="{{ date_from_str }}">
+  </span>
+  <span class="scb-filter">
+    <label class="scb-filter__label" for="id_to">{% translate "To date" %}</label>
+    <input class="scb-filter__select" type="date" id="id_to" name="to" value="{{ date_to_str }}">
+  </span>
+  <span class="scb-filter">
+    <label class="scb-filter__label" for="id_team">{% translate "Team" %}</label>
+    <select class="scb-filter__select" id="id_team" name="team">
+      <option value="">{% translate "All teams" %}</option>
+      {% for t in teams %}
+      <option value="{{ t.id }}" {% if selected_team and selected_team.id == t.id %}selected{% endif %}>{{ t }}</option>
+      {% endfor %}
+    </select>
+  </span>
+  <span class="scb-filter">
+    <label class="scb-filter__label" for="id_member">{% translate "Member (Slack ID)" %}</label>
+    <input class="scb-filter__select" type="text" id="id_member" name="member" value="{{ selected_member }}" placeholder="U…">
+  </span>
+  <button type="submit" class="button">{% translate "Apply" %}</button>
+</form>
+
+<div class="module">
+  <h2>{% translate "Answers by member" %}</h2>
+  <div class="scb-chart-body">{{ answers_chart }}</div>
+</div>
+
+<div class="module" style="margin-top:16px;">
+  <h2>{% translate "Summary by member" %}</h2>
+  <div class="scb-report-scroll" role="region" tabindex="0" aria-label="{% translate "Summary by member" %}">
+  <table class="scb-report-table">
+    <thead>
+      <tr>
+        <th>{% translate "Member" %}</th><th>{% translate "Duty shifts" %}</th><th>{% translate "Current assignee" %}</th><th>{% translate "Resolutions (all work periods)" %}</th><th>{% translate "Answers" %}</th>
+        <th>{% translate "Average response time" %}</th><th>{% translate "Median response time" %}</th><th>{% translate "SLA breaches" %}</th><th>{% translate "Teams" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in member_rows %}
+      <tr>
+        <td>
+          {% if m.display_name %}{{ m.display_name }} <span class="an-id">({{ m.user_id }})</span>
+          {% else %}<span class="an-id">{{ m.user_id }}</span>{% endif %}
+        </td>
+        <td>{{ m.duty_count }}</td>
+        <td>{{ m.assigned_count }}</td>
+        <td>{{ m.resolved_count }}</td>
+        <td>{{ m.answered_count }}</td>
+        <td>{{ m.avg_frs|duration }}</td>
+        <td>{{ m.median_frs|duration }}</td>
+        <td>{{ m.breached }}</td>
+        <td>{{ m.teams_label }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9">{% translate "No requests for the selected period." %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% load i18n %}
+<section class="module" id="today-duty" aria-labelledby="today-duty-title">
+  <h2 id="today-duty-title">{% translate "Who is on duty today" %} · {{ today }}</h2>
+  <div class="scb-panel-body">
+    <p>{% translate "Team time zone" %}: {{ duty_timezone }}</p>
+    {% if not active_duty_members %}
+      {% if can_add_member %}<a class="button" href="#add-duty-member">{% if not duty_members %}{% translate "Add first duty officer" %}{% else %}{% translate "Add duty officer" %}{% endif %}</a>
+      {% else %}<p>{% translate "Ask an administrator to add a duty officer or grant permission to add people." %}</p>{% endif %}
+    {% endif %}
+    {% for shift in today_shifts %}
+    <div class="scb-panel-body" data-today-role="{{ shift.role }}">
+      <h3>{{ shift.role }}</h3>
+      {% if shift.uid %}
+        <p><strong>{{ shift.display }}</strong> · {{ shift.source }}</p>
+        {% if shift.status %}<p>{{ shift.status.label }} {% if shift.status.last_complete_at %}{% translate "Last complete read" %}: {{ shift.status.last_complete_at }}{% endif %}</p>{% endif %}
+      {% else %}
+        <p>{% translate "No active duty officer is assigned for this role today." %}</p>
+        {% if has_active_calendars %}<p>{% translate "A fallback calendar may be used when the request is sent. Its current recipient has not been checked on this page." %} <a href="#calendar">{% translate "Check fallback configuration" %}</a></p>{% endif %}
+      {% endif %}
+      {% if active_duty_members and can_manage_duty %}
+      <form method="post" action="{% url 'admin:duty_page_assign_cell' team.id today|date:'Y-m-d' shift.role %}" class="duty-purge-form">
+        {% csrf_token %}<input type="hidden" name="from_today" value="1">
+        <label>{% translate "Duty officer" %} <select name="member_id" required>
+          <option value="">—</option>
+          {% for member in active_duty_members %}<option value="{{ member.id }}" {% if shift.uid == member.slack_user_id %}selected{% endif %}>{{ member.display_name|default:member.slack_user_id }}</option>{% endfor %}
+        </select></label>
+        <button type="submit" class="button">{% if shift.uid %}{% translate "Replace for today" %}{% else %}{% translate "Assign for today" %}{% endif %}</button>
+      </form>
+      {% endif %}
+    </div>
+    {% empty %}
+      <p>{% translate "Set a duty role in request routing, then assign today's shift here." %} <a href="{% url 'admin:intake_tree' %}?team={{ team.id }}">{% translate "Request routing" %} →</a></p>
+    {% endfor %}
+  </div>
+</section>

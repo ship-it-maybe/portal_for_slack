@@ -1,0 +1,277 @@
+{% load i18n %}
+
+<p class="fp-note">{% blocktranslate with team=preview_team %}See what happens when someone contacts <b>{{ team }}</b> in Slack.{% endblocktranslate %}</p>
+<p class="scb-notice">{% translate "Local preview: no messages are sent to Slack and no requests are created." %}</p>
+
+{% if wizard_preview.has_paths %}
+<div id="scb-sim-root" data-next="{% translate 'Next' %}" data-choose="{% translate 'Choose an option' %}">
+  
+  <div class="scb-sim-screen" id="scb-sim-step1" hidden>
+    <p class="fp-block__label">{% translate "What is your question about?" %}</p>
+    <div class="scb-sim-buttons" id="scb-sim-step1-buttons"></div>
+  </div>
+  <div class="scb-sim-screen" id="scb-sim-step2" hidden>
+    <button type="button" class="scb-sim-back" id="scb-sim-back1">&larr; {% translate "Back" %}</button>
+    <p class="fp-block__label">{% translate "What is the question about?" %}</p>
+    <p class="fp-note" id="scb-sim-step2-title"></p>
+    <div class="scb-sim-buttons" id="scb-sim-step2-buttons"></div>
+  </div>
+  <div class="scb-sim-screen" id="scb-sim-step3" hidden>
+    <button type="button" class="scb-sim-back" id="scb-sim-back2">&larr; {% translate "Back" %}</button>
+    <div id="scb-sim-result"></div>
+    <p><button type="button" class="scb-btn scb-sim-restart" id="scb-sim-restart">&#8630; {% translate "Start over" %}</button></p>
+  </div>
+
+  <div id="scb-preview-static">
+  <div data-scb-blocked hidden>
+    <p class="scb-notice" data-scb-blocked-reason></p>
+    {% if perms.core.change_intakepath %}<a class="scb-action-link" data-scb-configure href="?team={{ preview_team.pk }}">{% translate "Set an action" %}</a>{% endif %}
+  </div>
+  <div data-scb-unsure hidden>
+    {% include "admin/analytics/_request_modal_mockup.html" with show_zone_block=False selected_path_name=wizard_preview_unsure_label recipient=wizard_preview.default_recipient %}
+  </div>
+  {% for entry in wizard_preview.wizard_paths %}
+  <div class="fp-path" data-scb-path-id="{{ entry.path.id }}">
+    <div class="fp-path__head">
+      <div class="fp-path__name">{{ entry.choice.name }}</div>
+      {% if entry.choice.description %}<div class="fp-path__desc">{{ entry.choice.description }}</div>{% endif %}
+    </div>
+    {% if entry.blocked %}
+    <p class="scb-notice">{{ entry.blocked_reason }}</p>
+    {% if perms.core.change_intakepath %}<a href="?team={{ preview_team.pk }}#path-{{ entry.path.pk }}">{% translate "Set an action" %}</a>{% endif %}
+    {% endif %}
+    {% if entry.direct_outcome %}
+    <div class="fp-domains">
+      <div class="fp-domain">
+        <div class="fp-domain__row">
+          <span class="fp-domain__name">{% translate "Bot action" %}</span>
+          <span class="scb-pill scb-pill--primary">{{ entry.path.get_outcome_type_display }}</span>
+        </div>
+        {% if entry.direct_outcome.is_form %}
+        <p class="fp-note">{% translate "Opens the request form below." %}</p>
+        {% else %}
+        <div class="fp-domain__reply" data-scb-direct-reply-for="{{ entry.path.id }}">
+          {% if entry.direct_outcome.notification %}<p>{% translate "Message to the duty officer in the thread" %}</p><div class="fp-textarea">{{ entry.direct_outcome.notification }}</div><p>{% translate "Reply to the author" %}</p>{% endif %}
+          <div class="fp-textarea">{{ entry.direct_outcome.preview_text }}</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <ul class="fp-domains">
+      {% for row in entry.rows %}
+      <li class="fp-domain" data-scb-zone-id="{{ row.zone.id }}">
+        <div class="fp-domain__row">
+          <span class="fp-domain__name">{{ row.choice.name }}</span>
+          <span class="scb-pill scb-pill--primary">{{ row.zone.get_outcome_type_display }}</span>
+        </div>
+        {% if row.choice.description %}<div class="fp-domain__desc">{{ row.choice.description }}</div>{% endif %}
+        {% if not row.is_form %}
+        <div class="fp-domain__reply" data-scb-reply-for="{{ row.zone.id }}">
+          {% if row.notification %}<p>{% translate "Message to the duty officer in the thread" %}</p><div class="fp-textarea">{{ row.notification }}</div><p>{% translate "Reply to the author" %}</p>{% endif %}
+          <div class="fp-textarea">{{ row.preview_text }}</div>
+        </div>
+        {% else %}
+        <p class="fp-note">{% translate "Opens the request form below." %}</p>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% if entry.direct_outcome and entry.direct_outcome.is_form %}
+  <div data-scb-direct-modal-for="{{ entry.path.id }}">
+    {% include "admin/analytics/_request_modal_mockup.html" with modal_title=entry.path.name show_zone_block=False selected_path_name=entry.path.name recipient=entry.direct_outcome.recipient preselect_urgent=entry.path.is_urgent_flow %}
+  </div>
+  {% endif %}
+  {% for row in entry.rows %}
+  {% if row.is_form %}
+  <div data-scb-modal-for="{{ row.zone.id }}">
+    {% include "admin/analytics/_request_modal_mockup.html" with zones=row.zone_list departments=row.departments department_choices=row.department_choices route_recipients=row.department_recipients recipient=row.recipient modal_title=row.zone.name show_zone_block=True preselect_urgent=entry.path.is_urgent_flow %}
+  </div>
+  {% endif %}
+  {% endfor %}
+  {% endfor %}
+  </div>
+</div>
+
+{{ wizard_preview_json|json_script:"scb-preview-data" }}
+<script>(function(){
+"use strict";
+var dataEl = document.getElementById("scb-preview-data");
+var root = document.getElementById("scb-sim-root");
+if (!dataEl || !root) { return; }
+var data;
+try { data = JSON.parse(dataEl.textContent); } catch (e) { return; }
+if (!data || !data.paths || !data.paths.length) { return; }
+var staticRoot = document.getElementById("scb-preview-static");
+var step1 = document.getElementById("scb-sim-step1");
+var step2 = document.getElementById("scb-sim-step2");
+var step3 = document.getElementById("scb-sim-step3");
+var step1Choices = document.getElementById("scb-sim-step1-buttons");
+var step2Choices = document.getElementById("scb-sim-step2-buttons");
+var result = document.getElementById("scb-sim-result");
+var currentPath = null;
+var resultCache = Object.create(null);
+function showScreen(el) {
+  [step1, step2, step3].forEach(function (screen) { screen.hidden = screen !== el; });
+}
+function renderChoices(container, choices, onNext) {
+  container.replaceChildren();
+  var form = document.createElement("form");
+  form.className = "scb-sim-choices";
+  form.dataset.choiceFormat = choices.format;
+  var select;
+  if (choices.format === "static_select") {
+    select = document.createElement("select");
+    select.className = "fp-select";
+    select.required = true;
+    select.setAttribute("aria-label", root.dataset.choose);
+    var placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = root.dataset.choose;
+    select.appendChild(placeholder);
+    form.appendChild(select);
+  }
+  choices.entries.forEach(function (choice) {
+    if (select) {
+      var option = document.createElement("option");
+      option.value = choice.id;
+      option.textContent = choice.name + (choice.description ? " — " + choice.description : "");
+      select.appendChild(option);
+      return;
+    }
+    var label = document.createElement("label");
+    label.className = "scb-sim-btn";
+    var input = document.createElement("input");
+    input.type = "radio";
+    input.name = "choice";
+    input.value = choice.id;
+    input.required = true;
+    label.appendChild(input);
+    var title = document.createElement("span");
+    title.className = "scb-sim-btn__title";
+    title.textContent = choice.name;
+    label.appendChild(title);
+    if (choice.description) {
+      var description = document.createElement("span");
+      description.className = "scb-sim-btn__desc";
+      description.textContent = choice.description;
+      label.appendChild(description);
+    }
+    form.appendChild(label);
+  });
+  if (select) {
+    var detail = document.createElement("div");
+    detail.setAttribute("aria-live", "polite");
+    form.appendChild(detail);
+    select.addEventListener("change", function () {
+      detail.textContent = select.value ? select.selectedOptions[0].textContent : "";
+    });
+  }
+  if (choices.limitNote) {
+    var note = document.createElement("p");
+    note.className = "scb-notice";
+    note.textContent = choices.limitNote;
+    form.appendChild(note);
+  }
+  var next = document.createElement("button");
+  next.type = "submit";
+  next.className = "scb-btn scb-btn--primary";
+  next.textContent = root.dataset.next;
+  form.appendChild(next);
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    if (!form.reportValidity()) { return; }
+    var selected = select ? select.value : form.querySelector('input[name="choice"]:checked').value;
+    onNext(selected);
+  });
+  container.appendChild(form);
+}
+function showResult(outcome, direct, unsure) {
+  result.replaceChildren();
+  var key = (unsure ? "unsure" : (direct ? "path-" : "zone-") + outcome.id);
+  if (!resultCache[key]) {
+    var selector = unsure ? "[data-scb-unsure]" :
+      '[data-scb-' + (direct ? "direct-" : "") + (outcome.isForm ? "modal" : "reply") + '-for="' + outcome.id + '"]';
+    var source = staticRoot.querySelector(selector);
+    if (!source) { return; }
+    resultCache[key] = source.cloneNode(true);
+    resultCache[key].hidden = false;
+  }
+  result.appendChild(resultCache[key]);
+  showScreen(step3);
+}
+function buildStep2(path) {
+  currentPath = path;
+  document.getElementById("scb-sim-step2-title").textContent = path.title;
+  renderChoices(step2Choices, path.choices, function (id) {
+    var zone = path.zones.find(function (item) { return String(item.id) === id; });
+    if (zone) { showResult(zone); }
+  });
+  showScreen(step2);
+}
+renderChoices(step1Choices, data.choices, function (id) {
+  if (id === "unsure") {
+    currentPath = null;
+    showResult({id: "unsure", isForm: true}, false, true);
+    return;
+  }
+  var path = data.paths.find(function (item) { return String(item.id) === id; });
+  if (!path) { return; }
+  if (path.blocked) {
+    currentPath = null;
+    result.replaceChildren();
+    var blocked = staticRoot.querySelector("[data-scb-blocked]").cloneNode(true);
+    blocked.hidden = false;
+    blocked.querySelector("[data-scb-blocked-reason]").textContent = path.blockedReason;
+    var configure = blocked.querySelector("[data-scb-configure]");
+    if (configure) { configure.href += "#path-" + path.id; }
+    result.appendChild(blocked);
+    showScreen(step3);
+  } else if (path.directOutcome) {
+    currentPath = null;
+    showResult(path.directOutcome, true);
+  } else if (path.zones.length === 1) {
+    currentPath = null;
+    showResult(path.zones[0]);
+  } else {
+    buildStep2(path);
+  }
+});
+document.getElementById("scb-sim-back1").addEventListener("click", function () { showScreen(step1); });
+document.getElementById("scb-sim-back2").addEventListener("click", function () {
+  if (currentPath) { buildStep2(currentPath); } else { showScreen(step1); }
+});
+document.getElementById("scb-sim-restart").addEventListener("click", function () {
+  currentPath = null;
+  resultCache = Object.create(null);
+  result.replaceChildren();
+  step1Choices.querySelector("form").reset();
+  var firstSelect = step1Choices.querySelector("select");
+  if (firstSelect) firstSelect.dispatchEvent(new Event("change"));
+  showScreen(step1);
+  step1Choices.querySelector("input, select").focus();
+});
+staticRoot.hidden = true;
+showScreen(step1);
+if (data.resolution && data.paths.length === 1) {
+  var only = data.paths[0];
+  if (!only.blocked && only.directOutcome && only.directOutcome.isForm) {
+    showResult(only.directOutcome, true);
+  } else if (!only.blocked && only.zones.length === 1 && only.zones[0].isForm) {
+    showResult(only.zones[0]);
+  }
+}
+})();</script>
+{% else %}
+{% include "admin/analytics/_request_modal_mockup.html" with zones=wizard_preview.zones legacy_choices=wizard_preview.choices route_recipients=wizard_preview.zone_recipients recipient=wizard_preview.default_recipient %}
+{% endif %}
+<script>
+document.addEventListener("change", function (event) {
+  if (!event.target.matches("[data-scb-route]")) return;
+  event.target.closest(".fp-modal").querySelectorAll("[data-recipient-for]").forEach(function (item) {
+    item.hidden = item.dataset.recipientFor !== event.target.value;
+  });
+});
+</script>

@@ -1,0 +1,35 @@
+{% extends "admin/change_form.html" %}
+{% load i18n admin_urls %}
+
+{% block object-tools-items %}
+{{ block.super }}
+{% if original.pk %}
+<li>
+  <a href="{% url 'admin:connectivity_check' original.pk %}" class="viewsitelink">{% translate "Check connection" %}</a>
+</li>
+<li>
+  <a href="{% url 'admin:form_preview' %}?team={{ original.pk }}" class="viewsitelink">{% translate "Form preview" %}</a>
+</li>
+<li>
+  <a href="{% url 'admin:analytics_team_load' %}?team={{ original.pk }}" class="viewsitelink">{% translate "Team load" %}</a>
+</li>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if original.pk %}<div class="scb-toolbar"><a class="scb-btn" href="{% url 'admin:teams' %}?team={{ original.pk }}">{% translate "Back to team settings" %}</a></div>{% endif %}
+{% if integrity_issues %}
+<div class="messagelist">
+  {% for issue in integrity_issues %}
+  <div class="{% if issue.level == 'error' %}error{% else %}warning{% endif %}">
+    {{ issue.message }}
+  </div>
+  {% endfor %}
+</div>
+{% elif original.pk %}
+<p class="scb-notice scb-notice--ok">
+  {% translate "Settings look consistent. Open 'Form preview' before testing." %}
+</p>
+{% endif %}
+{{ block.super }}
+{% endblock %}

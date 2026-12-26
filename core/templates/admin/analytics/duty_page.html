@@ -1,0 +1,206 @@
+{% extends "admin/base_site.html" %}
+{% load i18n tz %}
+
+{% comment %}
+Single duty page instead of three separate sidebar entries and three separate sync
+pages — pick a team, see everything about that team on one page. Mini-forms
+use POST + redirect-to-anchor (no SPA), the same pattern as `intake_tree.html`. The
+"Format examples" section is built from
+`core.services.duty.sheet_sync.expected_columns` instead of hardcoding the columns a
+second time; `tests/test_duty_format_examples.py` guards against drift.
+{% endcomment %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+
+.duty-matrix-scroll { overflow-x: auto; }
+.duty-matrix { white-space: nowrap; }
+.duty-matrix th, .duty-matrix td { vertical-align: top; }
+.duty-cell__date { font-family: var(--scb-font-mono, monospace); font-size: 12px; white-space: nowrap; }
+.duty-cell { min-width: 140px; }
+.duty-cell__name { font-size: 13px; color: var(--scb-text); }
+.duty-cell__empty { color: var(--scb-text-faint); }
+
+tr.duty-row--today td { background: var(--scb-cyan-bg); border-bottom: 2px solid var(--scb-cyan); }
+tr.duty-row--weekend td { color: var(--scb-text-quiet); }
+.duty-purge-form { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; }
+.duty-examples { display: flex; gap: 24px; flex-wrap: wrap; }
+.duty-examples > div { flex: 1 1 260px; }
+
+#sync form { margin: 4px 0 8px; }
+#sync h3 { margin: 16px 0 6px; }
+#sync .button { margin-top: 6px; }
+</style>
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{{ admin_home_url }}">{% trans 'Home' %}</a>
+  &rsaquo; {% translate "Duty schedule" %}
+</div>
+{% endblock %}
+
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<h1>{% translate "Duty schedule" %}</h1>
+
+<form method="get" class="scb-filterbar" role="group" aria-label="{% translate 'Team' %}">
+  <span class="scb-filter">
+    <label class="scb-filter__label" for="id_team">{% translate "Team" %}</label>
+    <select class="scb-filter__select" id="id_team" name="team" onchange="this.form.submit()">
+      {% for t in teams %}
+      <option value="{{ t.id }}" {% if team and team.id == t.id %}selected{% endif %}>{{ t }}</option>
+      {% endfor %}
+    </select>
+  </span>
+  <button type="submit" class="button">{% translate "Show" %}</button>
+</form>
+
+{% if not team %}
+<div class="module scb-empty-state"><h2>{% translate "No teams available." %}</h2><p class="scb-panel-body">{% translate "Ask an administrator to give you access to a team." %}</p></div>
+{% else %}
+
+<nav class="scb-section-links" aria-label="{% translate 'Duty schedule' %}"><a href="#duty-sources">{% translate "Schedule sources and connection" %}</a><a href="#matrix">{% translate "Schedule" %}</a><a href="#members">{% translate "Duty officers" %}</a><a href="#calendar">{% translate "Fallback calendars" %}</a>{% if can_import_duty %}<a href="#sync">{% translate "CSV import" %}</a>{% endif %}</nav>
+{% if not can_manage_duty %}<p class="scb-notice">{% translate "Read-only schedule. An administrator can grant permission to manage shifts." %}</p>{% endif %}
+{% timezone duty_timezone %}
+{% include "admin/analytics/_duty_today.html" %}
+{% include "admin/analytics/_duty_sources.html" %}
+{% endtimezone %}
+{% include "admin/analytics/_duty_matrix.html" %}
+
+<div class="module" id="members" style="margin-top:16px;">
+  <h2>{% translate "Duty officers" %}</h2>
+  <table class="scb-report-table">
+    <thead><tr><th>{% translate "Name" %}</th><th>{% translate "Slack ID" %}</th><th>{% translate "Active" %}</th></tr></thead>
+    <tbody>
+      {% for m in duty_members %}
+      <tr>
+        <td>
+          {{ m.display_name|default:"—" }}
+          {% if can_change_member %}<details class="it-mini">
+            <summary>{% translate "Rename" %}</summary>
+            <div class="it-mini__form">
+              <form method="post" action="{% url 'admin:duty_page_edit_member' team.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="member_id" value="{{ m.id }}">
+                <p><input type="text" name="display_name" value="{{ m.display_name }}" required></p>
+                <button type="submit" class="button">{% translate "Save name" %}</button>
+              </form>
+            </div>
+          </details>{% endif %}
+        </td>
+        <td class="scb-mono">{{ m.slack_user_id }}</td>
+        <td>
+          {% if m.is_active %}<span class="scb-pill scb-pill--ok">{% translate "active" %}</span>{% else %}<span class="scb-pill scb-pill--neutral">{% translate "inactive" %}</span>{% endif %}
+          {% if can_change_member %}<form method="post" action="{% url 'admin:duty_page_edit_member' team.id %}">
+            {% csrf_token %}
+            <input type="hidden" name="member_id" value="{{ m.id }}">
+            {% if m.is_active %}
+            <input type="hidden" name="set_active" value="0">
+            <button type="submit" class="scb-btn">{% translate "Disable" %}</button>
+            {% else %}
+            <input type="hidden" name="set_active" value="1">
+            <button type="submit" class="scb-btn">{% translate "Enable" %}</button>
+            {% endif %}
+          </form>{% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="3">{% translate "No duty officers have been added to this team." %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="scb-panel-body">
+    {% if can_add_member %}
+    <details class="it-mini" id="add-duty-member" {% if not active_duty_members %}open{% endif %}>
+      <summary>{% translate "Add duty officer" %}</summary>
+      <form method="post" class="it-mini__form" action="{% url 'admin:duty_page_add_member' team.id %}">
+        {% csrf_token %}
+        {{ add_member_form.as_p }}
+        <button type="submit" class="button">{% translate "Add" %}</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+</div>
+
+<div class="module" id="calendar" style="margin-top:16px;">
+  <h2>{% translate "Fallback calendars" %}</h2>
+  <p class="scb-panel-body">
+    {% blocktranslate with tz=duty_timezone %}Time zone: <b>{{ tz }}</b>.{% endblocktranslate %}
+    {% translate "Fallback source: used when no duty officer is assigned for the current date and role in the schedule." %}
+  </p>
+  <table class="scb-report-table">
+    <thead><tr><th>{% translate "Name" %}</th><th>{% translate "Default" %}</th><th>{% translate "Active" %}</th></tr></thead>
+    <tbody>
+      {% for cal in calendars %}
+      <tr>
+        <td>{{ cal.name }}</td>
+        <td>{% if cal.is_default %}<span class="scb-pill scb-pill--primary">{% translate "default" %}</span>{% endif %}</td>
+        <td>{% if cal.is_active %}<span class="scb-pill scb-pill--ok">{% translate "active" %}</span>{% else %}<span class="scb-pill scb-pill--neutral">{% translate "inactive" %}</span>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="3">{% translate "No fallback calendars configured." %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if perms.core.change_team %}<p class="scb-panel-body">
+    <a class="scb-action-link" href="{% url 'admin:core_team_change' team.id %}?from_duty=1#duty_calendars-group">{% translate "Edit fallback calendars →" %}</a>
+  </p>{% endif %}
+</div>
+
+{% if can_import_duty %}
+<div class="module" id="sync" style="margin-top:16px;">
+  <h2>{% translate "CSV import" %}</h2>
+
+  <form method="post" enctype="multipart/form-data" action="{% url 'admin:duty_page_import_csv' team.id %}">
+    {% csrf_token %}
+    {{ import_form.as_p }}
+    <button type="submit" class="button">{% translate "Import" %}</button>
+  </form>
+  {% if import_report %}
+  <p class="scb-panel-body">
+    {% if import_report.dry_run %}<strong>{% translate "Preview only: no changes have been saved." %}</strong><br>{% endif %}
+    {% blocktranslate with created=import_report.created updated=import_report.updated errors=import_report.errors|length %}Created: {{ created }} · Updated: {{ updated }} · Errors: {{ errors }}{% endblocktranslate %}
+  </p>
+  {% if import_report.errors %}
+  <table class="scb-report-table">
+    <thead><tr><th>{% translate "Line" %}</th><th>{% translate "Error" %}</th></tr></thead>
+    <tbody>{% for err in import_report.errors %}<tr><td>{{ err.line }}</td><td>{{ err.message }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+  {% endif %}
+
+  <details class="scb-format-help"><summary>{% translate "Format examples" %}</summary>
+  <p class="it-note">
+    {% translate "Import a CSV file once, or connect Google Sheets for repeated synchronization. Public and private spreadsheets use different connection settings." %}
+  </p>
+  <div class="duty-examples">
+    <div>
+      <p class="scb-panel-body" style="padding-bottom:0;"><strong>{% translate "CSV import" %}</strong></p>
+      <table class="scb-report-table">
+        <thead><tr>{% for col in csv_columns %}<th>{{ col }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          <tr><td>2026-07-14</td><td>default</td><td>U0123ABCD</td><td></td></tr>
+          <tr><td>2026-07-15</td><td>sos</td><td></td><td>{% translate "Anna Ivanova" %}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <p class="scb-panel-body" style="padding-bottom:0;"><strong>{% translate "Google Sheets" %}</strong></p>
+      <table class="scb-report-table">
+        <thead><tr>{% for col in sheet_columns %}<th>{{ col }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          <tr><td>14.07.2026</td><td>default</td><td>@ivan</td></tr>
+          <tr><td>15.07.2026</td><td>sos</td><td>ivan@example.com</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  </details>
+</div>
+
+{% endif %}
+{% endif %}
+{% endblock %}

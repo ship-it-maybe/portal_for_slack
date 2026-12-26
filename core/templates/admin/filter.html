@@ -1,0 +1,11 @@
+{% load i18n %}
+
+<div class="scb-filter" data-filter-title="{{ title }}">
+  <span class="scb-filter__label">{{ title|capfirst }}</span>
+  <select class="scb-filter__select" aria-label="{{ title }}"
+          onchange="if(this.value){window.location=this.value;}">
+    {% for choice in choices %}
+      <option value="{{ choice.query_string|iriencode }}"{% if choice.selected %} selected{% endif %}>{{ choice.display }}</option>
+    {% endfor %}
+  </select>
+</div>

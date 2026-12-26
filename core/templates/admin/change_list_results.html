@@ -1,0 +1,70 @@
+{% load i18n scb_admin_extras %}
+
+{% if result_hidden_fields %}
+<div class="hiddenfields">{% for item in result_hidden_fields %}{{ item }}{% endfor %}</div>
+{% endif %}
+
+{% if results %}
+<div class="results scb-cards scb-cards--generic">
+
+  {% if result_headers %}
+  <div class="scb-sortbar" role="group" aria-label="{% translate 'Sorting' %}">
+    {% if "action_checkbox" in cl.list_display %}
+    <label class="scb-sortbar__select" for="action-toggle">
+      <input type="checkbox" id="action-toggle">
+      {% translate "Select all objects on this page for an action" %}
+    </label>
+    {% endif %}
+    <span class="scb-sortbar__label">{% translate 'Sort' %}:</span>
+    {% for header in result_headers %}
+      {% if header.sortable and header.text %}
+        <a class="scb-sortchip{% if header.sorted %} is-active{% endif %}"
+           href="{{ header.url_primary }}">
+          {{ header.text|capfirst }}{% if header.sorted %} {% if header.ascending %}&uarr;{% else %}&darr;{% endif %}{% endif %}
+        </a>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <table id="result_list" class="scb-cards__table">
+    <thead class="scb-visually-hidden">
+      <tr>
+        {% for header in result_headers %}
+          <th scope="col"{{ header.class_attrib }}>
+            {% if forloop.first and "action_checkbox" in cl.list_display %}
+              {% translate "Select all objects on this page for an action" %}
+            {% elif header.sortable %}<a href="{{ header.url_primary }}">{{ header.text|capfirst }}</a>{% else %}<span>{{ header.text|capfirst }}</span>{% endif %}
+          </th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for result in results %}
+      {% if result.form and result.form.non_field_errors %}
+        <tr><td colspan="{{ result|length }}">{{ result.form.non_field_errors }}</td></tr>
+      {% endif %}
+      <tr class="scb-card scb-card--generic">
+        {% for pair in result|scb_zip_cells:result_headers %}
+          {% if pair.is_checkbox %}
+            {{ pair.cell }}
+          {% elif pair.is_link %}
+            <td class="scb-gcard__title">{{ pair.inner }}</td>
+          {% else %}
+            <td class="scb-gcard__meta">
+              {% if pair.header %}<span class="scb-gcard__label scb-mono">{{ pair.header|capfirst }}</span>{% endif %}
+              <span class="scb-gcard__value">{{ pair.inner }}</span>
+            </td>
+          {% endif %}
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="scb-empty-state scb-panel-body" role="status">
+  <p><strong>{% translate "No records found." %}</strong></p>
+  <p>{% translate "Check your search and filters." %}{% if has_add_permission %} {% translate "Use Add to create a record." %}{% endif %}</p>
+</div>
+{% endif %}

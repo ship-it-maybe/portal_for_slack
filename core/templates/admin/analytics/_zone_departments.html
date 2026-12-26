@@ -1,0 +1,62 @@
+{% load i18n %}
+{% comment %}
+"domain -> departments" — a nested sublist under the domain row. A partial,
+not a duplicated block, because it's included from TWO different loops
+(`entry.rows` by request type, and `orphan_zones`) in `intake_tree.html`.
+Expects the `row` variable from `core.dashboards._zone_row(children=...)`
+in context (inherited from `{% for row in ... %}`, not passed explicitly).
+
+A department is itself a `Zone` (depth 1, never has children of its own,
+`Zone.is_department`) — the `not row.zone.is_department` gate stops the
+partial from nesting into itself if it ends up in a department row's context
+by accident. Nothing renders for domains with no departments AND no
+permission to add one (non-MIRROR) — no point cluttering every row that
+departments don't concern.
+{% endcomment %}
+{% if not row.zone.is_department %}
+{% if row.departments or row.departments_allowed %}
+<ul class="it-departments">
+  {% if row.departments %}
+  <li class="it-departments__title">{% translate "Departments" %}</li>
+  {% endif %}
+  {% for drow in row.departments %}
+  <li class="it-department" id="zone-{{ drow.zone.pk }}">
+    <div class="it-zone__row">
+      <span class="it-zone__name">{{ drow.zone.name }}</span>
+      {% if not drow.zone.is_active %}<span class="scb-pill scb-pill--danger">{% translate "inactive" %}</span>{% endif %}
+      <span class="it-zone__meta">{% translate "Uses the parent topic’s bot action and settings" %}</span>
+      <span class="it-actions">
+        {% if perms.core.change_zone %}<form method="post" action="{% url 'admin:intake_tree_toggle_zone' drow.zone.pk %}">
+          {% csrf_token %}
+          {% if drow.zone.is_active %}
+          <button type="submit" class="scb-btn">{% translate "Disable" %}</button>
+          {% else %}
+          <button type="submit" class="scb-btn">{% translate "Enable" %}</button>
+          {% endif %}
+        </form>{% endif %}
+        {% if perms.core.change_zone or perms.core.view_zone %}<a class="scb-action-link" href="{% url 'admin:core_zone_change' drow.zone.pk %}?return_to_tree=1&amp;tree_team={{ preview_team.id }}&amp;tree_anchor=zone-{{ drow.zone.pk }}">{% translate "All settings →" %}</a>{% endif %}
+      </span>
+    </div>
+    {% if drow.zone.duty_role %}<div class="it-zone__meta">{% blocktranslate with r=drow.zone.duty_role %}Duty role: {{ r }}{% endblocktranslate %}</div>{% endif %}
+    {% for problem in drow.problems %}
+    <div class="it-zone__problem">&#9888; {{ problem }}</div>
+    {% endfor %}
+  </li>
+  {% endfor %}
+  {% if row.departments_allowed %}
+  <li class="it-department">
+    {% if perms.core.add_zone %}<details class="it-mini">
+      <summary>{% translate "Add department" %}</summary>
+      <div class="it-mini__form">
+        <form method="post" action="{% url 'admin:intake_tree_add_department' row.zone.pk %}">
+          {% csrf_token %}
+          {{ row.add_department_form.as_p }}
+          <button type="submit" class="button">{% translate "Add department" %}</button>
+        </form>
+      </div>
+    </details>{% endif %}
+  </li>
+  {% endif %}
+</ul>
+{% endif %}
+{% endif %}
