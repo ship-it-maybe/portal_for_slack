@@ -1,0 +1,126 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% comment %}
+Export/import the whole configuration as one JSON file. Modeled on
+`intake_schema_import.html` — a two-step POST-only flow, no JS/Ajax:
+upload/paste -> dry-run preview -> "Import changes" re-parses the same raw JSON
+(hidden field) and applies it for real. Unlike the intake schema import,
+there are no per-row selects here — a natural key either resolves or it
+doesn't, and the operator edits the source file to fix it.
+{% endcomment %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{{ admin_home_url }}">{% trans 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:core_botsettings_changelist' %}">{% translate "General bot settings" %}</a>
+  &rsaquo; {% translate "Configuration — import from a JSON file" %}
+</div>
+{% endblock %}
+
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<h1>{% translate "Configuration — import from a JSON file" %}</h1>
+<p class="help">
+  {% translate "This page exports or imports configuration for all teams. Upload a previously exported JSON file and review the changes before applying them." %}
+</p>
+
+<form class="scb-workflow-form" method="post">
+  {% csrf_token %}
+  <button type="submit" formaction="{% url 'admin:config_export' %}" class="button">
+    {% translate "Export configuration" %}
+  </button>
+</form>
+
+{% if format_error %}
+<p class="errornote">{{ format_error }}</p>
+{% endif %}
+
+{% if applied %}
+<div class="module isi-summary">
+  <h2>{% translate "Import complete" %}</h2>
+  <div class="scb-panel-body">
+    <ul>
+      {% for model_name, n in report.created.items %}
+      <li>{% blocktranslate with model=model_name %}Created ({{ model }}): {{ n }}{% endblocktranslate %}</li>
+      {% endfor %}
+      {% for model_name, n in report.updated.items %}
+      <li>{% blocktranslate with model=model_name %}Updated ({{ model }}): {{ n }}{% endblocktranslate %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% if report.row_errors %}
+  <p class="scb-panel-body" style="padding-top:0; padding-bottom:4px;"><strong>{% translate "Rows skipped (not saved):" %}</strong></p>
+  <table class="scb-report-table"><thead><tr><th>{% translate "Model" %}</th><th>#</th><th>{% translate "Problem" %}</th></tr></thead>
+    <tbody>
+    {% for err in report.row_errors %}
+    <tr><td>{{ err.model }}</td><td>{{ err.index }}</td><td>{{ err.message }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if not applied %}
+<form class="scb-workflow-form" method="post" enctype="multipart/form-data" style="margin-top:16px;">
+  {% csrf_token %}
+  <input type="hidden" name="stage" value="preview">
+  {{ form.as_p }}
+  <button type="submit" class="button default">{% translate "Preview changes" %}</button>
+</form>
+{% endif %}
+
+{% if report and not applied %}
+<div class="module isi-summary">
+  <h2>{% translate "Preview changes" %}</h2>
+  <div class="scb-panel-body">
+    {% if report.blocked %}
+    <p class="errornote">
+      {% translate "Some references could not be resolved — fix the source file (see the list below) and preview again. Nothing was saved." %}
+    </p>
+    {% else %}
+    <p><strong>{% translate "Preview only: no changes have been saved." %}</strong></p>
+    {% endif %}
+    <ul>
+      {% for model_name, n in report.created.items %}
+      <li>{% blocktranslate with model=model_name %}Will create ({{ model }}): {{ n }}{% endblocktranslate %}</li>
+      {% endfor %}
+      {% for model_name, n in report.updated.items %}
+      <li>{% blocktranslate with model=model_name %}Will update ({{ model }}): {{ n }}{% endblocktranslate %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% if report.row_errors %}
+  <p class="scb-panel-body" style="padding-top:0; padding-bottom:4px;"><strong>{% translate "Problems (these rows won't be saved):" %}</strong></p>
+  <table class="scb-report-table"><thead><tr><th>{% translate "Model" %}</th><th>#</th><th>{% translate "Problem" %}</th></tr></thead>
+    <tbody>
+    {% for err in report.row_errors %}
+    <tr><td>{{ err.model }}</td><td>{{ err.index }}</td><td>{{ err.message }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if report.unresolved_refs %}
+  <p class="scb-panel-body" style="padding-top:0; padding-bottom:4px;"><strong>{% translate "Unresolved references (block the whole import):" %}</strong></p>
+  <table class="scb-report-table"><thead><tr><th>{% translate "Model" %}</th><th>#</th><th>{% translate "Reference" %}</th></tr></thead>
+    <tbody>
+    {% for err in report.unresolved_refs %}
+    <tr><td>{{ err.model }}</td><td>{{ err.index }}</td><td>{{ err.message }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+
+{% if not report.blocked %}
+<form class="scb-workflow-form" method="post">
+  {% csrf_token %}
+  <input type="hidden" name="stage" value="apply">
+  <textarea name="raw_text" style="display:none">{{ raw_text }}</textarea>
+  <button type="submit" class="button default">{% translate "Import changes" %}</button>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

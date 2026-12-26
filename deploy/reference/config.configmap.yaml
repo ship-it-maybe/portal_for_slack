@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: portal-for-slack-config
+data:
+  DEBUG: "False"
+  LOG_TYPE: "json"
+  LOG_LEVEL: "INFO"
+  LOGGING_APP: "portal-for-slack"
+  SLACK_APP_NAME: "portal-for-slack"
+
+  DB_HOST: "postgres"
+  DB_PORT: "5432"
+  CELERY_BROKER_URL: "redis://redis:6379/0"
+  DJANGO_CACHE_URL: "redis://redis:6379/1"
+
+  ALLOWED_HOSTS: "portal.example.org,localhost,127.0.0.1"
+  CSRF_TRUSTED_ORIGINS: "https://portal.example.org"

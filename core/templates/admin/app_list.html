@@ -1,0 +1,65 @@
+{% load i18n %}
+{% comment %}
+One task directory shared by the sidebar, home and app index. Chapter metadata
+comes from core.admin_order. Raw auth forms remain available in the advanced
+fallback branch; the main menu directs account and scope work to team access.
+Creation links belong to the full app index, never to the navigation rail.
+{% endcomment %}
+
+{% if app_list %}
+  {% for app in app_list %}
+    {% if app.app_label != "auth" or app.app_url in request.path %}
+    <div class="app-{{ app.app_label }} module{% if app.app_url in request.path|urlencode %} current-app{% endif %}">
+      <table>
+        <caption>
+          <a href="{{ app.app_url }}" class="section" title="{% blocktranslate with name=app.name %}Sections in {{ name }}{% endblocktranslate %}">{{ app.name }}</a>
+        </caption>
+        <thead class="visually-hidden">
+          <tr>
+            <th scope="col">{% translate 'Section' %}</th>
+            <th scope="col">{% translate 'Add record' %}</th>
+            <th scope="col">{% translate 'Open records' %}</th>
+          </tr>
+        </thead>
+        {% for model in app.models %}
+          {% if model.chapter and model.chapter_first %}
+          <tr class="scb-menu-chapter">
+            <th scope="row" colspan="3" class="scb-menu-chapter__label">{{ model.chapter }}</th>
+          </tr>
+          {% endif %}
+          {% with model_name=model.object_name|lower %}
+            <tr class="model-{{ model_name }}{% if model.admin_url == request.path or model.admin_path == request.path %} current-model{% endif %}">
+              <th scope="row" id="{{ app.app_label }}-{{ model_name }}">
+                {% if model.admin_url %}
+                  <a href="{{ model.admin_url }}"{% if model.admin_url == request.path or model.admin_path == request.path %} aria-current="page"{% endif %}>{{ model.name }}</a>
+                {% else %}
+                  {{ model.name }}
+                {% endif %}
+              </th>
+
+              {% if model.add_url and show_changelinks %}
+                {% blocktranslate asvar add_title with name=model.name %}Add {{ name }}{% endblocktranslate %}
+                <td><a href="{{ model.add_url }}" class="addlink" title="{{ add_title }}" aria-label="{{ add_title }}" aria-describedby="{{ app.app_label }}-{{ model_name }}">+</a></td>
+              {% else %}
+                <td></td>
+              {% endif %}
+
+              {% if model.admin_url and show_changelinks %}
+                {% if model.view_only %}
+                  <td><a href="{{ model.admin_url }}" class="viewlink" aria-describedby="{{ app.app_label }}-{{ model_name }}">{% translate 'View' %}</a></td>
+                {% else %}
+                  <td><a href="{{ model.admin_url }}" class="changelink" aria-describedby="{{ app.app_label }}-{{ model_name }}">{% translate 'Change' %}</a></td>
+                {% endif %}
+              {% elif show_changelinks %}
+                <td></td>
+              {% endif %}
+            </tr>
+          {% endwith %}
+        {% endfor %}
+      </table>
+    </div>
+    {% endif %}
+  {% endfor %}
+{% else %}
+  <p>{% translate 'You don’t have permission to view or edit anything.' %}</p>
+{% endif %}

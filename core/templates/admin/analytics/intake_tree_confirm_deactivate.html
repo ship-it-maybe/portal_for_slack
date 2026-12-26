@@ -1,0 +1,35 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{{ admin_home_url }}">{% trans 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:intake_tree' %}?team={{ path.team_id }}">{% translate "Request routing" %}</a>
+  &rsaquo; {% translate "Confirm deactivation" %}
+</div>
+{% endblock %}
+
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<h1>{% translate "Confirm deactivation" %}</h1>
+
+<p>
+  {% blocktranslate count n=active_zone_count with name=path.name %}«{{ name }}» has {{ n }} active topic. Deactivating the request type also hides all of its topics from the request form, not just the type itself.{% plural %}«{{ name }}» has {{ n }} active topics. Deactivating the request type also hides all of its topics from the request form, not just the type itself.{% endblocktranslate %}
+</p>
+
+<form class="scb-workflow-form scb-danger-zone" method="post" action="{% url 'admin:intake_tree_toggle_path' path.pk %}">
+  {% csrf_token %}
+  <input type="hidden" name="confirm" value="1">
+  <p>
+    <label>
+      <input type="checkbox" required>
+      {% translate "I understand — disable this request type and hide its topics." %}
+    </label>
+  </p>
+  <div class="submit-row">
+    <input type="submit" class="default" value="{% translate 'Deactivate' %}">
+    <a class="button cancel-link" href="{% url 'admin:intake_tree' %}?team={{ path.team_id }}#path-{{ path.pk }}">{% translate "Cancel" %}</a>
+  </div>
+</form>
+{% endblock %}

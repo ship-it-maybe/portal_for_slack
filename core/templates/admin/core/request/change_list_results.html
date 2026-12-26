@@ -1,0 +1,122 @@
+{% load i18n l10n admin_urls scb_admin_extras %}
+
+{% if result_hidden_fields %}
+<div class="hiddenfields">{% for item in result_hidden_fields %}{{ item }}{% endfor %}</div>
+{% endif %}
+
+{% if results %}
+<div class="results scb-cards">
+
+  {% if result_headers %}
+  <div class="scb-sortbar" role="group" aria-label="{% translate 'Sorting' %}">
+    {% if "action_checkbox" in cl.list_display %}
+    <label class="scb-sortbar__select" for="action-toggle">
+      <input type="checkbox" id="action-toggle">
+      {% translate "Select all objects on this page for an action" %}
+    </label>
+    {% endif %}
+    <span class="scb-sortbar__label">{% translate 'Sort' %}:</span>
+    {% for header in result_headers %}
+      {% if header.sortable and header.text %}
+        <a class="scb-sortchip{% if header.sorted %} is-active{% endif %}"
+           href="{{ header.url_primary }}">
+          {{ header.text|capfirst }}{% if header.sorted %} {% if header.ascending %}&uarr;{% else %}&darr;{% endif %}{% endif %}
+        </a>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <table id="result_list" class="scb-cards__table">
+    <thead class="scb-visually-hidden">
+      <tr>
+        {% for header in result_headers %}
+          <th scope="col"{{ header.class_attrib }}>
+            {% if forloop.first and "action_checkbox" in cl.list_display %}
+              {% translate "Select all objects on this page for an action" %}
+            {% elif header.sortable %}<a href="{{ header.url_primary }}">{{ header.text|capfirst }}</a>{% else %}<span>{{ header.text|capfirst }}</span>{% endif %}
+          </th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for obj in cl.result_list %}
+      <tr class="scb-card">
+        
+        {% if "action_checkbox" in cl.list_display %}
+        <td class="action-checkbox scb-card__check">
+          <input type="checkbox" class="action-select" value="{{ obj.pk|unlocalize }}"
+                 name="_selected_action"
+                 aria-label="{% blocktranslate with name=obj %}Select {{ name }}{% endblocktranslate %}">
+        </td>
+        {% endif %}
+        
+        <td class="scb-card__body">
+          <a class="scb-card__link" href="{% url cl.opts|admin_urlname:'change' obj.pk|admin_urlquote %}">
+            <div class="scb-card__head">
+              <span class="scb-card__id scb-mono">#{{ obj.pk|unlocalize }}</span>
+              <span class="scb-card__title">
+                {% if obj.team %}<b>{{ obj.team }}</b>{% endif %}{% if obj.zone %} <span class="scb-card__zone">/ {{ obj.zone.name }}</span>{% elif obj.intake_path %} <span class="scb-card__zone">/ {{ obj.intake_path.name }}</span>{% endif %}
+              </span>
+              <span class="scb-card__pills">
+                {% if obj.urgency == 'urgent' %}
+                  <span class="scb-pill scb-pill--danger">{{ obj.get_urgency_display }}</span>
+                {% else %}
+                  <span class="scb-pill scb-pill--neutral">{{ obj.get_urgency_display }}</span>
+                {% endif %}
+                {% if obj.cancellation_reason %}
+                  <span class="scb-pill scb-pill--neutral">{{ obj.outcome_label }}</span>
+                {% elif obj.resolved_at %}
+                  <span class="scb-pill scb-pill--ok">{{ obj.outcome_label }}</span>
+                {% elif obj.status == 'open' %}
+                  <span class="scb-pill scb-pill--primary">{{ obj.get_status_display }}</span>
+                {% elif obj.status == 'answered' %}
+                  <span class="scb-pill scb-pill--ok">{{ obj.get_status_display }}</span>
+                {% else %}
+                  <span class="scb-pill scb-pill--neutral">{{ obj.get_status_display }}</span>
+                {% endif %}
+              </span>
+            </div>
+
+            {% if obj.question_text or obj.question_addition %}
+            <div class="scb-card__subject">{{ obj.question_text|default:obj.question_addition|truncatechars:160 }}</div>
+            {% endif %}
+
+            <div class="scb-card__meta scb-mono">
+              {% if obj.resolution_workflow %}
+                <span class="scb-card__metaitem">{% translate "Current assignee" %}: {{ obj.owner_id|default:_("Unassigned") }}</span>
+                {% if obj.waiting_for == "partner" %}<span>{% translate "Waiting for a partner" %}</span>{% endif %}
+                {% if obj.waiting_for == "author" %}<span>{% translate "Waiting for the author" %}</span>{% endif %}
+              {% endif %}
+              {% if obj.author_name %}<span class="scb-card__metaitem">{{ obj.author_name }}</span>{% endif %}
+              {% if obj.author_department %}<span class="scb-card__metaitem scb-card__meta-quiet">{{ obj.author_department }}</span>{% endif %}
+              <span class="scb-card__metaitem scb-card__meta-quiet">
+                {% translate 'created' %} {{ obj.created_at|date:"d.m.Y H:i" }}
+              </span>
+              {% if obj.sla_deadline %}
+              <span class="scb-card__metaitem scb-card__meta-sla">
+                SLA {{ obj.sla_deadline|date:"d.m.Y H:i" }}
+              </span>
+              {% endif %}
+            </div>
+          </a>
+          {% scb_request_discussions cl.model_admin obj as discussions %}
+          <div class="scb-panel-body scb-toolbar">
+            <span>{% translate "Source discussion" %}: {{ discussions.source }}</span>
+            {% if not obj.single_channel %}
+              <span>{% translate "Team discussion" %}: {{ discussions.internal }}</span>
+            {% endif %}
+            {% if discussions.solution %}{{ discussions.solution }}{% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="scb-empty-state scb-panel-body" role="status">
+  <p><strong>{% translate "No records found." %}</strong></p>
+  <p>{% translate "Check the search query and filters. Without filters, records appear after the bot handles requests in Slack." %}</p>
+</div>
+{% endif %}

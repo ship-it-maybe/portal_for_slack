@@ -1,0 +1,41 @@
+{% load i18n %}
+{% comment %}
+Keep Django's action/index/select_across names and button[name=index] JS
+contract. One action keeps its direct button; multiple actions use the native
+selector so top/bottom action bars retain Django's action-index semantics.
+{% endcomment %}
+{% with choices=action_form.fields.action.choices %}
+<div class="actions scb-actionbar">
+  {% block actions %}
+    <span class="scb-actionbar__lead">{% translate "Selected records" %}</span>
+    <input type="hidden" name="select_across" value="0" class="select-across">
+    {% if choices|length == 2 %}
+      {% for value, label in choices %}{% if value %}
+        <button type="submit"
+                class="button scb-actionbar__go{% if value == 'delete_selected' %} scb-actionbar__go--danger{% endif %}"
+                name="index" value="{{ action_index|default:0 }}">{{ label }}</button>
+        <input type="hidden" name="action" value="{{ value }}">
+      {% endif %}{% endfor %}
+    {% else %}
+    {% block actions-form %}
+    {% for field in action_form %}{% if field.name != "select_across" %}{% if field.label %}<label class="scb-actionbar__field">{{ field.label }} {{ field }}</label>{% else %}{{ field }}{% endif %}{% endif %}{% endfor %}
+    {% endblock %}
+    {% block actions-submit %}
+    <button type="submit" class="button scb-actionbar__go" title="{% translate 'Run the selected action' %}" name="index" value="{{ action_index|default:0 }}">{% translate "Run action" %}</button>
+    {% endblock %}
+    {% endif %}
+    {% block actions-counter %}
+    {% if actions_selection_counter %}
+        <span class="action-counter scb-actionbar__counter" data-actions-icnt="{{ cl.result_list|length }}">{{ selection_note }}</span>
+        {% if cl.result_count != cl.result_list|length %}
+        <span class="all hidden">{{ selection_note_all }}</span>
+        <span class="question hidden">
+            <a role="button" href="#" title="{% translate "Click here to select the objects across all pages" %}">{% blocktranslate with cl.result_count as total_count %}Select all {{ total_count }} {{ module_name }}{% endblocktranslate %}</a>
+        </span>
+        <span class="clear hidden"><a role="button" href="#">{% translate "Clear selection" %}</a></span>
+        {% endif %}
+    {% endif %}
+    {% endblock %}
+  {% endblock %}
+</div>
+{% endwith %}

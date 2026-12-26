@@ -1,0 +1,310 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block title %}{% if form.errors %}{% translate "Error:" %} {% endif %}{{ block.super }}{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+{{ form.media }}
+<style>
+
+body.login {
+  background:
+    
+    linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px) 0 0 / 100% 28px,
+    linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px) 0 0 / 28px 100%,
+    radial-gradient(900px 480px at 50% -8%, var(--scb-graphite-700), var(--scb-graphite-900) 62%);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+body.login #container { width: 100%; max-width: 384px; }
+body.login #header, body.login div.breadcrumbs, body.login #footer { display: none; }
+body.login #content { padding: 0; }
+
+.scb-login-card {
+  background: var(--scb-surface);
+  border: 1px solid var(--scb-seam);
+  border-radius: var(--scb-radius-card);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 24px 60px rgba(8,10,12,.55);
+  overflow: hidden;
+}
+
+.scb-login-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--scb-graphite-900);
+  color: #C7CED3;
+  padding: 9px 14px;
+  font-family: var(--scb-font-mono);
+  font-size: 10.5px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--scb-graphite-700);
+}
+.scb-login-topbar .scb-status { color: var(--scb-cyan); }
+.scb-login-topbar .scb-status::before {
+  content: "\25CF"; margin-right: .4em; font-size: .9em;
+}
+
+.scb-login-body { padding: var(--scb-pad-modal); }
+
+.scb-login-brand { margin-bottom: 22px; }
+.scb-login-brand .scb-idx {
+  font-family: var(--scb-font-mono);
+  font-size: 11px; letter-spacing: .1em;
+  color: var(--scb-cyan-600);
+  text-transform: uppercase;
+}
+.scb-login-brand .scb-title {
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--scb-text);
+  margin: 6px 0 3px;
+}
+.scb-login-brand .scb-sub {
+  font-family: var(--scb-font-mono);
+  font-size: 11.5px;
+  color: var(--scb-text-faint);
+  letter-spacing: .04em;
+}
+
+.scb-login-card #login-form .form-row { padding: 0; border: none; margin-bottom: 14px; }
+.scb-login-card #login-form label {
+  display: block;
+  font-family: var(--scb-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--scb-text-quiet);
+  margin-bottom: 6px;
+}
+.scb-login-card #login-form input[type=text],
+.scb-login-card #login-form input[type=password] {
+  width: 100%; box-sizing: border-box;
+  border: 1px solid var(--scb-seam-strong);
+  border-radius: var(--scb-radius-input);
+  padding: 10px 12px;
+  font-size: 14px;
+  background: var(--scb-surface);
+  font-family: var(--scb-font-mono);
+}
+.scb-login-card #login-form input:focus {
+  border-color: var(--scb-cyan);
+  box-shadow: 0 0 0 3px rgba(0,166,214,.18);
+  outline: none;
+}
+.scb-login-card .submit-row { padding: 0; margin: 20px 0 0; border: none; background: transparent; }
+.scb-login-card .submit-row input[type=submit] {
+  width: 100%;
+  background: var(--scb-cyan);
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  border: none;
+  border-radius: var(--scb-radius-input);
+  padding: 12px;
+  cursor: pointer;
+  font-family: var(--scb-font-mono);
+}
+.scb-login-card .submit-row input[type=submit]:hover { background: var(--scb-cyan-600); }
+.scb-login-card .password-reset-link { text-align: center; margin-top: 14px; font-size: 12px; font-family: var(--scb-font-mono); }
+.scb-login-card .password-reset-link a { color: var(--scb-cyan-600); }
+.scb-login-card .errornote,
+.scb-login-card .errorlist {
+  background: var(--scb-danger-bg);
+  color: var(--scb-danger);
+  border: 1px solid rgba(198, 54, 43, .30);
+  border-radius: var(--scb-radius-input);
+  padding: 10px 12px;
+  font-size: 12.5px;
+  margin-bottom: 16px;
+  list-style: none;
+  font-family: var(--scb-font-mono);
+}
+
+.scb-login-card { position: relative; }
+.scb-login-card .scb-corner {
+  position: absolute; width: 9px; height: 9px; pointer-events: none;
+  border-color: var(--scb-cyan); border-style: solid; opacity: .5;
+}
+.scb-login-card .scb-corner.tl { top: 6px; left: 6px;  border-width: 1.5px 0 0 1.5px; }
+.scb-login-card .scb-corner.tr { top: 6px; right: 6px; border-width: 1.5px 1.5px 0 0; }
+.scb-login-card .scb-corner.bl { bottom: 6px; left: 6px;  border-width: 0 0 1.5px 1.5px; }
+.scb-login-card .scb-corner.br { bottom: 6px; right: 6px; border-width: 0 1.5px 1.5px 0; }
+
+.scb-login-topbar .scb-status::before { animation: scb-breathe 2.6s ease-in-out infinite; }
+@keyframes scb-breathe { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+
+.scb-login-brand .scb-title { letter-spacing: .05em; text-wrap: balance; }
+.scb-login-brand .scb-sub { color: var(--scb-text-quiet); }
+
+.scb-login-card .submit-row input[type=submit] {
+  transition: background .15s ease,
+              transform .16s cubic-bezier(.2,.8,.2,1),
+              box-shadow .16s ease;
+}
+.scb-login-card .submit-row input[type=submit]:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(0,166,214,.28);
+}
+.scb-login-card .submit-row input[type=submit]:active { transform: translateY(0); }
+
+@media (prefers-reduced-motion: reduce) {
+  .scb-login-topbar .scb-status::before { animation: none; }
+  .scb-login-card .submit-row input[type=submit] { transition: background .15s ease; }
+  .scb-login-card .submit-row input[type=submit]:hover { transform: none; }
+}
+
+.scb-sso-btn {
+  display: flex; align-items: center; justify-content: center; gap: .55em;
+  width: 100%; box-sizing: border-box;
+  background: var(--scb-cyan); color: #0E1013;
+  font-family: var(--scb-font-mono); font-size: 13px; font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase;
+  border: none; border-radius: var(--scb-radius-input);
+  padding: 12px; text-decoration: none;
+  transition: background .15s ease,
+              transform .16s cubic-bezier(.2,.8,.2,1),
+              box-shadow .16s ease;
+}
+.scb-sso-btn:hover {
+  background: var(--scb-cyan-600);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(0,166,214,.28);
+}
+.scb-sso-btn:active { transform: translateY(0); }
+
+.scb-sso-btn:link, .scb-sso-btn:visited { color: #0E1013; }
+.scb-sso-btn .scb-sso-mark { font-size: 11px; opacity: .85; }
+
+.scb-sso-hint { text-align: center; font-size: 11.5px; margin: 0 0 16px; }
+.scb-sso-hint code { font-family: var(--scb-font-mono); }
+
+.scb-login-divider {
+  display: flex; align-items: center; gap: 10px;
+  margin: 16px 0;
+  font-family: var(--scb-font-mono); font-size: 10px;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--scb-text-faint);
+}
+.scb-login-divider::before, .scb-login-divider::after {
+  content: ""; flex: 1 1 auto; height: 1px; background: var(--scb-seam);
+}
+
+.scb-login-card.has-sso .submit-row input[type=submit],
+.scb-login-card.has-first-run .submit-row input[type=submit] {
+  background: transparent;
+  color: var(--scb-cyan-600);
+  border: 1px solid var(--scb-seam-strong);
+}
+.scb-login-card.has-sso .submit-row input[type=submit]:hover,
+.scb-login-card.has-first-run .submit-row input[type=submit]:hover {
+  background: var(--scb-cyan-bg);
+  border-color: var(--scb-cyan);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scb-sso-btn { transition: background .15s ease; }
+  .scb-sso-btn:hover { transform: none; }
+}
+</style>
+{% endblock %}
+
+{% block bodyclass %}{{ block.super }} login{% endblock %}
+{% block usertools %}{% endblock %}
+{% block nav-global %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+{% block content_title %}{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="scb-login-card{% if sso_login_url %} has-sso{% endif %}{% if first_run_url %} has-first-run{% endif %}">
+  <span class="scb-corner tl" aria-hidden="true"></span><span class="scb-corner tr" aria-hidden="true"></span><span class="scb-corner bl" aria-hidden="true"></span><span class="scb-corner br" aria-hidden="true"></span>
+  <div class="scb-login-topbar">
+    <span>{{ site_title }}&nbsp;/&nbsp;{% translate "SIGN IN" %}</span>
+  </div>
+  <div class="scb-login-body">
+    <div class="scb-login-brand">
+      <div class="scb-idx">{% translate "Administrator sign-in" %}</div>
+      <div class="scb-title">{{ site_header|default:_('Portal') }}</div>
+      <div class="scb-sub">{% translate "Administration panel" %}</div>
+    </div>
+
+    {% if first_run_url %}
+    {% comment %}Fresh install: there's nothing to log in with yet, so this form
+       always comes first, even when SSO is also configured. OIDC login doesn't
+       grant staff/superuser access on its own (core/auth_backends.py::
+       OIDCBackend.create_user) — someone has to grant it manually, and on a
+       fresh install there's no admin yet to do that.{% endcomment %}
+    <a class="scb-sso-btn" href="{{ first_run_url }}">
+      <span class="scb-sso-mark" aria-hidden="true">&#9670;</span>
+      {% translate "Create the first admin account" %}
+    </a>
+    <div class="scb-login-divider"><span>{% translate "or sign in with a local account" %}</span></div>
+    {% endif %}
+
+    {% if sso_login_url %}
+    <a class="scb-sso-btn" href="{{ sso_login_url }}">
+      <span class="scb-sso-mark" aria-hidden="true">&#9670;</span>
+      {% translate "Sign in with SSO" %}
+    </a>
+    <div class="scb-login-divider"><span>{% translate "or sign in with a local account" %}</span></div>
+    {% elif not first_run_url %}
+    {% comment %}OIDC is not configured (ADMIN_SSO_LOGIN_URL is empty, see
+       context_processors.admin_sso): show a hint that says where to look
+       instead of a button that leads nowhere. Hidden on first run, where the
+       page has a single focus and SSO is not the point yet.{% endcomment %}
+    <p class="help scb-sso-hint">
+      {% blocktranslate %}Single sign-on is not configured on this instance — ask your IT team to set it up. See <code>docs/SSO_OIDC.md</code>.{% endblocktranslate %}
+    </p>
+    {% endif %}
+
+    {% if form.errors and not form.non_field_errors %}
+    <p class="errornote">
+    {% blocktranslate count counter=form.errors.items|length %}Please correct the error below.{% plural %}Please correct the errors below.{% endblocktranslate %}
+    </p>
+    {% endif %}
+
+    {% if form.non_field_errors %}
+    {% for error in form.non_field_errors %}
+    <p class="errornote">{{ error }}</p>
+    {% endfor %}
+    {% endif %}
+
+    {% if user.is_authenticated %}
+    <p class="errornote">
+    {% blocktranslate trimmed %}
+        You are authenticated as {{ username }}, but are not authorized to
+        access this page. Would you like to login to a different account?
+    {% endblocktranslate %}
+    </p>
+    {% endif %}
+
+    <form action="{{ app_path }}" method="post" id="login-form">{% csrf_token %}
+      <div class="form-row">
+        {{ form.username.errors }}
+        {{ form.username.label_tag }} {{ form.username }}
+      </div>
+      <div class="form-row">
+        {{ form.password.errors }}
+        {{ form.password.label_tag }} {{ form.password }}
+        <input type="hidden" name="next" value="{{ next }}">
+      </div>
+      {% url 'admin_password_reset' as password_reset_url %}
+      {% if password_reset_url %}
+      <div class="password-reset-link">
+        <a href="{{ password_reset_url }}">{% translate 'Forgotten your login credentials?' %}</a>
+      </div>
+      {% endif %}
+      <div class="submit-row">
+        <input type="submit" value="{% translate 'Log in' %}">
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

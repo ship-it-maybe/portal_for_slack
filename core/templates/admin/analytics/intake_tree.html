@@ -1,0 +1,625 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+.it-teamswitch { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:18px; }
+.it-teamswitch label { display:block; font-size:11px; text-transform:uppercase;
+  letter-spacing:.06em; color:var(--body-quiet-color); margin-bottom:3px; }
+.it-teamswitch select { padding:7px 10px; font-size:13px; line-height:1.4; height:auto; min-height:36px; }
+.it-note { font-size:12px; color: var(--scb-text-quiet, var(--body-quiet-color)); }
+
+.it-path {
+  border: 1px solid var(--scb-seam, var(--border-color));
+  border-radius: var(--scb-radius-card, 10px);
+  background: var(--scb-surface, #fff);
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+.it-path__head {
+  display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;
+  padding: 12px 16px;
+  background: var(--scb-surface-2, var(--darkened-bg));
+  border-bottom: 1px solid var(--scb-seam, var(--border-color));
+}
+.it-path__name { font-size: 14px; font-weight: 700; color: var(--scb-text, var(--body-fg)); }
+.it-path__desc { font-size: 12px; color: var(--scb-text-quiet, var(--body-quiet-color)); }
+
+.it-zones { list-style: none; margin: 0; padding: 0; }
+.it-zone {
+  padding: 10px 16px;
+  border-top: 1px solid var(--scb-seam, var(--hairline-color));
+  display: flex; flex-direction: column; gap: 3px;
+}
+.it-zone:first-child { border-top: none; }
+.it-zone__row { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+.it-zone__name { font-size: 13.5px; font-weight: 600; color: var(--scb-text, var(--body-fg)); }
+.it-zone__meta { font-size: 11.5px; color: var(--scb-text-quiet, var(--body-quiet-color));
+  font-family: var(--scb-font-mono, monospace); }
+.it-zone__desc { font-size: 12px; color: var(--scb-text-quiet, var(--body-quiet-color)); }
+.it-zone__problem { font-size: 11.5px; color: var(--scb-danger, #c6362b); }
+.it-empty { padding: 12px 16px; font-size: 12px; color: var(--scb-text-faint, var(--body-quiet-color)); }
+
+.it-departments { list-style: none; margin: 8px 0 0 20px; padding: 8px 0 0;
+  border-top: 1px dashed var(--scb-seam, var(--hairline-color)); }
+.it-departments__title { font-size: 11px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: .04em; color: var(--scb-text-quiet, var(--body-quiet-color)); margin: 0 0 4px; }
+.it-department { padding: 6px 0; border-top: 1px solid var(--scb-seam, var(--hairline-color)); }
+.it-department:first-child { border-top: none; }
+
+.it-orphans { margin-top: 8px; }
+.it-orphans__title { font-size: 12.5px; font-weight: 600; color: var(--scb-text-quiet, var(--body-quiet-color));
+  text-transform: uppercase; letter-spacing: .04em; margin: 0 0 6px; }
+
+.it-actions { display:flex; align-items:center; gap:6px; margin-left:auto; flex-wrap:wrap; }
+.it-actions form { display:inline; margin:0; }
+
+.it-path__head .it-mini-row { flex-basis: 100%; }
+
+.it-cta {
+  border: 1px dashed var(--scb-seam, var(--border-color)); border-radius: var(--scb-radius-card, 10px);
+  padding: 22px; text-align: center; margin-bottom: 18px; background: var(--scb-surface, #fff);
+}
+.it-cta p { font-size: 13px; color: var(--scb-text-quiet, var(--body-quiet-color)); margin: 0 0 14px; }
+.it-cta .it-mini__form { margin: 0 auto; text-align: left; }
+.it-cta__import { margin-top: 16px; font-size: 12px; }
+
+.it-tabbar { display:flex; gap:4px; margin-bottom:18px; border-bottom:1px solid var(--scb-seam, var(--border-color)); }
+.it-tab {
+  padding: 9px 14px; font-size: 12.5px; font-weight: 600;
+  color: var(--scb-text-quiet, var(--body-quiet-color)); text-decoration: none;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.it-tab:hover { color: var(--scb-text, var(--body-fg)); }
+.it-tab--active { color: var(--scb-cyan-600); border-bottom-color: var(--scb-cyan); }
+
+.fp-modal {
+  max-width: 560px;
+  background: var(--scb-surface, #fff);
+  border: 1px solid var(--scb-seam, var(--border-color));
+  border-radius: var(--scb-radius-card, 10px);
+  box-shadow: var(--scb-panel-shadow-raised, 0 2px 8px rgba(0,0,0,.08));
+  padding: 0;
+  overflow: hidden;
+}
+.fp-modal__head {
+  display:flex; align-items:center; justify-content:space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--scb-seam, var(--border-color));
+  background: var(--scb-surface-2, var(--darkened-bg));
+}
+.fp-modal__title { font-size: 15px; font-weight: 700; color: var(--scb-text, var(--body-fg)); }
+.fp-modal__body { padding: 24px; }
+.fp-block { margin-bottom: 18px; }
+.fp-block:last-child { margin-bottom: 0; }
+.fp-block__label { font-size: 13.5px; font-weight: 600; color: var(--scb-text, var(--body-fg)); margin-bottom: 6px; }
+.fp-block__req { color: var(--scb-danger, var(--error-fg, #ba2121)); margin-left: 3px; }
+.fp-block__opt { color: var(--scb-text-faint, var(--body-quiet-color)); font-weight: 400; font-size: 12px; margin-left: 4px; }
+.fp-select {
+  display:flex; align-items:center; justify-content:space-between;
+  border: 1px solid var(--scb-seam-strong, var(--border-color));
+  border-radius: var(--scb-radius-input, 8px);
+  background: var(--scb-surface, #fff);
+  padding: 9px 12px; font-size: 13px; color: var(--scb-text-quiet, var(--body-quiet-color));
+}
+select.fp-select, textarea.fp-textarea { width:100%; max-width:100%; box-sizing:border-box; height:auto; }
+.fp-destination { border-top:1px solid var(--scb-seam, var(--hairline-color)); padding:16px 24px; background:var(--scb-surface-2, var(--darkened-bg)); overflow-wrap:anywhere; }
+.fp-destination p { margin:4px 0; }
+.fp-domain__reply .fp-textarea { white-space:pre-wrap; overflow-wrap:anywhere; color:var(--scb-text, var(--body-fg)); }
+.fp-empty { font-size: 12px; color: var(--scb-text-faint, var(--body-quiet-color));
+  font-family: var(--scb-font-mono, monospace); }
+.fp-textarea {
+  border: 1px solid var(--scb-seam-strong, var(--border-color));
+  border-radius: var(--scb-radius-input, 8px);
+  background: var(--scb-surface, #fff); min-height: 66px;
+  padding: 10px 12px; font-size: 13px; color: var(--scb-text-faint, var(--body-quiet-color));
+}
+.fp-check { display:flex; align-items:flex-start; gap:9px; }
+.fp-check__txt { font-size: 13px; color: var(--scb-text, var(--body-fg)); }
+.fp-note { font-size:12px; color: var(--scb-text-quiet, var(--body-quiet-color)); }
+.fp-path { max-width: 560px; margin-bottom: 18px; }
+.fp-path__head {
+  padding: 12px 16px; border: 1px solid var(--scb-seam, var(--border-color));
+  border-bottom: none; border-radius: var(--scb-radius-card, 10px) var(--scb-radius-card, 10px) 0 0;
+  background: var(--scb-surface-2, var(--darkened-bg));
+}
+.fp-path__name { font-size: 14px; font-weight: 700; color: var(--scb-text, var(--body-fg)); }
+.fp-path__desc { font-size: 12px; color: var(--scb-text-quiet, var(--body-quiet-color)); margin-top: 2px; }
+.fp-domains { list-style: none; margin: 0; padding: 0;
+  border: 1px solid var(--scb-seam, var(--border-color)); border-radius: 0 0 var(--scb-radius-card, 10px) var(--scb-radius-card, 10px);
+  background: var(--scb-surface, #fff); overflow: hidden; margin-bottom: 10px; }
+.fp-domain { padding: 10px 16px; border-top: 1px solid var(--scb-seam, var(--hairline-color)); }
+.fp-domain:first-child { border-top: none; }
+.fp-domain__row { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+.fp-domain__name { font-size: 13px; font-weight: 600; color: var(--scb-text, var(--body-fg)); }
+.fp-domain__reply { margin-top: 6px; }
+
+.scb-sim-choices { display:grid; gap:10px; width:min(100%, 580px); min-width:0; }
+.scb-sim-choices > * { min-width:0; overflow-wrap:anywhere; }
+.scb-sim-choices button { justify-self:start; }
+.scb-sim-buttons { display:flex; flex-wrap:wrap; gap:8px; margin: 10px 0 20px; }
+.scb-sim-btn {
+  padding: 10px 16px; border: 1px solid var(--scb-seam-strong, var(--border-color));
+  border-radius: var(--scb-radius-input, 8px); background: var(--scb-surface, #fff);
+  color: var(--scb-text, var(--body-fg)); font-size: 13px; font-weight: 600; cursor: pointer;
+  display:flex; flex-direction:column; align-items:flex-start; text-align:left;
+}
+.scb-sim-btn:hover { background: var(--scb-cyan-bg); border-color: var(--scb-cyan); color: var(--scb-cyan-600); }
+.scb-sim-btn__title { font-size: 13px; font-weight: 600; }
+.scb-sim-btn__desc { font-size: 11px; font-weight: 400; color: var(--scb-text-quiet, var(--body-quiet-color)); margin-top: 2px; }
+.scb-sim-back {
+  background: none; border: none; padding: 0; margin-bottom: 12px;
+  color: var(--scb-cyan-600); font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.scb-sim-back:hover { text-decoration: underline; }
+.scb-sim-restart { margin-top: 16px; }
+</style>
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{{ admin_home_url }}">{% trans 'Home' %}</a>
+  &rsaquo; {% translate "Request routing" %}
+</div>
+{% endblock %}
+
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<h1>{% translate "Request routing" %}</h1>
+
+<nav class="it-tabbar" aria-label="{% translate "View" %}">
+  <a class="it-tab{% if active_tab == "build" %} it-tab--active{% endif %}"
+     href="{% url 'admin:intake_tree' %}?tab=build{% if preview_team %}&team={{ preview_team.id }}{% endif %}"
+     {% if active_tab == "build" %}aria-current="page"{% endif %}>{% translate "Edit routing" %}</a>
+  <a class="it-tab{% if active_tab == "preview" %} it-tab--active{% endif %}"
+     href="{% url 'admin:intake_tree' %}?tab=preview{% if preview_team %}&team={{ preview_team.id }}{% endif %}"
+     {% if active_tab == "preview" %}aria-current="page"{% endif %}>{% translate "Preview in Slack" %}</a>
+</nav>
+
+<form method="get" class="it-teamswitch" action="{% url 'admin:intake_tree' %}">
+  <div>
+    <label for="id_team">{% translate "Team" %}</label>
+    <select id="id_team" name="team" onchange="this.form.submit()">
+      {% for t in teams %}
+      <option value="{{ t.id }}" {% if preview_team and preview_team.id == t.id %}selected{% endif %}>{{ t }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <input type="hidden" name="tab" value="{{ active_tab }}">
+  <div><button type="submit" class="button">{% translate "Show" %}</button></div>
+</form>
+
+{% if not preview_team %}
+<p class="it-note">{% translate "No teams are available. Ask an administrator for team access, or create a team if you have permission." %}</p>
+{% elif active_tab == "preview" %}
+{% include "admin/analytics/_intake_tree_preview_tab.html" %}
+{% else %}
+<p class="it-note">
+  <b>{{ preview_team }}</b> · {% translate "Start with the employee’s question. Choose what the bot should do next. Add topics only if the employee needs a second choice." %}
+  <a href="{% url 'admin:duty_page' %}?team={{ preview_team.pk }}#today-duty">{% translate "Check who is on duty" %} →</a>
+</p>
+{% if not is_empty %}
+
+<p class="it-note">
+  {% if perms.core.add_intakepath and perms.core.change_intakepath and perms.core.add_zone and perms.core.change_zone and perms.core.add_intaketemplate and perms.core.change_intaketemplate %}<a class="scb-action-link" href="{% url 'admin:intake_schema_import' %}?team={{ preview_team.id }}">{% translate "Import or update routing from a spreadsheet →" %}</a>{% endif %}
+</p>
+{% endif %}
+
+<datalist id="team-duty-roles">{% for role in role_suggestions %}<option value="{{ role }}"></option>{% endfor %}</datalist>
+{% if path_limit_note %}<p class="scb-notice">{{ path_limit_note }}</p>{% endif %}
+{% if paths_exceed_radio_limit %}
+<p class="it-note">
+  {% translate "Slack uses a dropdown for more than ten choices. The «Not sure who to ask» option counts too." %}
+</p>
+{% endif %}
+
+{% if is_empty %}
+
+<div class="it-cta">
+  <p>
+    {% blocktranslate with team=preview_team %}Team <b>{{ team }}</b> has no request types yet. The request form currently offers topics without a request type step.{% endblocktranslate %}
+  </p>
+  <div class="it-mini__form">
+    {% if perms.core.add_intakepath %}<form method="post" id="add-request-type" action="{% url 'admin:intake_tree_add_path' %}?team={{ preview_team.pk }}#add-request-type">
+      <input type="hidden" name="show_errors" value="inline">
+      {% csrf_token %}
+      <input type="hidden" name="team" value="{{ preview_team.id }}">
+      {{ add_path_form.as_p }}
+      <button type="submit" class="button default it-cta__button">{% translate "Create first request type" %}</button>
+    </form>{% endif %}
+  </div>
+  <p class="it-cta__import">
+    {% translate "Already have a ready-made scheme in a spreadsheet?" %}
+    {% if perms.core.add_intakepath and perms.core.change_intakepath and perms.core.add_zone and perms.core.change_zone and perms.core.add_intaketemplate and perms.core.change_intaketemplate %}<a class="scb-action-link" href="{% url 'admin:intake_schema_import' %}?team={{ preview_team.id }}">{% translate "Import from a spreadsheet →" %}</a>{% endif %}
+  </p>
+</div>
+{% endif %}
+
+{% for entry in paths %}
+<div class="it-path" id="path-{{ entry.path.pk }}">
+  <div class="it-path__head">
+    <span class="it-path__name">{{ entry.path.name }}</span>
+    {% if entry.path.is_urgent_flow %}<span class="scb-pill scb-pill--primary">{% translate "Urgent by default" %}</span>{% endif %}
+    {% if not entry.path.is_active %}<span class="scb-pill scb-pill--danger">{% translate "inactive" %}</span>{% endif %}
+    {% if entry.exceeds_radio_limit %}<span class="scb-pill scb-pill--primary" title="{% translate "More than 10 active topics are shown as a dropdown in Slack." %}">{% translate "Dropdown in Slack" %}</span>{% endif %}
+    {% if entry.has_direct_outcome %}<span class="scb-pill {% if entry.problems %}scb-pill--danger{% else %}scb-pill--primary{% endif %}">{{ entry.path.get_outcome_type_display }}</span>{% endif %}
+    {% if entry.path.description %}<span class="it-path__desc">{{ entry.path.description }}</span>{% endif %}
+    <span class="it-actions">
+      {% if not forloop.first %}
+      {% if perms.core.change_intakepath %}<form method="post" action="{% url 'admin:intake_tree_move_path' entry.path.pk 'up' %}">
+        {% csrf_token %}
+        <button type="submit" class="scb-btn" title="{% translate "Move up" %}">&#8593;</button>
+      </form>{% endif %}
+      {% endif %}
+      {% if not forloop.last %}
+      {% if perms.core.change_intakepath %}<form method="post" action="{% url 'admin:intake_tree_move_path' entry.path.pk 'down' %}">
+        {% csrf_token %}
+        <button type="submit" class="scb-btn" title="{% translate "Move down" %}">&#8595;</button>
+      </form>{% endif %}
+      {% endif %}
+      {% if perms.core.change_intakepath %}<form method="post" action="{% url 'admin:intake_tree_toggle_path' entry.path.pk %}">
+        {% csrf_token %}
+        {% if entry.path.is_active %}
+        <button type="submit" class="scb-btn">{% translate "Disable" %}</button>
+        {% else %}
+        <button type="submit" class="scb-btn">{% translate "Enable" %}</button>
+        {% endif %}
+      </form>{% endif %}
+      
+      {% if perms.core.change_intakepath %}<form method="post" action="{% url 'admin:intake_tree_toggle_urgent_flow' entry.path.pk %}">
+        {% csrf_token %}
+        {% if entry.path.is_urgent_flow %}
+        <button type="submit" class="scb-btn" title="{% translate "Sets whether Urgent is selected by default for this request type. The requester can change it." %}">{% translate "Remove default urgency" %}</button>
+        {% else %}
+        <button type="submit" class="scb-btn" title="{% translate "Sets whether Urgent is selected by default for this request type. The requester can change it." %}">{% translate "Set urgent by default" %}</button>
+        {% endif %}
+      </form>{% endif %}
+      {% if perms.core.change_intakepath or perms.core.view_intakepath %}<a class="scb-action-link" href="{% url 'admin:core_intakepath_change' entry.path.pk %}?return_to_tree=1&amp;tree_team={{ preview_team.id }}&amp;tree_anchor=path-{{ entry.path.pk }}">{% translate "All settings →" %}</a>{% endif %}
+      
+      {% if not entry.path.is_active %}
+      {% if perms.core.delete_intakepath %}<a class="scb-action-link scb-action-link--danger" href="{% url 'admin:core_intakepath_delete' entry.path.pk %}">{% translate "Delete" %}</a>{% endif %}
+      {% endif %}
+    </span>
+    <div class="it-mini-row">
+      {% if perms.core.change_intakepath %}<details class="it-mini">
+        <summary>{% translate "Rename" %}</summary>
+        <div class="it-mini__form">
+          <form method="post" action="{% url 'admin:intake_tree_rename_path' entry.path.pk %}">
+            {% csrf_token %}
+            {{ entry.rename_form.as_p }}
+            <button type="submit" class="button">{% translate "Save name" %}</button>
+          </form>
+        </div>
+      </details>{% endif %}
+      {% if perms.core.add_zone and perms.core.add_intaketemplate %}<details class="it-mini">
+        <summary>{% translate "Add topic to this request type" %}</summary>
+        <div class="it-mini__form">
+          <form method="post" action="{% url 'admin:intake_tree_add_zone' entry.path.pk %}">
+            {% csrf_token %}
+            {{ entry.add_zone_form.as_p }}
+            <button type="submit" class="button">{% translate "Add topic" %}</button>
+          </form>
+        </div>
+      </details>{% endif %}
+      {% if perms.core.change_intakepath and perms.core.add_intaketemplate %}<details class="it-mini">
+        <summary>{% translate "Change bot action" %}</summary>
+        <div class="it-mini__form">
+          <form method="post" action="{% url 'admin:intake_tree_edit_path_outcome' entry.path.pk %}">
+            {% csrf_token %}
+            {{ entry.outcome_form.as_p }}
+            <button type="submit" class="button">{% translate "Save bot action" %}</button>
+          </form>
+        </div>
+      </details>{% endif %}
+    </div>
+    {% if entry.path.target_channel_id or entry.path.duty_role or entry.path.duty_calendar or entry.path.template %}
+    <div class="it-zone__meta">
+      {% if entry.path.target_channel_id %}{% blocktranslate with c=entry.path.target_channel_id %}Slack channel ID: {{ c }}{% endblocktranslate %}{% endif %}
+      {% if entry.path.duty_role %}{% blocktranslate with r=entry.path.duty_role %}Duty role: {{ r }}{% endblocktranslate %}{% endif %}
+      {% if entry.path.duty_calendar %}{% blocktranslate with n=entry.path.duty_calendar.name %}Fallback calendar: {{ n }}{% endblocktranslate %}{% endif %}
+      {% if entry.path.template %}{% blocktranslate with k=entry.path.template.key %}Reply template: {{ k }}{% endblocktranslate %}{% endif %}
+    </div>
+    {% endif %}
+    {% for problem in entry.problems %}
+    <div class="it-zone__problem">&#9888; {{ problem }}</div>
+    {% endfor %}
+  </div>
+  {% if entry.rows %}
+  <ul class="it-zones">
+    {% for row in entry.rows %}
+    <li class="it-zone" id="zone-{{ row.zone.pk }}">
+      <div class="it-zone__row">
+        <span class="it-zone__name">{{ row.zone.name }}</span>
+        <span class="scb-pill {% if row.problems %}scb-pill--danger{% else %}scb-pill--primary{% endif %}">{{ row.zone.get_outcome_type_display }}</span>
+        {% if not row.zone.is_active %}<span class="scb-pill scb-pill--danger">{% translate "inactive" %}</span>{% endif %}
+        <span class="it-actions">
+          {% if not forloop.first %}
+          {% if perms.core.change_zone %}<form method="post" action="{% url 'admin:intake_tree_move_zone' row.zone.pk 'up' %}">
+            {% csrf_token %}
+            <button type="submit" class="scb-btn" title="{% translate "Move up" %}">&#8593;</button>
+          </form>{% endif %}
+          {% endif %}
+          {% if not forloop.last %}
+          {% if perms.core.change_zone %}<form method="post" action="{% url 'admin:intake_tree_move_zone' row.zone.pk 'down' %}">
+            {% csrf_token %}
+            <button type="submit" class="scb-btn" title="{% translate "Move down" %}">&#8595;</button>
+          </form>{% endif %}
+          {% endif %}
+          {% if perms.core.change_zone %}<form method="post" action="{% url 'admin:intake_tree_toggle_zone' row.zone.pk %}">
+            {% csrf_token %}
+            {% if row.zone.is_active %}
+            <button type="submit" class="scb-btn">{% translate "Disable" %}</button>
+            {% else %}
+            <button type="submit" class="scb-btn">{% translate "Enable" %}</button>
+            {% endif %}
+          </form>{% endif %}
+          {% if perms.core.change_zone or perms.core.view_zone %}<a class="scb-action-link" href="{% url 'admin:core_zone_change' row.zone.pk %}?return_to_tree=1&amp;tree_team={{ preview_team.id }}&amp;tree_anchor=zone-{{ row.zone.pk }}">{% translate "All settings →" %}</a>{% endif %}
+          {% if not row.zone.is_active %}
+          {% if perms.core.delete_zone %}<a class="scb-action-link scb-action-link--danger" href="{% url 'admin:core_zone_delete' row.zone.pk %}">{% translate "Delete" %}</a>{% endif %}
+          {% endif %}
+        </span>
+      </div>
+      {% if row.zone.description %}<div class="it-zone__desc">{{ row.zone.description }}</div>{% endif %}
+      <div class="it-zone__meta">
+        {% if row.zone.target_channel_id %}{% blocktranslate with c=row.zone.target_channel_id %}Slack channel ID: {{ c }}{% endblocktranslate %}{% endif %}
+        {% if row.zone.duty_role %}{% blocktranslate with r=row.zone.duty_role %}Duty role: {{ r }}{% endblocktranslate %}{% endif %}
+        {% if row.zone.duty_calendar %}{% blocktranslate with n=row.zone.duty_calendar.name %}Fallback calendar: {{ n }}{% endblocktranslate %}{% endif %}
+        {% if row.zone.template %}{% blocktranslate with k=row.zone.template.key %}Reply template: {{ k }}{% endblocktranslate %}{% endif %}
+      </div>
+      {% for problem in row.problems %}
+      <div class="it-zone__problem">&#9888; {{ problem }}</div>
+      {% endfor %}
+      {% include "admin/analytics/_zone_departments.html" %}
+      <div class="it-mini-row">
+        {% if perms.core.change_zone %}<details class="it-mini">
+          <summary>{% translate "Rename" %}</summary>
+          <div class="it-mini__form">
+            <form method="post" action="{% url 'admin:intake_tree_rename_zone' row.zone.pk %}">
+              {% csrf_token %}
+              {{ row.rename_form.as_p }}
+              <button type="submit" class="button">{% translate "Save name" %}</button>
+            </form>
+          </div>
+        </details>{% endif %}
+        {% if perms.core.change_zone and perms.core.add_intaketemplate %}<details class="it-mini">
+          <summary>{% translate "Change bot action" %}</summary>
+          <div class="it-mini__form">
+            <form method="post" action="{% url 'admin:intake_tree_edit_zone_outcome' row.zone.pk %}">
+              {% csrf_token %}
+              {{ row.outcome_form.as_p }}
+              <button type="submit" class="button">{% translate "Save bot action" %}</button>
+            </form>
+          </div>
+        </details>{% endif %}
+        {% if row.template_edit_form %}
+        {% if perms.core.change_intaketemplate %}<details class="it-mini">
+          <summary>{% translate "Edit reply text" %}</summary>
+          <div class="it-mini__form">
+            <form method="post" action="{% url 'admin:intake_tree_edit_template' row.zone.template.pk %}">
+              {% csrf_token %}
+              {{ row.template_edit_form.as_p }}
+              <button type="submit" class="button">{% translate "Save text" %}</button>
+            </form>
+          </div>
+        </details>{% endif %}
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% elif entry.has_direct_outcome %}
+  <p class="it-empty">{% translate "The bot performs this action as soon as someone selects the request type." %}</p>
+  {% else %}
+  <p class="it-empty">{% translate "— no domains assigned to this path yet —" %}</p>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% if not is_empty %}
+{% if perms.core.add_intakepath %}<details class="it-mini"{% if add_path_form.errors %} open{% endif %}>
+  <summary>{% translate "Add request type" %}</summary>
+  <div class="it-mini__form">
+    <form method="post" id="add-request-type" action="{% url 'admin:intake_tree_add_path' %}?team={{ preview_team.pk }}#add-request-type">
+      <input type="hidden" name="show_errors" value="inline">
+      {% csrf_token %}
+      <input type="hidden" name="team" value="{{ preview_team.id }}">
+      {{ add_path_form.as_p }}
+      <button type="submit" class="button">{% translate "Add request type" %}</button>
+    </form>
+  </div>
+</details>{% endif %}
+{% endif %}
+
+{% if orphan_zones %}
+<div class="it-orphans">
+  <p class="it-orphans__title">{% translate "Topics without a request type" %}</p>
+  <p class="it-note">{% translate "Without request types, these topics appear directly in the request form. To include a topic in routing with request types, assign it to a type below." %}</p>
+  <div class="it-path">
+    <ul class="it-zones">
+      {% for row in orphan_zones %}
+      <li class="it-zone" id="zone-{{ row.zone.pk }}">
+        <div class="it-zone__row">
+          <span class="it-zone__name">{{ row.zone.name }}</span>
+          <span class="scb-pill {% if row.problems %}scb-pill--danger{% else %}scb-pill--primary{% endif %}">{{ row.zone.get_outcome_type_display }}</span>
+          {% if not row.zone.is_active %}<span class="scb-pill scb-pill--danger">{% translate "inactive" %}</span>{% endif %}
+          <span class="it-actions">
+            {% if perms.core.change_zone %}<form method="post" action="{% url 'admin:intake_tree_toggle_zone' row.zone.pk %}">
+              {% csrf_token %}
+              {% if row.zone.is_active %}
+              <button type="submit" class="scb-btn">{% translate "Disable" %}</button>
+              {% else %}
+              <button type="submit" class="scb-btn">{% translate "Enable" %}</button>
+              {% endif %}
+            </form>{% endif %}
+            {% if perms.core.change_zone or perms.core.view_zone %}<a class="scb-action-link" href="{% url 'admin:core_zone_change' row.zone.pk %}?return_to_tree=1&amp;tree_team={{ preview_team.id }}&amp;tree_anchor=zone-{{ row.zone.pk }}">{% translate "All settings →" %}</a>{% endif %}
+            {% if not row.zone.is_active %}
+            {% if perms.core.delete_zone %}<a class="scb-action-link scb-action-link--danger" href="{% url 'admin:core_zone_delete' row.zone.pk %}">{% translate "Delete" %}</a>{% endif %}
+            {% endif %}
+          </span>
+        </div>
+        {% if row.zone.description %}<div class="it-zone__desc">{{ row.zone.description }}</div>{% endif %}
+        {% for problem in row.problems %}
+        <div class="it-zone__problem">&#9888; {{ problem }}</div>
+        {% endfor %}
+        {% include "admin/analytics/_zone_departments.html" %}
+        <div class="it-mini-row">
+          {% if perms.core.change_zone %}<details class="it-mini">
+            <summary>{% translate "Rename" %}</summary>
+            <div class="it-mini__form">
+              <form method="post" action="{% url 'admin:intake_tree_rename_zone' row.zone.pk %}">
+                {% csrf_token %}
+                {{ row.rename_form.as_p }}
+                <button type="submit" class="button">{% translate "Save name" %}</button>
+              </form>
+            </div>
+          </details>{% endif %}
+          {% if paths %}
+          {% if perms.core.change_zone %}<details class="it-mini">
+            <summary>{% translate "Assign to a request type" %}</summary>
+            <div class="it-mini__form">
+              <form method="post" action="{% url 'admin:intake_tree_attach_zone' row.zone.pk %}">
+                {% csrf_token %}
+                {{ row.attach_form.as_p }}
+                <button type="submit" class="button">{% translate "Attach" %}</button>
+              </form>
+            </div>
+          </details>{% endif %}
+          {% endif %}
+          {% if perms.core.add_intakepath and perms.core.change_zone %}<details class="it-mini">
+            <summary>{% translate "Create a request type for this topic" %}</summary>
+            <div class="it-mini__form">
+              <form method="post" action="{% url 'admin:intake_tree_attach_zone_new_path' row.zone.pk %}">
+                {% csrf_token %}
+                {{ row.new_path_form.as_p }}
+                <button type="submit" class="button">{% translate "Create and attach" %}</button>
+              </form>
+            </div>
+          </details>{% endif %}
+          {% if row.template_edit_form %}
+          {% if perms.core.change_intaketemplate %}<details class="it-mini">
+            <summary>{% translate "Edit reply text" %}</summary>
+            <div class="it-mini__form">
+              <form method="post" action="{% url 'admin:intake_tree_edit_template' row.zone.template.pk %}">
+                {% csrf_token %}
+                {{ row.template_edit_form.as_p }}
+                <button type="submit" class="button">{% translate "Save text" %}</button>
+              </form>
+            </div>
+          </details>{% endif %}
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+
+{% if team_templates %}
+
+<div class="it-orphans">
+  <p class="it-orphans__title">{% translate "Reply templates" %}</p>
+  <div class="it-path">
+    <ul class="it-zones">
+      {% for row in team_templates %}
+      <li class="it-zone" id="template-{{ row.template.pk }}">
+        <div class="it-zone__row">
+          <span class="it-zone__name">{{ row.template.key }}</span>
+        </div>
+        <div class="it-zone__meta">{{ row.template.text|truncatechars:120 }}</div>
+        <div class="it-mini-row">
+          {% if perms.core.change_intaketemplate %}<details class="it-mini">
+            <summary>{% translate "Edit reply text" %}</summary>
+            <div class="it-mini__form">
+              <form method="post" action="{% url 'admin:intake_tree_edit_template' row.template.pk %}">
+                {% csrf_token %}
+                {{ row.edit_form.as_p }}
+                <button type="submit" class="button">{% translate "Save text" %}</button>
+              </form>
+            </div>
+          </details>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+
+<script>(function(){
+"use strict";
+var FIELDS_BY_OUTCOME = {
+  "mirror": ["duty_role", "duty_calendar"],
+  "stub_link": ["target_channel_id", "template", "new_template_text"],
+  "duty_ping": ["duty_role", "template", "new_template_text"],
+  "suggest": ["template", "new_template_text"]
+};
+var CONTROLLED = ["target_channel_id", "duty_role", "duty_calendar", "template", "new_template_text"];
+
+function applyForm(select) {
+  var form = select.closest("form");
+  if (!form) return;
+  var mode = form.querySelector('[name="routing_mode"]');
+  var isDirect = !mode || mode.value === "direct";
+  var actionRow = select.closest("p");
+  if (mode && actionRow) {
+    actionRow.hidden = !isDirect;
+    select.disabled = !isDirect;
+    var urgent = form.querySelector('[name="is_urgent_flow"]');
+    urgent.closest("p").hidden = isDirect && select.value !== "mirror";
+    urgent.disabled = urgent.closest("p").hidden;
+  }
+  var shown = FIELDS_BY_OUTCOME[select.value] || CONTROLLED;
+  CONTROLLED.forEach(function(name){
+    var input = form.querySelector('[name="' + name + '"]');
+    if (!input) return;
+    var row = input.closest("[data-fallback]") || input.closest("p") || input.parentElement;
+    if (row) {
+      row.hidden = !isDirect || shown.indexOf(name) === -1;
+      if (mode) input.disabled = row.hidden;
+    }
+  });
+}
+
+document.addEventListener("DOMContentLoaded", function(){
+  var selects = document.querySelectorAll('.it-mini__form select[name="outcome_type"]');
+  selects.forEach(function(select){
+    select.addEventListener("change", function(){ applyForm(select); });
+    var form = select.closest("form");
+    var mode = form.querySelector('[name="routing_mode"]');
+    if (mode) {
+      var calendar = form.querySelector('[name="duty_calendar"]');
+      if (calendar && !calendar.value && !calendar.getAttribute("aria-invalid")) {
+        var calendarField = calendar.closest("p");
+        var advanced = document.createElement("details");
+        advanced.dataset.fallback = "";
+        var summary = document.createElement("summary");
+        summary.textContent = calendarField.querySelector("label").textContent.replace(/:$/, "");
+        advanced.appendChild(summary);
+        calendarField.before(advanced);
+        advanced.appendChild(calendarField);
+      }
+      var name = form.querySelector('[name="name"]');
+      var counter = document.createElement("div");
+      counter.className = "scb-char-counter";
+      counter.setAttribute("aria-live", "polite");
+      name.insertAdjacentElement("afterend", counter);
+      function update() {
+        var limit = mode.value === "topics" ? 24 : 75;
+        counter.textContent = name.value.length + "/" + limit;
+        counter.style.color = name.value.length > limit ? "var(--error-fg, #ba2121)" : "";
+        applyForm(select);
+      }
+      name.addEventListener("input", update);
+      mode.addEventListener("change", update);
+      update();
+    }
+    applyForm(select);
+  });
+  var error = document.querySelector("#add-request-type [aria-invalid=true], #add-request-type .errorlist");
+  if (error) { error.tabIndex = -1; error.focus(); }
+});
+})();</script>
+{% endif %}
+{% endblock %}

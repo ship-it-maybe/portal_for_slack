@@ -1,0 +1,33 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block usertools %}{% endblock %}
+{% block nav-global %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block coltype %}colM{% endblock %}
+
+{% block content %}
+<div id="content-main" style="max-width:480px;">
+  <h1>{% translate "Create the first admin account" %}</h1>
+  <p class="help">
+    {% translate "Create an account with full administrator access. This setup page is available only while no superuser account exists." %}
+  </p>
+
+  {% if form.non_field_errors %}
+  {% for error in form.non_field_errors %}
+  <p class="errornote">{{ error }}</p>
+  {% endfor %}
+  {% endif %}
+
+  <form class="scb-workflow-form" method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="submit-row">
+      <input type="submit" class="default" value="{% translate 'Create account and log in' %}">
+    </div>
+  </form>
+</div>
+{% endblock %}

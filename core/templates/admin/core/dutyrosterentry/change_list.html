@@ -1,0 +1,26 @@
+{% extends "admin/change_list.html" %}
+{% load i18n %}
+
+{% block object-tools-items %}
+<li>
+  <a href="{% url 'admin:duty_roster_import' %}" class="viewsitelink">{% translate "Import from CSV" %}</a>
+</li>
+<li>
+  <a href="{% url 'admin:duty_roster_gcal_sync' %}" class="viewsitelink">{% translate "Sync from Google Calendar now" %}</a>
+</li>
+<li>
+  <a href="{% url 'admin:duty_roster_sheet_sync' %}" class="viewsitelink">{% translate "Sync from Google Sheets now" %}</a>
+</li>
+{{ block.super }}
+{% endblock %}
+
+{% block result_list %}
+{% if cl.result_count == 0 %}
+<p class="help">
+  {% blocktranslate %}Three ways to fill the schedule: add rows by hand below («Add roster shift») · import a CSV
+  («Import from CSV») · publish a Google Sheet and paste the link into the team's «Duty (Google Sheets)»
+  settings — it syncs automatically. A Google Calendar can also be set as a fallback.{% endblocktranslate %}
+</p>
+{% endif %}
+{{ block.super }}
+{% endblock %}

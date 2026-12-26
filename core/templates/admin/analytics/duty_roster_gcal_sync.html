@@ -1,0 +1,45 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{{ admin_home_url }}">{% trans 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:duty_page' %}">{% translate "Duty schedule" %}</a>
+  &rsaquo; {% translate "Sync from Google Calendar" %}
+</div>
+{% endblock %}
+
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<h1>{% translate "Duty: schedule — sync from Google Calendar" %}</h1>
+<p class="help">
+  {% blocktranslate %}Updates shifts from the selected team's active calendars for the next {{ days_ahead }} days. Previous calendar imports may be updated or removed; manual assignments are preserved.{% endblocktranslate %}
+</p>
+
+<form class="scb-workflow-form" method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit" class="button default">{% translate "Sync now" %}</button>
+</form>
+
+{% if report %}
+<div class="module" style="margin-top:16px;">
+  <h2>{% translate "Sync result" %}</h2>
+  <p class="scb-panel-body">{{ report.label }}</p>
+  <p class="scb-panel-body">
+    {% blocktranslate with created=report.created updated=report.updated deleted=report.deleted members_created=report.members_created %}Created: {{ created }} · Updated: {{ updated }} · Deleted: {{ deleted }} · New duty members: {{ members_created }}{% endblocktranslate %}
+  </p>
+  {% if report.errors %}
+  <table class="scb-report-table">
+    <thead><tr><th>{% translate "Issue" %}</th></tr></thead>
+    <tbody>
+      {% for err in report.errors %}
+      <tr><td>{{ err }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

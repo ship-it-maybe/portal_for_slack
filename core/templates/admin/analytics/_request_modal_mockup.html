@@ -1,0 +1,73 @@
+{% load i18n %}
+
+<div class="fp-modal" role="group" aria-label="{% translate 'Form modal preview' %}">
+  <div class="fp-modal__head">
+    <span class="fp-modal__title">{% translate "New request" %}</span>
+  </div>
+  <div class="fp-modal__body">
+
+    {% if show_zone_block == False %}
+    {% if selected_path_name %}
+    <div class="fp-block">
+      <div class="fp-block__label">{% translate "Request type" %}</div>
+      <div class="fp-select">{{ selected_path_name }}</div>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="fp-block">
+      <div class="fp-block__label">{% translate "Choose the question domain" %}<span class="fp-block__req" title="{% translate 'Required' %}">*</span></div>
+      {% if zones %}
+      {% if route_recipients and not departments %}
+      <select class="fp-select" required data-scb-route aria-label="{% translate 'Choose the question domain' %}">
+        <option value="">{% translate "Choose the question domain" %}</option>
+        {% for z in legacy_choices.entries %}<option value="{{ z.id }}">{{ z.name }}</option>{% endfor %}
+      </select>
+      {% if legacy_choices.hidden_count %}<p class="scb-notice">{{ legacy_choices.limit_note|cut:"_" }}</p>{% endif %}
+      {% else %}<div class="fp-select">{{ zones.0.name }}</div>{% endif %}
+      {% else %}
+      <p class="fp-empty">{% translate "— the team has no active domains: the block in the modal is replaced with a 'can be skipped' hint —" %}</p>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if departments %}
+    <div class="fp-block">
+      <label class="fp-block__label">{% translate "Choose a department" %}<span class="fp-block__req">*</span>
+        <select class="fp-select" required data-scb-route>
+          <option value="">{% translate "Choose a department" %}</option>
+          {% for department in department_choices.entries %}<option value="{{ department.id }}">{{ department.name }}</option>{% endfor %}
+        </select>
+      </label>
+      {% if department_choices.hidden_count %}<p class="scb-notice">{{ department_choices.limit_note|cut:"_" }}</p>{% endif %}
+    </div>
+    {% endif %}
+
+    <div class="fp-block">
+      <div class="fp-block__label">{% if preview_team.resolution_workflow %}{% translate "Addition (optional)" %}{% else %}{% translate "Clarification" %} <span class="fp-block__opt">{% translate "(optional)" %}</span>{% endif %}</div>
+      <textarea class="fp-textarea" data-scb-details rows="3" maxlength="1000" {% if preview_team.resolution_workflow %}aria-label="{% translate 'Addition (optional)' %}" placeholder="{% translate 'Add information the team needs.' %}"{% else %}aria-label="{% translate 'Clarification' %}" placeholder="{% translate 'Add details, links, screenshots — help us understand the problem.' %}"{% endif %}></textarea>
+    </div>
+
+    <div class="fp-block">
+      <div class="fp-block__label">{% if preview_team.resolution_workflow %}{% translate "Urgency" %}{% else %}{% translate "Urgency" %} <span class="fp-block__opt">{% translate "(optional)" %}</span>{% endif %}</div>
+      <label class="fp-check">
+        <input type="checkbox" data-scb-urgent {% if preselect_urgent %}checked{% endif %}>
+        <span class="fp-check__txt">{% if preview_team.resolution_workflow %}{% translate "Urgent request — deadline counted in working hours" %}{% else %}{% translate "Urgent request — the deadline is counted in working hours" %}{% endif %}</span>
+      </label>
+    </div>
+
+  </div>
+
+  <div class="fp-destination" aria-live="polite">
+    <strong>{% translate "Where this request will go" %}</strong>
+    <p>{% translate "Team channel" %} <code>{{ preview_team.internal_channel_id }}</code></p>
+    {% if route_recipients %}
+      <p data-recipient-for="">{% if departments %}{% translate "Choose a department to see who is on duty." %}{% else %}{% translate "Choose a topic to see who is on duty." %}{% endif %}</p>
+      {% for key, person in route_recipients %}
+        <div data-recipient-for="{{ key }}" hidden>{% include "admin/analytics/_preview_recipient.html" with person=person %}</div>
+      {% endfor %}
+    {% else %}
+      {% include "admin/analytics/_preview_recipient.html" with person=recipient %}
+    {% endif %}
+    {% if not preview_team.is_active %}<p class="fp-note">{% translate "This team is not accepting requests yet." %}</p>{% endif %}
+  </div>
+</div>

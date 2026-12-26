@@ -1,0 +1,47 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{{ admin_home_url }}">{% trans 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:duty_page' %}">{% translate "Duty schedule" %}</a>
+  &rsaquo; {% translate "CSV import" %}
+</div>
+{% endblock %}
+
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<h1>{% translate "Duty: schedule — CSV import" %}</h1>
+<p class="help">
+  {% blocktranslate %}Columns: <code>date</code> (YYYY-MM-DD), <code>role</code> (slug; empty means «default»),
+  and either <code>slack_user_id</code> or <code>display_name</code> — resolved against the selected
+  team's existing duty members (the import does not create new members).{% endblocktranslate %}
+</p>
+
+<form class="scb-workflow-form" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit" class="button default">{% translate "Import" %}</button>
+</form>
+
+{% if report %}
+<div class="module" style="margin-top:16px;">
+  <h2>{% translate "Import result" %}</h2>
+  <p class="scb-panel-body">
+    {% if report.dry_run %}<strong>{% translate "Preview only: no changes have been saved." %}</strong><br>{% endif %}
+    {% blocktranslate with created=report.created updated=report.updated errors=report.errors|length %}Created: {{ created }} · Updated: {{ updated }} · Errors: {{ errors }}{% endblocktranslate %}
+  </p>
+  {% if report.errors %}
+  <table class="scb-report-table">
+    <thead><tr><th>{% translate "Line" %}</th><th>{% translate "Error" %}</th></tr></thead>
+    <tbody>
+      {% for err in report.errors %}
+      <tr><td>{{ err.line }}</td><td>{{ err.message }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

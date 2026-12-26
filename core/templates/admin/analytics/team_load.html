@@ -1,0 +1,156 @@
+{% extends "admin/base_site.html" %}
+{% load i18n analytics_extras %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{{ admin_home_url }}">{% trans 'Home' %}</a>
+  &rsaquo; {% translate "Analytics" %} &rsaquo; {% translate "Team load" %}
+</div>
+{% endblock %}
+
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<h1>{% translate "Team load" %}</h1>
+
+<form method="get" class="scb-filterbar" role="group" aria-label="{% translate 'Filter' %}">
+  <span class="scb-filterbar__label">{% translate "Filter" %}:</span>
+  <span class="scb-filter">
+    <label class="scb-filter__label" for="id_from">{% translate "From date" %}</label>
+    <input class="scb-filter__select" type="date" id="id_from" name="from" value="{{ date_from_str }}">
+  </span>
+  <span class="scb-filter">
+    <label class="scb-filter__label" for="id_to">{% translate "To date" %}</label>
+    <input class="scb-filter__select" type="date" id="id_to" name="to" value="{{ date_to_str }}">
+  </span>
+  <span class="scb-filter">
+    <label class="scb-filter__label" for="id_team">{% translate "Team" %}</label>
+    <select class="scb-filter__select" id="id_team" name="team">
+      <option value="">{% translate "All teams" %}</option>
+      {% for t in teams %}
+      <option value="{{ t.id }}" {% if selected_team and selected_team.id == t.id %}selected{% endif %}>{{ t }}</option>
+      {% endfor %}
+    </select>
+  </span>
+  <span class="scb-filter">
+    <label class="scb-filter__label" for="id_urgency">{% translate "Urgency" %}</label>
+    <select class="scb-filter__select" id="id_urgency" name="urgency">
+      <option value="">{% translate "Any" %}</option>
+      {% for val, lbl in urgency_choices %}
+      <option value="{{ val }}" {% if selected_urgency == val %}selected{% endif %}>{{ lbl }}</option>
+      {% endfor %}
+    </select>
+  </span>
+  <span class="scb-filter">
+    <label class="scb-filter__label" for="id_status">{% translate "Status" %}</label>
+    <select class="scb-filter__select" id="id_status" name="status">
+      <option value="">{% translate "Any" %}</option>
+      {% for val, lbl in status_choices %}
+      <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ lbl }}</option>
+      {% endfor %}
+    </select>
+  </span>
+  <span class="scb-filter">
+    <label class="scb-filter__label" for="id_zone">{% translate "Topic" %}</label>
+    <select class="scb-filter__select" id="id_zone" name="zone">
+      <option value="">{% translate "All topics" %}</option>
+      {% for z in zone_choices %}
+      <option value="{{ z.id }}" {% if selected_zone and selected_zone.id == z.id %}selected{% endif %}>{{ z.name }}{% if not selected_team %} ({{ z.team.trigger }}){% endif %}</option>
+      {% endfor %}
+    </select>
+  </span>
+  <button type="submit" class="button">{% translate "Apply" %}</button>
+</form>
+
+<p>{% translate "SLA includes earlier work periods; cancellations excluded." %}</p>
+<div class="scb-stat-row">
+  <div class="scb-stat"><div class="scb-stat__value">{{ summary.total }}</div><div class="scb-stat__label">{% translate "Total requests" %}</div></div>
+  <div class="scb-stat"><div class="scb-stat__value">{{ summary.open }}</div><div class="scb-stat__label">{% translate "Open" %}</div></div>
+  <div class="scb-stat"><div class="scb-stat__value">{{ summary.first_replied }}</div><div class="scb-stat__label">{% translate "First replies" %}</div></div>
+  <div class="scb-stat"><div class="scb-stat__value">{{ summary.answered }}</div><div class="scb-stat__label">{% translate "Answered" %}</div></div>
+  <div class="scb-stat"><div class="scb-stat__value">{{ summary.closed }}</div><div class="scb-stat__label">{% translate "Closed" %}</div></div>
+  <div class="scb-stat"><div class="scb-stat__value">{{ summary.resolved }}</div><div class="scb-stat__label">{% translate "Resolved" %}</div></div>
+  <div class="scb-stat"><div class="scb-stat__value">{{ summary.cancelled }}</div><div class="scb-stat__label">{% translate "Cancelled" %}</div></div>
+  <div class="scb-stat"><div class="scb-stat__value">{{ summary.resolution_count }}</div><div class="scb-stat__label">{% translate "Resolutions (all work periods)" %}</div></div>
+  <div class="scb-stat"><div class="scb-stat__value">{{ summary.avg_resolution_seconds|duration }}</div><div class="scb-stat__label">{% translate "Average resolution time" %}</div></div>
+  <div class="scb-stat"><div class="scb-stat__value">{{ summary.urgent }}</div><div class="scb-stat__label">{% translate "Urgent" %}</div></div>
+  <div class="scb-stat"><div class="scb-stat__value">{{ summary.sla_compliance_pct|pct }}</div><div class="scb-stat__label">{% translate "Within SLA" %}</div></div>
+  <div class="scb-stat"><div class="scb-stat__value">{{ summary.avg_frs|duration }}</div><div class="scb-stat__label">{% translate "Average response time" %}</div></div>
+  <div class="scb-stat"><div class="scb-stat__value">{{ summary.median_frs|duration }}</div><div class="scb-stat__label">{% translate "Median response time" %}</div></div>
+</div>
+
+<div class="module">
+  <h2>{% translate "Activity by day" %}</h2>
+  <div class="scb-chart-body">{{ daily_chart }}</div>
+</div>
+
+<div class="module" style="margin-top:16px;">
+  <h2>{% translate "Summary by team" %}</h2>
+  <div class="scb-report-scroll" role="region" tabindex="0" aria-label="{% translate "Summary by team" %}">
+  <table class="scb-report-table">
+    <thead><tr>
+      <th>{% translate "Team" %}</th><th>{% translate "Total" %}</th><th>{% translate "Open" %}</th>
+      <th>{% translate "Answered" %}</th><th>{% translate "Resolved" %}</th><th>{% translate "Closed" %}</th>
+      <th>{% translate "Cancelled" %}</th><th>{% translate "Urgent" %}</th><th>{% translate "Normal" %}</th>
+    </tr></thead>
+    <tbody>
+      {% for row in team_rows %}
+      <tr>
+        <td>{{ row.command }}</td><td>{{ row.total }}</td><td>{{ row.open }}</td>
+        <td>{{ row.answered }}</td><td>{{ row.resolved }}</td><td>{{ row.closed }}</td>
+        <td>{{ row.cancelled }}</td><td>{{ row.urgent }}</td><td>{{ row.normal }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9">{% translate "No requests for the selected period." %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+{% if team_rows %}
+<div class="module" style="margin-top:16px;">
+  <h2>{% translate "First replies and resolutions" %}</h2>
+  <p>{% translate "Each return starts a new work period. One request can have several resolutions." %}</p>
+  <div class="scb-report-scroll" role="region" tabindex="0" aria-label="{% translate "First replies and resolutions" %}">
+  <table class="scb-report-table">
+    <thead><tr>
+      <th>{% translate "Team" %}</th><th>{% translate "First replies" %}</th>
+      <th>{% translate "Average response time" %}</th><th>{% translate "Median response time" %}</th>
+      <th>{% translate "Resolutions (all work periods)" %}</th><th>{% translate "Average resolution time" %}</th>
+      <th>{% translate "SLA: normal / urgent (working hours)" %}</th>
+      <th>{% translate "Within SLA" %}</th><th>{% translate "Overdue" %}</th>
+    </tr></thead>
+    <tbody>
+      {% for row in team_rows %}
+      <tr>
+        <td>{{ row.command }}</td><td>{{ row.first_replied }}</td>
+        <td>{{ row.avg_frs|duration }}</td><td>{{ row.median_frs|duration }}</td>
+        <td>{{ row.resolution_count }}</td><td>{{ row.avg_resolution_seconds|duration }}</td>
+        <td>{{ row.sla_normal_hours }}/{{ row.sla_urgent_hours }}</td>
+        <td>{{ row.sla_compliance_pct|pct }}</td><td>{{ row.breached }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="module" style="margin-top:16px;">
+  <h2>{% translate "Requests by topic" %}</h2>
+  <div class="scb-report-scroll" role="region" tabindex="0" aria-label="{% translate "Requests by topic" %}">
+  <table class="scb-report-table">
+    <thead><tr><th>{% translate "Team" %}</th><th>{% translate "Topic" %}</th><th>{% translate "Requests" %}</th></tr></thead>
+    <tbody>
+      {% for z in zone_rows %}
+      <tr><td>{{ z.command }}</td><td>{{ z.zone__name|default:_("— no domain —") }}</td><td>{{ z.total }}</td></tr>
+      {% empty %}
+      <tr><td colspan="3">{% translate "No requests for the selected period." %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+{% endblock %}

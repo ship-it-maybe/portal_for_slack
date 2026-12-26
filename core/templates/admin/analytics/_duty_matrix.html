@@ -1,0 +1,105 @@
+{% load i18n analytics_extras %}
+
+<div class="module" id="matrix">
+  <h2>{% translate "Duty schedule" %}</h2>
+  {% if not matrix.roles %}
+  <div class="scb-panel-body">
+    <p class="it-note">
+      {% blocktranslate with team=team %}Team <b>{{ team }}</b> has no duty roles yet. Set a duty role in request routing; its column will appear here for assigning shifts.{% endblocktranslate %}
+      <a href="{% url 'admin:intake_tree' %}?team={{ team.id }}">{% translate "Request routing" %} →</a>
+    </p>
+  </div>
+  {% else %}
+  {% if role_mismatch.roster_only or role_mismatch.zone_only %}
+  <div class="scb-panel-body">
+    {% if role_mismatch.roster_only %}
+    <p class="it-note">&#9888; {% blocktranslate with roles=role_mismatch.roster_only|join:", " %}Schedule roles not used by any route: {{ roles }}.{% endblocktranslate %}</p>
+    {% endif %}
+    {% if role_mismatch.zone_only %}
+    <p class="it-note">&#9888; {% blocktranslate with roles=role_mismatch.zone_only|join:", " %}Duty roles in routes with no matching schedule role: {{ roles }}.{% endblocktranslate %}</p>
+    {% endif %}
+  </div>
+  {% endif %}
+  <div class="scb-report-table-wrap duty-matrix-scroll">
+    <table class="scb-report-table duty-matrix">
+      <thead>
+        <tr>
+          <th>{% translate "Date" %}</th>
+          {% for role in matrix.roles %}<th>{{ role }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in matrix.rows %}
+        <tr class="{% if row.is_today %}duty-row--today{% endif %}{% if row.is_weekend %} duty-row--weekend{% endif %}">
+          <td class="duty-cell__date">{{ row.date }}{% if row.is_today %} <span class="scb-pill scb-pill--primary">{% translate "today" %}</span>{% endif %}</td>
+          {% for role in matrix.roles %}
+          {% with cell=row.cells|get_item:role %}
+          <td class="duty-cell">
+            {% if cell.recognized == False %}
+            <span class="scb-pill scb-pill--warn" title="{% translate "No duty officer name is saved for this Slack user ID. Add a display name." %}">{{ cell.uid }}</span>
+            {% if can_change_member %}
+            <details class="it-mini">
+              <summary>{% translate "Set display name" %}</summary>
+              <form method="post" class="it-mini__form" action="{% url 'admin:duty_page_resolve_member' team.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="slack_user_id" value="{{ cell.uid }}">
+                <p><label>{% translate "Display name" %}
+                <input type="text" name="display_name" required></label></p>
+                <button type="submit" class="scb-btn">{% translate "Save" %}</button>
+              </form>
+            </details>
+            {% endif %}
+            {% elif cell.display %}
+            <span class="duty-cell__name">{{ cell.display }}</span>
+            {% if can_manage_duty or can_clear_duty %}
+            <details class="it-mini">
+              <summary>{% translate "Change assignment" %}</summary>
+              {% if can_manage_duty %}<form method="post" class="it-mini__form" action="{% url 'admin:duty_page_assign_cell' team.id row.date|date:'Y-m-d' role %}">
+                {% csrf_token %}
+                <p><label>{% translate "Duty officer" %}
+                <select name="member_id" required>
+                  <option value="">—</option>
+                  {% for m in active_duty_members %}<option value="{{ m.id }}">{{ m.display_name|default:m.slack_user_id }}</option>{% endfor %}
+                </select></label></p>
+                <button type="submit" class="scb-btn">{% translate "Assign" %}</button>
+              </form>{% endif %}
+              {% if can_clear_duty %}<form method="post" action="{% url 'admin:duty_page_clear_cell' team.id row.date|date:'Y-m-d' role %}">
+                {% csrf_token %}
+                <button type="submit" class="scb-btn">{% translate "Remove assignment" %}</button>
+              </form>{% endif %}
+            </details>
+            {% endif %}
+            {% else %}
+            <span class="duty-cell__empty">—</span>
+            {% if active_duty_members and can_manage_duty %}
+            <details class="it-mini">
+              <summary>{% translate "Assign duty officer" %}</summary>
+              {% if can_manage_duty %}<form method="post" class="it-mini__form" action="{% url 'admin:duty_page_assign_cell' team.id row.date|date:'Y-m-d' role %}">
+                {% csrf_token %}
+                <p><label>{% translate "Duty officer" %}
+                <select name="member_id" required>
+                  <option value="">—</option>
+                  {% for m in active_duty_members %}<option value="{{ m.id }}">{{ m.display_name|default:m.slack_user_id }}</option>{% endfor %}
+                </select></label></p>
+                <button type="submit" class="scb-btn">{% translate "Assign" %}</button>
+              </form>{% endif %}
+            </details>
+            {% endif %}
+            {% endif %}
+          </td>
+          {% endwith %}
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if can_clear_duty %}<div class="scb-panel-body">
+    <form method="post" action="{% url 'admin:duty_page_purge_past' team.id %}" class="duty-purge-form">
+      {% csrf_token %}
+      <label><input type="checkbox" name="confirm" value="on" required> {% translate "I understand — this removes past shifts, it cannot be undone." %}</label>
+      <button type="submit" class="scb-btn">{% translate "Remove past shifts" %}</button>
+    </form>
+  </div>{% endif %}
+  {% endif %}
+</div>

@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: portal-for-slack-celery-scheduler
+  labels:
+    app.kubernetes.io/name: portal-for-slack
+    app.kubernetes.io/component: celery-scheduler
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: portal-for-slack
+      app.kubernetes.io/component: celery-scheduler
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: portal-for-slack
+        app.kubernetes.io/component: celery-scheduler
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: celery-scheduler
+          image: registry.example.org/portal:replace-me
+          imagePullPolicy: IfNotPresent
+          command: ["make"]
+          args: ["celery-scheduler"]
+          envFrom:
+            - configMapRef:
+                name: portal-for-slack-config
+            - secretRef:
+                name: portal-for-slack-secrets
+          livenessProbe:
+            exec:
+              command: ["make", "alive-beat"]
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            timeoutSeconds: 15
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "150Mi"
+            limits:
+              cpu: "300m"
+              memory: "300Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop: ["ALL"]
+      terminationGracePeriodSeconds: 30

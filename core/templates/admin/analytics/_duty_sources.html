@@ -1,0 +1,42 @@
+{% load i18n %}
+<section class="module" id="duty-sources" aria-labelledby="duty-sources-title">
+  <h2 id="duty-sources-title">{% translate "Schedule sources and connection" %} · {{ duty_timezone }}</h2>
+  <div class="scb-panel-body">
+    <p>{% translate "Manual assignments work without Google. Synchronization only reads Google; it never changes your calendars or spreadsheets. Manual assignments and replacements are preserved." %}</p>
+    {% for source in duty_sources %}
+    <section id="source-{{ source.key }}" aria-labelledby="source-{{ source.key }}-title">
+      <h3 id="source-{{ source.key }}-title">{{ source.name }}</h3>
+      {% if not source.configured %}
+        <p>{% if source.key == 'gcal' %}{% translate "No active Calendar source is configured." %}{% else %}{% translate "No Google Sheets source is configured." %}{% endif %}</p>
+      {% endif %}
+      <p data-sync-state="{{ source.status.outcome }}">{{ source.status.label }}</p>
+      <p>{% translate "Last attempt" %}: {{ source.status.attempted_at|default:"—" }} · {% translate "Last complete read" %}: {{ source.status.last_complete_at|default:"—" }}</p>
+      {% if source.probe.attempted_at %}<p>{% translate "Read-only connection check" %}: {{ source.probe.label }} {{ source.probe.attempted_at }}</p>{% endif %}
+      {% with report=source.report %}
+      {% if report %}
+        <div class="scb-notice" role="status">
+          {% if report.check_only and not source.probe.attempted_at or not report.check_only and not source.status.attempted_at %}<p>{{ report.label }}</p>{% endif %}
+          {% if report.matched != None and report.outcome != 'failed' %}<p>{% blocktranslate with matched=report.matched %}Matching shifts: {{ matched }}{% endblocktranslate %}</p>{% endif %}
+          {% if not report.check_only %}<p>{% blocktranslate with created=report.created updated=report.updated deleted=report.deleted %}Created: {{ created }} · Updated: {{ updated }} · Deleted: {{ deleted }}{% endblocktranslate %}</p>{% endif %}
+        </div>
+      {% endif %}
+      {% endwith %}
+      {% if source.configured and can_sync_duty %}
+      <form method="post" action="{{ source.action_url }}">
+        {% csrf_token %}
+        <button type="submit" name="mode" value="check" class="button">{% translate "Test reading without saving shifts" %}</button>
+        <button type="submit" name="mode" value="sync" class="button">{% translate "Read and update imported shifts" %}</button>
+      </form>
+      {% elif source.configured %}<p>{% translate "An administrator must grant permission to change and remove imported shifts and add duty officers before you can test or synchronize this source." %}</p>{% endif %}
+      {% if perms.core.change_team %}
+        {% if source.key == 'gcal' %}<p><a href="{% url 'admin:core_team_change' team.id %}?from_duty=1#duty_calendars-group">{% translate "Connect or edit Calendar sources →" %}</a></p>
+        {% else %}<p><a href="{% url 'admin:teams' %}?team={{ team.id }}&amp;from_duty=1#settings-duty">{% translate "Set the link in team settings →" %}</a></p>{% endif %}
+      {% else %}<p>{% translate "Ask an administrator with team settings access to connect or edit this source." %}</p>{% endif %}
+    </section>
+    {% endfor %}
+    <details><summary>{% translate "What the Google connection needs" %}</summary>
+      <p>{% translate "The installation administrator configures the Google OAuth account and enables Calendar and Sheets APIs. Share each private calendar or spreadsheet with that account. Saving a link does not prove access: use the read-only test, then synchronize to apply shifts." %}</p>
+      <p>{% translate "Calendar events use the role in the title and a Slack user ID or email in the description. A private spreadsheet needs read access; a published CSV must contain date and who columns." %}</p>
+    </details>
+  </div>
+</section>

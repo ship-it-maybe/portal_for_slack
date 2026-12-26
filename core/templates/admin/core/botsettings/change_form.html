@@ -1,0 +1,10 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+{% block content_title %}<h1>{% translate "Global bot settings" %}</h1>{% endblock %}
+{% block content %}
+<p class="scb-page-intro">{% translate "These defaults apply to teams without their own values. Team overrides remain unchanged." %}</p>
+<div class="scb-toolbar">
+  <a class="scb-btn" href="{% url 'admin:config_import' %}">{% translate "Export or import system configuration" %}</a>
+</div>
+{{ block.super }}
+{% endblock %}
