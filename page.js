@@ -48,4 +48,3 @@ copy.addEventListener('click', async () => {
     message.textContent = '';
   }, 3200);
 });
-

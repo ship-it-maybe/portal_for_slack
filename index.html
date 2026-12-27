@@ -122,7 +122,7 @@
       <div class="wrap pair">
         <div class="story">
           <h2 id="local-title">Try the admin before connecting Slack</h2>
-          <p>With Git, Docker Compose and Python 3 installed, run these commands on your computer. Keep the first setup page private until you create the administrator account.</p>
+          <p>With Git, Docker Compose v2 and Python 3 installed, run these commands on your computer. Keep the first setup page private until you create the administrator account.</p>
           <a class="inline" href="https://github.com/ship-it-maybe/portal_for_slack/blob/main/docs/QUICKSTART.md#preview-a-request">Create your first team <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
         <div>
@@ -133,7 +133,7 @@ cd portal_for_slack
 python examples/init_env.py
 docker compose up --build -d --wait admin</code></pre>
           </div>
-          <p class="after">Then open <a href="http://127.0.0.1:8080/admin/first-run/">the local setup page</a> and try the sample team.</p>
+          <p class="after">On that computer, open <a href="http://127.0.0.1:8080/admin/first-run/">the local setup page</a> to create your admin account. On a phone, read the <a href="https://github.com/ship-it-maybe/portal_for_slack/blob/main/docs/QUICKSTART.md#create-the-first-administrator">setup instructions</a>.</p>
           <span class="sr" role="status" id="message"></span>
         </div>
       </div>
@@ -143,7 +143,7 @@ docker compose up --build -d --wait admin</code></pre>
       <div>
         <details>
           <summary>Can we use one channel for everything?</summary>
-          <p>Yes. When the request and the team share a channel, reply directly in the original thread. Portal tracks the request without copying each reply back into that thread. Everyone there can read the discussion.</p>
+          <p>Yes. <a href="https://github.com/ship-it-maybe/portal_for_slack/blob/main/docs/USER_GUIDE.md#use-one-channel">Set the team channel</a> to the one where people ask for help. Reply in the original thread. Portal tracks the request there without copying replies back into it. Everyone in the thread can read the discussion.</p>
         </details>
         <details>
           <summary>Who sees replies and files?</summary>
@@ -152,7 +152,8 @@ docker compose up --build -d --wait admin</code></pre>
         </details>
         <details>
           <summary>How do on-call assignments and deadlines work?</summary>
-          <p>Use a duty schedule to assign requests by role. Each team can track time to an answer or to a confirmed solution in working hours. In the resolution workflow, a quick acknowledgement leaves the timer running. See <a href="https://github.com/ship-it-maybe/portal_for_slack/blob/main/docs/USER_GUIDE.md#choose-when-the-clock-stops">deadline settings</a>.</p>
+          <p><a href="https://github.com/ship-it-maybe/portal_for_slack/blob/main/docs/USER_GUIDE.md#assign-the-person-on-duty">Assign someone to each duty role</a> for the day. A request goes to the person on duty for its route.</p>
+          <p>In <strong>Teams → Deadlines and working hours</strong>, set separate time limits for normal and urgent requests. Choose whether an answer or a confirmed solution stops the clock. <a href="https://github.com/ship-it-maybe/portal_for_slack/blob/main/docs/USER_GUIDE.md#set-deadlines-and-working-hours">Set deadlines and try an example</a>.</p>
         </details>
         <details>
           <summary>What do we need to self-host Portal?</summary>
@@ -170,4 +171,3 @@ docker compose up --build -d --wait admin</code></pre>
   </footer>
 </body>
 </html>
-
