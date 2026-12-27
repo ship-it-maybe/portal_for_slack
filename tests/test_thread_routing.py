@@ -11,6 +11,7 @@ from django.core.management import call_command
 from django.db import close_old_connections, connection, connections
 from django.db.migrations.executor import MigrationExecutor
 from django.utils import timezone
+from django.utils.translation import override
 
 from bolt.handlers import answer, create_request, edits, mirror, trigger_message
 from core.models import Request, RequestStatus, Team
@@ -122,10 +123,13 @@ def test_concurrent_return_and_new_team_never_share_a_thread(teams, client_stub,
 
     def reopen():
         if resolved:
-            try:
-                resolution.reopen(old, "U1")
-            except resolution.Conflict as exc:
-                assert "new thread" in str(exc)
+            # A new worker thread does not inherit Django's active locale.
+            with override(alpha.language):
+                try:
+                    resolution.reopen(old, "U1")
+                except resolution.Conflict as exc:
+                    assert isinstance(exc.__cause__, ThreadInUse)
+                    assert "new thread" in str(exc)
         else:
             body = {"user": {"id": "U2"}, "actions": [{"value": str(old.pk)}]}
             answer.handle_reopen_button(MagicMock(), body, client_stub)
@@ -147,7 +151,7 @@ def test_return_refuses_when_another_team_uses_the_former_card_thread(teams, cli
     _submit(client_stub, teams[1], old.internal_channel_id, old.internal_thread_ts)
     assert Request.objects.filter(team=teams[1], status="open").exists()
     if resolved:
-        with pytest.raises(resolution.Conflict, match="new thread"):
+        with override(teams[0].language), pytest.raises(resolution.Conflict, match="new thread"):
             resolution.reopen(old, "U1")
     else:
         body = {"user": {"id": "U2"}, "actions": [{"value": str(old.pk)}]}

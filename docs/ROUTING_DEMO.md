@@ -45,7 +45,7 @@ no requests and sends no messages. Replace the sample IDs before you
 
 For a question handled elsewhere, add a request type and choose **Show
 a channel link**. In **Slack channel ID for the link**, enter the ID from
-Slack's channel details, such as `C0987XYZ123`. Leave the reply template
+Slack's channel details, such as `C0TESTINT01`. Leave the reply template
 blank or include `{channel_link}`, for example `Ask in {channel_link}.`
 Verify the destination in the preview. Portal links to the channel without
 posting there or creating a request.
