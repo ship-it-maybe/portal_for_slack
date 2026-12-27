@@ -146,7 +146,7 @@ def _notify_if_closed_thread(
 
 
 def _source_or_internal_q(channel_id: str, thread_ts: str) -> Q:
-    internal = Q(internal_channel_id=channel_id) | Q(internal_channel_id="", team__internal_channel_id=channel_id)
+    internal = Q(internal_channel_id=channel_id)
     return Q(source_channel_id=channel_id, source_root_ts=thread_ts) | (
         internal & Q(internal_thread_ts=thread_ts)
     )

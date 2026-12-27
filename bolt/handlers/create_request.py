@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any
 
 from django.db import IntegrityError, close_old_connections, transaction
@@ -79,7 +79,6 @@ logger = logging.getLogger("support_comms.create_request")
 # Bound the encoded state again after adding the draft. Slack limits view metadata.
 _METADATA_TOKEN_BUDGET = 2900
 
-_ORPHAN_GRACE_SECONDS = 120
 
 
 @retriable_db(label="create_request.get_team")
@@ -101,27 +100,6 @@ def _get_zone(zone_id: int, team: Team) -> Zone | None:
         .select_related("duty_calendar")
         .first()
     )
-
-
-def _reclaim_orphans(team: Team, channel_id: str, root_ts: str) -> None:
-    """Recover requests left without a team thread after an interrupted post."""
-    threshold = timezone.now() - timedelta(seconds=_ORPHAN_GRACE_SECONDS)
-    orphans = Request.objects.filter(
-        team=team,
-        source_channel_id=channel_id,
-        source_root_ts=root_ts,
-        status__in=[RequestStatus.OPEN, RequestStatus.ANSWERED],
-        internal_thread_ts="",
-        created_at__lte=threshold,
-        resolution_workflow=False,
-    )
-    deleted, _ = orphans.delete()
-    if deleted:
-        logger.warning(
-            "reclaimed %s orphan request(s) without internal_thread_ts in thread=%s",
-            deleted,
-            root_ts,
-        )
 
 
 def _route_changed(team: Team, payload: dict) -> bool:
@@ -864,8 +842,6 @@ def handle_create_submit(ack: Ack, body: dict, view: dict, client: WebClient) ->
         )
         return
 
-    _reclaim_orphans(team, payload["channel"], payload["thread_ts"])
-
     duplicate = Request.objects.filter(
         team=team,
         source_channel_id=payload["channel"],
@@ -928,11 +904,11 @@ def _create_request_row(
     single_channel: bool = False,
 ) -> Request:
     with transaction.atomic():
-        if team.resolution_workflow:
-            # The duty and Slack lookups above may have outlived the original destination.
-            Team.objects.select_for_update().only("pk").get(
-                pk=team.pk, is_active=True, resolution_workflow=True, internal_channel_id=team.internal_channel_id,
-            )
+        # The destination may change while we look up the profile and duty officer.
+        Team.objects.select_for_update().only("pk").get(
+            pk=team.pk, is_active=True, resolution_workflow=team.resolution_workflow,
+            internal_channel_id=team.internal_channel_id,
+        )
         req = Request.objects.create(
             team=team,
             zone=zone,
@@ -952,24 +928,17 @@ def _create_request_row(
             last_activity_at=timezone.now(),
             routed_calendar=routed_calendar,
             single_channel=single_channel,
-            **(
-                {
-                    "resolution_workflow": True,
-                    "question_addition": payload.get("question_addition", ""),
-                    "share_source_context": payload.get("share_source_context", False),
-                    "internal_channel_id": team.internal_channel_id,
-                    "source_status_ts": payload.get("prompt_ts", ""),
-                    "requested_by_user_id": payload.get("requested_by") or payload["author"],
-                    "assignee_user_id": duty_user_id or "",
-                }
-                if team.resolution_workflow
-                else {}
-            ),
+            resolution_workflow=team.resolution_workflow,
+            internal_channel_id=team.internal_channel_id,
+            source_status_ts=payload.get("prompt_ts", ""),
+            requested_by_user_id=payload.get("requested_by") or payload["author"],
+            question_addition=payload.get("question_addition", ""),
+            share_source_context=payload.get("share_source_context", not team.resolution_workflow),
+            assignee_user_id=(duty_user_id or "") if team.resolution_workflow else "",
         )
-        if req.resolution_workflow:
-            from core.services.request_episodes import open_initial_episode
+        from core.services.request_episodes import open_initial_episode
 
-            open_initial_episode(req)
+        open_initial_episode(req)
         return req
 
 
@@ -1063,7 +1032,10 @@ def _process_create(
         sla_deadline = compute_sla_deadline(urgency, team=team, now=timezone.now())
     except (ValueError, RuntimeError) as exc:
         logger.error("SLA compute failed for team=%s: %s", team.trigger, exc)
-        sla_deadline = None
+        _notify_author_failure(client, payload, _(
+            "No request was created. Ask the team to check its deadlines and working hours."
+        ), private=True)
+        return
 
     single_channel = payload["channel"] == team.internal_channel_id
 
@@ -1083,23 +1055,17 @@ def _process_create(
             single_channel=single_channel,
         )
     except Team.DoesNotExist:
-        _notify_author_failure(client, payload, _route_changed_message())
+        _notify_author_failure(client, payload, _route_changed_message(), private=True)
         return
     except IntegrityError:
         logger.info("duplicate request race for team=%s thread=%s", team.trigger, payload.get("thread_ts"))
         _notify_author_failure(client, payload, _("This thread already has an active request."))
         return
 
-    # 1. Post the card. In single-channel mode — as a reply in the source
-    # thread (thread_ts), so everything lives in one thread rather than a
-    # separate message (otherwise it visually reads as a "second thread" in
-    # the same channel).
     card_thread_ts = req.source_root_ts if single_channel else None
     try:
-        post_client = single_attempt(client) if req.resolution_workflow else client
-        post_metadata: dict[str, Any] = {"metadata": delivery_metadata(req)} if req.resolution_workflow else {}
-        resp = post_client.chat_postMessage(
-            channel=team.internal_channel_id,
+        resp = single_attempt(client).chat_postMessage(
+            channel=req.team_channel_id,
             thread_ts=card_thread_ts,
             text=_("New request #%(id)s from %(author)s")
             % {
@@ -1111,58 +1077,38 @@ def _process_create(
             ),
             unfurl_links=False,
             unfurl_media=False,
-            **post_metadata,
+            metadata=delivery_metadata(req),
         )
     except (SlackApiError, SlackRequestError, TimeoutError, OSError) as exc:
-        if not req.resolution_workflow and not isinstance(exc, SlackApiError):
-            raise
-        err = str(exc)
-        if isinstance(exc, SlackApiError):
-            err = exc.response.get("error") if exc.response else str(exc)
+        err = exc.response.get("error") if isinstance(exc, SlackApiError) and exc.response else type(exc).__name__
         _log_internal_post_failure(req, team, err)
-        notify_delivery_failure(client, req, err, kind="create_internal")
-        rejected = isinstance(exc, SlackApiError) and definite_rejection(exc)
-        if not req.resolution_workflow or rejected:
-            req.delete()
-        failure_text = _("Failed to post to the internal channel. Notify the admin.")
-        if req.resolution_workflow and not rejected:
-            failure_text = _(
-                "Delivery could not be confirmed. Do not submit again; contact the team to check the request."
-            )
-        _notify_author_failure(client, payload, failure_text)
-        return
-
-    if req.resolution_workflow and (not isinstance(resp.get("ts"), str) or not resp.get("ts")):
-        notify_delivery_failure(client, req, "missing_message_timestamp", kind="create_internal")
-        _notify_author_failure(client, payload, _(
-            "Delivery could not be confirmed. Do not submit again; contact the team to check the request."
-        ))
-        return
-
-    # Each subsequent reopening starts a separate episode.
-    req.internal_thread_ts = resp["ts"]
-    try:
-        if req.resolution_workflow:
-            req.card_refresh_at = _persist_internal_thread_ts(req.id, req.internal_thread_ts)
+        if isinstance(exc, SlackApiError) and definite_rejection(exc):
+            notify_delivery_failure(client, req, err, kind="create_internal")
+            Request.objects.filter(pk=req.pk, internal_thread_ts="").delete()
+            _notify_author_failure(client, payload, _("Failed to post to the internal channel. Notify the admin."))
         else:
-            req.save(update_fields=["internal_thread_ts"])
+            _unconfirmed_card(client, payload, req, err)
+        return
+
+    ts = resp.get("ts")
+    if not isinstance(ts, str) or not ts.strip():
+        _unconfirmed_card(client, payload, req, "missing_message_timestamp")
+        return
+
+    try:
+        if not _persist_internal_thread_ts(req, ts):
+            return  # A concurrent verification already acknowledged this card.
     except Exception:
-        logger.exception(
-            "failed to persist internal_thread_ts for request #%s channel=%s ts=%s (orphan risk)",
-            req.id, req.team_channel_id, req.internal_thread_ts,
-        )
-        if req.resolution_workflow:
-            _notify_author_failure(client, payload, _(
-                "The card was posted, but confirmation could not be saved. Do not submit again; contact the team."
-            ))
-            return
-        raise
+        logger.exception("failed to persist internal_thread_ts for request #%s", req.id)
+        _unconfirmed_card(client, payload, req, "card_receipt_not_saved")
+        return
 
-    if not req.resolution_workflow:
-        from core.services.request_episodes import open_initial_episode
+    _complete_publication(client, payload, req)
 
-        open_initial_episode(req)
 
+def _complete_publication(client: WebClient, payload: dict, req: Request) -> None:
+    """Only the first writer of the receipt completes the original prompt."""
+    team, single_channel, duty_user_id = req.team, req.single_channel, req.duty_user_id
     # This record connects the original Slack timestamp with the new request ID.
     from core.services.log_redact import pseudonymize
 
@@ -1172,7 +1118,7 @@ def _process_create(
         team.trigger,
         req.source_channel_id,
         req.source_root_ts,
-        team.internal_channel_id,
+        req.team_channel_id,
         req.internal_thread_ts,
         req.urgency,
         req.sla_deadline.isoformat() if req.sla_deadline else "—",
@@ -1184,15 +1130,15 @@ def _process_create(
 
     if duty_user_id and not req.resolution_workflow:
         try:
-            client.chat_postMessage(
-                channel=team.internal_channel_id,
+            single_attempt(client).chat_postMessage(
+                channel=req.team_channel_id,
                 thread_ts=req.internal_thread_ts,
                 text=f":eyes: <@{duty_user_id}>, #{req.id}.",
                 unfurl_links=False,
                 unfurl_media=False,
             )
-        except SlackApiError as exc:
-            logger.warning("duty ping failed: %s", exc.response.get("error"))
+        except (SlackApiError, SlackRequestError, OSError) as exc:
+            logger.warning("duty ping failed request=%s kind=%s", req.pk, type(exc).__name__)
 
     try:
         client.reactions_add(
@@ -1200,18 +1146,32 @@ def _process_create(
             name="inbox_tray",
             timestamp=payload["invocation_ts"],
         )
-    except SlackApiError as exc:
-        if exc.response.get("error") != "already_reacted":
-            logger.debug("reaction failed: %s", exc.response.get("error"))
+    except (SlackApiError, SlackRequestError, OSError) as exc:
+        if not isinstance(exc, SlackApiError) or exc.response.get("error") != "already_reacted":
+            logger.debug("reaction failed request=%s kind=%s", req.pk, type(exc).__name__)
 
     _finalize_prompt(client, payload, req, team)
 
 
 @retriable_db(label="create_request.persist_internal_thread_ts")
-def _persist_internal_thread_ts(request_id: int, ts: str) -> datetime:
-    marker = timezone.now()
-    Request.objects.filter(pk=request_id).update(internal_thread_ts=ts, card_refresh_at=marker)
-    return marker
+def _persist_internal_thread_ts(req: Request, ts: str) -> bool:
+    """Only one of the initial acknowledgement and a concurrent lookup may finish the prompt."""
+    marker = timezone.now() if req.resolution_workflow else None
+    saved = Request.objects.filter(pk=req.pk, internal_thread_ts="").update(
+        internal_thread_ts=ts, card_refresh_at=marker,
+    )
+    if saved:
+        req.internal_thread_ts = ts
+        req.card_refresh_at = marker
+    return bool(saved)
+
+
+def _unconfirmed_card(client: WebClient, payload: dict, req: Request, reason: str) -> None:
+    notify_delivery_failure(client, req, reason, kind="create_internal")
+    _notify_author_failure(client, payload, _(
+        "Delivery of request #%(id)s is unconfirmed. Call the bot again in this thread to check. "
+        "Do not submit another request."
+    ) % {"id": req.pk}, private=True)
 
 
 def _log_internal_post_failure(req: Request, team: Team, err: str) -> None:
@@ -1290,8 +1250,8 @@ def _resolve_duty_best_effort(
         return None
 
 
-def _notify_author_failure(client: WebClient, payload: dict, text: str) -> None:
-    if payload.get("resolution_workflow"):
+def _notify_author_failure(client: WebClient, payload: dict, text: str, *, private: bool = False) -> None:
+    if private or payload.get("resolution_workflow"):
         try:
             client.chat_postEphemeral(
                 channel=payload["channel"],
@@ -1299,7 +1259,7 @@ def _notify_author_failure(client: WebClient, payload: dict, text: str) -> None:
                 thread_ts=payload.get("thread_ts"),
                 text=f":x: {text}",
             )
-        except SlackApiError as exc:
-            logger.warning("intake failure feedback failed: %s", exc.response.get("error"))
+        except (SlackApiError, SlackRequestError, OSError) as exc:
+            logger.warning("intake failure feedback failed: %s", type(exc).__name__)
         return
     _replace_prompt(client, payload, f":x: {text}")

@@ -268,6 +268,16 @@ class Team(models.Model):
                     )
                 )
 
+        if self.pk and Team.objects.filter(pk=self.pk).exclude(internal_channel_id=self.internal_channel_id).exists():
+            unresolved = Request.objects.filter(
+                team_id=self.pk, internal_channel_id="", status__in=[RequestStatus.OPEN, RequestStatus.ANSWERED],
+            ).count()
+            if unresolved:
+                raise ValidationError({"internal_channel_id": _(
+                    "Check the original channel for %(count)s active requests before changing it. "
+                    "Run the review_request_routes command."
+                ) % {"count": unresolved}})
+
         if self.duty_sheet_url:
             from core.services.duty.sheet_sync import (
                 SheetURLNotAllowed,
@@ -699,9 +709,15 @@ class Request(models.Model):
         verbose_name=_("Reason for cancellation"),
     )
 
+    def save(self, *args, **kwargs):
+        if self._state.adding and not self.internal_channel_id:
+            self.internal_channel_id = self.team.internal_channel_id
+        super().save(*args, **kwargs)
+
     @property
     def team_channel_id(self) -> str:
-        return self.internal_channel_id or self.team.internal_channel_id
+        # A historic thread ID is valid only in its original channel.
+        return self.internal_channel_id
 
     @property
     def team_thread_ts(self) -> str:

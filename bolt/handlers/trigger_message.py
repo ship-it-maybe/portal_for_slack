@@ -177,8 +177,8 @@ def _serve_trigger(event: dict, parsed: ParsedTrigger, client: WebClient, event_
         Q(resolution_workflow=True) | Q(status__in=[RequestStatus.OPEN, RequestStatus.ANSWERED])
     )
     active = requests.order_by("-created_at").first()
-    if active and (active.internal_thread_ts or active.resolution_workflow):
-        if active.resolution_workflow and not active.internal_thread_ts:
+    if active:
+        if not active.internal_thread_ts:
             from bolt.handlers.resolution_intake import reconcile
             if not reconcile(client, active):
                 return True
@@ -200,6 +200,7 @@ def _serve_trigger(event: dict, parsed: ParsedTrigger, client: WebClient, event_
     payload = _cap_tail(
         {
             "team_id": team.id,
+            "destination": team.internal_channel_id,
             "channel": channel_id,
             "thread_ts": root_ts,
             "invocation_ts": ts,

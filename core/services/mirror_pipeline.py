@@ -166,7 +166,7 @@ def mirror_message_to_internal(
     req: Request, event: dict, client: WebClient
 ) -> None:
     src_ts = event.get("ts") or ""
-    if not src_ts:
+    if not src_ts or not req.internal_thread_ts or not req.team_channel_id:
         return
     if _outside_work_period(req, src_ts):
         return

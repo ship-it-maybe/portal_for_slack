@@ -88,7 +88,7 @@ def handle_message_changed(event: dict, client: WebClient) -> None:
             )
             .first()
         )
-    if req and req.internal_thread_ts:
+    if req and req.team_channel_id and req.internal_thread_ts:
         activate_team_language(req.team)
         question_timestamps: tuple[str, ...] = (req.source_root_ts,)
         if not req.resolution_workflow:
@@ -134,7 +134,7 @@ def handle_message_changed(event: dict, client: WebClient) -> None:
         return
 
     if changed_by_person:
-        if req and req.internal_thread_ts:
+        if req and req.team_channel_id and req.internal_thread_ts:
             activate_team_language(req.team)
             pending = MirrorEvent.objects.filter(
                 request=req,
@@ -211,7 +211,7 @@ def handle_message_deleted(event: dict, client: WebClient) -> None:
         .filter(Q(source_root_ts=deleted_ts) | Q(source_invocation_ts=deleted_ts))
         .first()
     )
-    if req and req.internal_thread_ts:
+    if req and req.team_channel_id and req.internal_thread_ts:
         activate_team_language(req.team)
         try:
             client.chat_postMessage(

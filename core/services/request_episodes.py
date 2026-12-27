@@ -37,16 +37,14 @@ def open_episode(
         return None
 
 
-def open_initial_episode(req: Request) -> RequestEpisode | None:
-    if req.resolution_workflow:
-        # A late card acknowledgement must never start a second period.
-        episode, _ = RequestEpisode.objects.get_or_create(
-            request=req, seq=1, defaults={
-                "kind": RequestEpisodeKind.INITIAL, "started_at": req.created_at, "sla_deadline": req.sla_deadline,
-            },
-        )
-        return episode
-    return open_episode(req, RequestEpisodeKind.INITIAL)
+def open_initial_episode(req: Request) -> RequestEpisode:
+    # Publication and acknowledgement can be separated by an outage.
+    episode, _ = RequestEpisode.objects.get_or_create(
+        request=req, seq=1, defaults={
+            "kind": RequestEpisodeKind.INITIAL, "started_at": req.created_at, "sla_deadline": req.sla_deadline,
+        },
+    )
+    return episode
 
 
 def end_open_episode(req: Request, reason: str) -> None:

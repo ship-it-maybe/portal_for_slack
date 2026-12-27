@@ -27,8 +27,7 @@ def source_thread_permalink(req: Request) -> str:
 
 
 def internal_thread_permalink(req: Request) -> str:
-    team = getattr(req, "team", None)
-    channel = getattr(req, "internal_channel_id", "") or (team.internal_channel_id if team else "") or ""
+    channel = req.internal_channel_id
     ts = req.internal_thread_ts
     if not channel or not ts:
         return ""

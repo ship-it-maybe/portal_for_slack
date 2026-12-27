@@ -495,7 +495,6 @@ def test_unknown_publication_is_not_reclaimed_or_reposted(monkeypatch):
     create_request.handle_create_submit(MagicMock(), {}, view, client)
     req = Request.objects.get(team=team)
     Request.objects.filter(pk=req.pk).update(created_at=timezone.now() - timedelta(minutes=5))
-    create_request._reclaim_orphans(team, "C_TEAM", "1.1")
     assert Request.objects.filter(pk=req.pk).exists()
     ack = MagicMock()
     create_request.handle_create_submit(ack, {}, view, client)
@@ -558,12 +557,13 @@ def test_known_post_with_failed_receipt_is_reconciled_without_resend(monkeypatch
         trigger="savefail", internal_channel_id="C_TEAM", created_by="test", resolution_workflow=True
     )
     _stub_creation(monkeypatch)
-    monkeypatch.setattr(
-        create_request, "_persist_internal_thread_ts", MagicMock(side_effect=RuntimeError("DB unavailable"))
-    )
     client = _creation_client()
     client.chat_postMessage.return_value = {"ts": "2.1"}
-    create_request.handle_create_submit(MagicMock(), {}, _submission(team), client)
+    with monkeypatch.context() as unavailable:
+        unavailable.setattr(
+            create_request, "_persist_internal_thread_ts", MagicMock(side_effect=RuntimeError("DB unavailable"))
+        )
+        create_request.handle_create_submit(MagicMock(), {}, _submission(team), client)
     req = Request.objects.get(team=team)
     assert req.internal_thread_ts == ""
     client.chat_delete.assert_not_called()

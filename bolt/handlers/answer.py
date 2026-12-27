@@ -118,6 +118,7 @@ def _user_in_internal_channel(
     user_id: str,
     *,
     denial_info: dict[str, bool] | None = None,
+    channel_id: str | None = None,
 ) -> bool:
     """Membership in the team's internal channel = permission to answer/close.
 
@@ -147,7 +148,9 @@ def _user_in_internal_channel(
     fact that the buttons are only visible to channel members (on Slack's
     side).
     """
-    channel = team.internal_channel_id
+    channel = team.internal_channel_id if channel_id is None else channel_id
+    if not channel:
+        return False
     cache_key = f"ownercheck:members:{channel}"
     fallback_key = f"ownercheck:members:fallback:{channel}"
     members = _safe_cache_get(cache_key)
@@ -246,16 +249,16 @@ def _body_message_ts(body: dict | None) -> str:
     return str(ts or "")
 
 
-def _interaction_target(body: dict | None, team: Team) -> tuple[str, str | None]:
+def _interaction_target(body: dict | None, req: Request) -> tuple[str, str | None]:
     """Send permission errors back to the channel where the click occurred."""
     container = (body or {}).get("container") or {}
     channel = container.get("channel_id") or ((body or {}).get("channel") or {}).get("id")
-    return str(channel or team.internal_channel_id), container.get("thread_ts") or None
+    return str(channel or req.team_channel_id), container.get("thread_ts") or None
 
 
 def _deny_if_not_member(
     client: WebClient,
-    team: Team,
+    req: Request,
     acting_user: str,
     hard_denial_text: str,
     body: dict | None = None,
@@ -266,10 +269,12 @@ def _deny_if_not_member(
     be verified — Slack API error or truncated pagination with no fallback
     snapshot, see `_user_in_internal_channel`)."""
     denial_info: dict[str, bool] = {}
-    if _user_in_internal_channel(client, team, acting_user, denial_info=denial_info):
+    if _user_in_internal_channel(
+        client, req.team, acting_user, denial_info=denial_info, channel_id=req.team_channel_id,
+    ):
         return False
     text = str(_MEMBERSHIP_RETRY_TEXT) if denial_info.get("retryable") else hard_denial_text
-    channel, thread_ts = _interaction_target(body, team)
+    channel, thread_ts = _interaction_target(body, req)
     _ephemeral(client, channel, acting_user, text, thread_ts=thread_ts)
     return True
 
@@ -331,7 +336,7 @@ def _post_internal_thread_copy(
         return
     try:
         client.chat_postMessage(
-            channel=req.team.internal_channel_id,
+            channel=req.team_channel_id,
             thread_ts=req.internal_thread_ts,
             text=text,
             unfurl_links=False,
@@ -353,7 +358,7 @@ def _forward_selected_attachments(
     if not selected_file_ids:
         return ""
 
-    channel = req.team.internal_channel_id
+    channel = req.team_channel_id
     try:
         thread_files = collect_thread_image_files(
             client,
@@ -448,7 +453,7 @@ def handle_clarify_button(ack: Ack, body: dict, client: WebClient) -> None:
     if req.resolution_workflow:
         return
     if _deny_if_not_member(
-        client, req.team, acting_user,
+        client, req, acting_user,
         _(":no_entry: This action is only available to team members."),
         body=body,
     ):
@@ -457,7 +462,7 @@ def handle_clarify_button(ack: Ack, body: dict, client: WebClient) -> None:
     if req.status == RequestStatus.CLOSED:
         _ephemeral(
             client,
-            req.team.internal_channel_id,
+            req.team_channel_id,
             acting_user,
             _(":lock: The request is already closed."),
         )
@@ -469,7 +474,7 @@ def handle_clarify_button(ack: Ack, body: dict, client: WebClient) -> None:
     try:
         image_files = collect_thread_image_files(
             client,
-            channel_id=req.team.internal_channel_id,
+            channel_id=req.team_channel_id,
             thread_ts=req.internal_thread_ts,
             request_id=request_id,
         )
@@ -481,7 +486,7 @@ def handle_clarify_button(ack: Ack, body: dict, client: WebClient) -> None:
         )
         _ephemeral(
             client,
-            req.team.internal_channel_id,
+            req.team_channel_id,
             acting_user,
             _(
                 ":warning: Failed to read attachments in the thread — you can still "
@@ -492,7 +497,7 @@ def handle_clarify_button(ack: Ack, body: dict, client: WebClient) -> None:
         logger.exception("clarify attachments scan error req=%s", request_id)
         _ephemeral(
             client,
-            req.team.internal_channel_id,
+            req.team_channel_id,
             acting_user,
             _(
                 ":warning: Failed to read attachments in the thread — you can still "
@@ -574,7 +579,7 @@ def handle_clarify_submit(ack: Ack, body: dict, view: dict, client: WebClient) -
 
     responder = body["user"]["id"]
     if _deny_if_not_member(
-        client, req.team, responder,
+        client, req, responder,
         _(":no_entry: Only a team member can ask for clarification."),
     ):
         return
@@ -605,7 +610,7 @@ def handle_clarify_submit(ack: Ack, body: dict, view: dict, client: WebClient) -
         notify_delivery_failure(client, req, err, kind="clarify")
         _ephemeral(
             client,
-            req.team.internal_channel_id,
+            req.team_channel_id,
             responder,
             _(":x: Failed to send the clarification to the source thread."),
         )
@@ -653,14 +658,14 @@ def handle_answer_button(ack: Ack, body: dict, client: WebClient) -> None:
                    _("Write directly in this thread. Everyone is already here."), req.source_root_ts)
         return
     if _deny_if_not_member(
-        client, req.team, acting_user,
+        client, req, acting_user,
         _(":no_entry: This action is only available to team members."),
         body=body,
     ):
         return
 
     if req.status == RequestStatus.CLOSED:
-        _ephemeral(client, req.team.internal_channel_id, acting_user,
+        _ephemeral(client, req.team_channel_id, acting_user,
                    _(":lock: The request is already closed."))
         return
 
@@ -684,7 +689,7 @@ def handle_answer_button(ack: Ack, body: dict, client: WebClient) -> None:
     try:
         image_files = collect_thread_image_files(
             client,
-            channel_id=req.team.internal_channel_id,
+            channel_id=req.team_channel_id,
             thread_ts=req.internal_thread_ts,
             request_id=request_id,
         )
@@ -696,7 +701,7 @@ def handle_answer_button(ack: Ack, body: dict, client: WebClient) -> None:
         )
         _ephemeral(
             client,
-            req.team.internal_channel_id,
+            req.team_channel_id,
             acting_user,
             _(
                 ":warning: Failed to read attachments in the thread — you can still "
@@ -707,7 +712,7 @@ def handle_answer_button(ack: Ack, body: dict, client: WebClient) -> None:
         logger.exception("answer attachments scan error req=%s", request_id)
         _ephemeral(
             client,
-            req.team.internal_channel_id,
+            req.team_channel_id,
             acting_user,
             _(
                 ":warning: Failed to read attachments in the thread — you can still "
@@ -803,7 +808,7 @@ def handle_answer_submit(ack: Ack, body: dict, view: dict, client: WebClient) ->
     responder = body["user"]["id"]
 
     if _deny_if_not_member(
-        client, req.team, responder,
+        client, req, responder,
         _(":no_entry: Only a team member can answer."),
     ):
         return
@@ -840,7 +845,7 @@ def handle_answer_submit(ack: Ack, body: dict, view: dict, client: WebClient) ->
         err = exc.response.get("error") if exc.response else str(exc)
         _log_source_delivery_failure(req, err, kind="answer")
         notify_delivery_failure(client, req, err, kind="answer")
-        _ephemeral(client, req.team.internal_channel_id, responder,
+        _ephemeral(client, req.team_channel_id, responder,
                    _(":x: Failed to send the answer to the source thread."))
         return
 
@@ -874,7 +879,7 @@ def handle_answer_submit(ack: Ack, body: dict, view: dict, client: WebClient) ->
 
     try:
         client.chat_update(
-            channel=req.team.internal_channel_id,
+            channel=req.team_channel_id,
             ts=req.internal_thread_ts,
             blocks=internal_post.build(req),
             text=card_fallback_text(req),
@@ -935,7 +940,7 @@ def handle_reopen_button(ack: Ack, body: dict, client: WebClient) -> None:
 
     acting_user = body["user"]["id"]
     if _deny_if_not_member(
-        client, req.team, acting_user,
+        client, req, acting_user,
         _(":no_entry: This action is only available to team members."),
         body=body,
     ):
@@ -980,13 +985,13 @@ def handle_reopen_button(ack: Ack, body: dict, client: WebClient) -> None:
 
     ephemeral.delete_prompt_message(
         client,
-        notice_channel_id or _interaction_target(body, req.team)[0],
+        notice_channel_id or _interaction_target(body, req)[0],
         notice_ts or _body_message_ts(body),
     )
 
     try:
         client.chat_update(
-            channel=req.team.internal_channel_id,
+            channel=req.team_channel_id,
             ts=req.internal_thread_ts,
             blocks=internal_post.build(req),
             text=card_fallback_text(req),
@@ -1031,7 +1036,7 @@ def handle_mark_answered_button(ack: Ack, body: dict, client: WebClient) -> None
 
     responder = body["user"]["id"]
     if _deny_if_not_member(
-        client, req.team, responder,
+        client, req, responder,
         _(":no_entry: Only a team member can mark «Answered»."),
         body=body,
     ):
@@ -1062,7 +1067,7 @@ def handle_mark_answered_button(ack: Ack, body: dict, client: WebClient) -> None
 
     try:
         client.chat_update(
-            channel=req.team.internal_channel_id,
+            channel=req.team_channel_id,
             ts=req.internal_thread_ts,
             blocks=internal_post.build(req),
             text=card_fallback_text(req),
@@ -1087,7 +1092,7 @@ def handle_close_button(ack: Ack, body: dict, client: WebClient) -> None:
 
     responder = body["user"]["id"]
     if _deny_if_not_member(
-        client, req.team, responder,
+        client, req, responder,
         _(":no_entry: Only a team member can close."),
         body=body,
     ):
@@ -1110,7 +1115,7 @@ def handle_close_button(ack: Ack, body: dict, client: WebClient) -> None:
 
     try:
         client.chat_update(
-            channel=req.team.internal_channel_id,
+            channel=req.team_channel_id,
             ts=req.internal_thread_ts,
             blocks=internal_post.build(req),
             text=card_fallback_text(req),
