@@ -72,6 +72,7 @@ from core.services.slack_profile import (
 )
 from core.services.slack_text import escape_slack_text
 from core.services.slack_delivery import definite_rejection, single_attempt
+from core.services.thread_routing import active_routes, other_route_message
 from core.services.working_hours import compute_sla_deadline
 
 logger = logging.getLogger("support_comms.create_request")
@@ -842,17 +843,11 @@ def handle_create_submit(ack: Ack, body: dict, view: dict, client: WebClient) ->
         )
         return
 
-    duplicate = Request.objects.filter(
-        team=team,
-        source_channel_id=payload["channel"],
-        source_root_ts=payload["thread_ts"],
-        status__in=[RequestStatus.OPEN, RequestStatus.ANSWERED],
-    ).exists()
-    if duplicate:
+    if active_routes(payload["channel"], payload["thread_ts"]).exists():
         ack(
             response_action="errors",
             errors={
-                CREATE_DETAILS_BLOCK: _("This thread already has an active request."),
+                CREATE_DETAILS_BLOCK: other_route_message(),
             },
         )
         return
@@ -1058,8 +1053,10 @@ def _process_create(
         _notify_author_failure(client, payload, _route_changed_message(), private=True)
         return
     except IntegrityError:
+        if not active_routes(payload["channel"], payload["thread_ts"]).exists():
+            raise
         logger.info("duplicate request race for team=%s thread=%s", team.trigger, payload.get("thread_ts"))
-        _notify_author_failure(client, payload, _("This thread already has an active request."))
+        _notify_author_failure(client, payload, other_route_message())
         return
 
     card_thread_ts = req.source_root_ts if single_channel else None

@@ -8,7 +8,7 @@ import random
 from typing import Any
 
 from django.core.cache import cache
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _lazy
@@ -50,6 +50,7 @@ from core.services.slack_profile import (
 )
 from core.services.rich_text import rich_text_to_mrkdwn
 from core.services.slack_text import escape_slack_text, truncate
+from core.services.thread_routing import active_routes, other_route_message
 from core.services.working_hours import compute_sla_deadline
 
 logger = logging.getLogger("support_comms.answer")
@@ -952,20 +953,38 @@ def handle_reopen_button(ack: Ack, body: dict, client: WebClient) -> None:
         new_deadline = compute_sla_deadline(req.urgency, team=req.team, now=now)
     except (ValueError, RuntimeError) as exc:
         logger.error("SLA recompute on reopen failed for #%s: %s", req.id, exc)
-        new_deadline = None
+        channel, thread = _interaction_target(body, req)
+        _ephemeral(client, channel, acting_user, _(
+            "Could not calculate the new deadline. Check the team's working hours."
+        ), thread_ts=thread)
+        return
 
-    applied = conditional_update(
-        Request.objects.filter(pk=req.id, status=RequestStatus.CLOSED),
-        status=RequestStatus.OPEN,
-        closed_at=None,
-        closed_notice_sent_at=None,
-        closed_notice_channel_id="",
-        closed_notice_ts="",
-        sla_deadline=new_deadline,
-        sla_breach_notified_at=None,
-        last_activity_at=now,
-    )
-    if applied != 1:
+    try:
+        with transaction.atomic():
+            applied = conditional_update(
+                Request.objects.filter(pk=req.id, status=RequestStatus.CLOSED, work_period=req.work_period),
+                status=RequestStatus.OPEN,
+                work_period=req.work_period + 1,
+                closed_at=None,
+                closed_notice_sent_at=None,
+                closed_notice_channel_id="",
+                closed_notice_ts="",
+                sla_deadline=new_deadline,
+                sla_breach_notified_at=None,
+                idle_reminded_at=None,
+                last_activity_at=now,
+            )
+            if applied != 1:
+                return
+            req.work_period += 1
+            req.sla_deadline = new_deadline
+            end_open_episode(req, "reopened")
+            open_episode(req, RequestEpisodeKind.REOPEN, actor_user_id=acting_user)
+    except IntegrityError:
+        if not active_routes(req.source_channel_id, req.source_root_ts).exclude(pk=req.pk).exists():
+            raise
+        channel, thread = _interaction_target(body, req)
+        _ephemeral(client, channel, acting_user, other_route_message(), thread_ts=thread)
         return
 
     notice_channel_id = req.closed_notice_channel_id
@@ -976,12 +995,8 @@ def handle_reopen_button(ack: Ack, body: dict, client: WebClient) -> None:
     req.closed_notice_sent_at = None
     req.closed_notice_channel_id = ""
     req.closed_notice_ts = ""
-    req.sla_deadline = new_deadline
     req.sla_breach_notified_at = None
     req.last_activity_at = now
-
-    end_open_episode(req, "reopened")
-    open_episode(req, RequestEpisodeKind.REOPEN, actor_user_id=acting_user)
 
     ephemeral.delete_prompt_message(
         client,

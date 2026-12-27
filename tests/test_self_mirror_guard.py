@@ -94,6 +94,8 @@ def test_queued_shared_deliveries_settle_without_calls_or_retries(
         files_status=files_status,
     )
     if mode == "changed_destination":
+        # Before channel snapshots this queued row had no verified request destination.
+        Request.objects.filter(pk=req.pk).update(internal_channel_id="")
         Team.objects.filter(pk=req.team_id).update(internal_channel_id="C_SRC")
     client = MagicMock()
     with patch("core.tasks.deliver_mirror.apply_async") as schedule:
@@ -210,8 +212,7 @@ def test_same_destination_without_flag_preserves_top_level_activity():
 def test_frozen_destination_survives_team_configuration_change():
     """A new request remains tied to its recorded channel after a team setting change."""
     req = _request()
-    req.internal_channel_id = "C_INT"
-    req.save(update_fields=["internal_channel_id"])
+    assert req.internal_channel_id == "C_INT"
     Team.objects.filter(pk=req.team_id).update(internal_channel_id="C_SRC")
     req.refresh_from_db()
     client = MagicMock()

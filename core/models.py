@@ -602,9 +602,9 @@ class Request(models.Model):
         verbose_name_plural = _("Requests")
         constraints = [
             UniqueConstraint(
-                fields=["source_channel_id", "source_root_ts", "team"],
+                fields=["source_channel_id", "source_root_ts"],
                 condition=Q(status__in=["open", "answered"]),
-                name="uniq_active_request_per_thread_team",
+                name="uniq_active_request_per_thread",
             ),
         ]
         indexes = [
