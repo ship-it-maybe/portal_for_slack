@@ -1,65 +1,164 @@
 # Working a request
 
-The [demo](DEMO.md) uses **After a confirmed solution**. A team can also
-track time to an answer. Check **Teams → Deadlines and working hours**
-before deciding which actions to expect.
+[Ask for help](#ask-for-help) · [Reply to a request](#respond-as-the-assignee) · [Set up duty coverage](#assign-the-person-on-duty) · [Set deadlines](#set-deadlines-and-working-hours)
 
 ## Who can read what?
 
 | Where you write | Who can see it |
 | --- | --- |
-| Original Slack thread | Everyone with access to that thread. In the demo, the receiving team also gets the submitted question and new replies and files while the request is open. |
-| Private team thread | Members of that channel. An ordinary comment stays in the team thread. |
-| **Ask the author** or **Send solution** | Portal posts the text and selected attachments to the original thread. Everyone there can read them. |
-| A request handled in the same channel | Everyone in that thread. There is no separate private discussion or second copy of each reply. |
+| Original Slack thread | Everyone with access to that thread. In the [two-channel demo](DEMO.md), the team also gets the submitted question and new replies and files while the request is open. |
+| Separate team thread | Members of that channel. An ordinary note stays there. |
+| **Ask the author**, **Send answer** or **Send solution** | Portal posts the text and selected attachments in the original thread. Everyone there can read them. |
+| One shared thread | Everyone in the thread. There is no private space for team notes. |
 
-A team channel is only private if you make it private in Slack. Review its
-membership before routing questions there. Portal also stores request data
-for authorized administrators. See [retention](SELF_HOSTING.md#data-and-retention).
+Make the team channel private in Slack and check its membership before
+routing questions there. Portal also stores request data for authorized
+administrators. See [data and retention](SELF_HOSTING.md#data-and-retention).
 
 ## Ask for help
 
-Start with the team's command and the question in the same message.
-For example, `!helpdesk Can I edit the Launch folder?`
+Post the team's command and your question together, for example
+`!helpdesk Can I edit the Launch folder?`. Follow the prompt in the thread.
 
-Choose **Continue with this question** and review the destination. If the
-form asks for the question, type what the team needs. Portal avoids
-prefilling another channel's private conversation. A request submitted on
-someone else's behalf can name the original author.
+- **Create request** opens the default flow. Choose a route, add the details
+  the team needs and select **Send** to submit a request.
+- **Continue with this question** opens the [demo flow](DEMO.md). Review
+  the question, who will see it and any files you plan to share. In a
+  separate channel, choose **Send to team**. In the team's own channel,
+  choose **Create request**.
+- **Write a question** appears when Portal cannot prefill the question,
+  for example from another private channel. Enter only what you intend
+  to share. Read the audience notice before **Publish and notify**.
 
-Check the action before submitting. A route may show a saved reply, point
-to another channel or notify the person on duty. Those actions finish
-without creating a tracked request.
+Some [routes](ROUTING_DEMO.md#check-the-choices) show instructions, link
+to a channel or call someone into the thread. These finish without opening
+a tracked request.
 
-For a tracked request, keep replies in the original thread. Once the
-question is resolved, use **Return to work** if the solution failed.
-Only the author can reopen it. A new work period gets its own deadline.
+Keep follow-ups in the original thread. Only one team can have an open
+or answered request there. Start a new thread to ask a different team
+or raise a new question. If a submission seems to be missing, repeat the
+command in the **same** thread. Portal checks for the original card. If it
+can't confirm delivery, [ask an operator to check](SELF_HOSTING.md#check-a-missing-card)
+before submitting again.
+
+- If the card says **Resolved**, the author can choose **Return to work**
+  if the solution didn't help. If you submitted for someone else, check
+  who the form named as author.
+- If the card says **Answered**, new replies still reach the team until
+  the request closes. After closure, a team member can choose **Reopen**
+  on the closure notice when someone replies.
+
+Reopening starts a new work period with a new deadline. If another request
+is already active in that thread, start a new thread instead.
 
 ## Respond as the assignee
 
-- **Ask the author** sends a question back to the original thread. In a
-  shared thread, reply directly.
-- **Hand over** proposes a replacement. You own the request until the
-  replacement accepts. The deadline stays the same.
-- **Send solution** publishes the answer. If you already replied in the
-  original thread, use **Link a reply already sent** to avoid sending it twice.
-  In a shared thread, reply there and mark the request **Resolved**.
-- **Cancel request** records a duplicate or a withdrawal separately from
-  successful solutions.
+The buttons depend on the [team's workflow](#choose-when-the-clock-stops)
+when the request was created.
 
-If delivery is uncertain, check the original thread and the delivery log
-before trying again. An interrupted connection can hide a successful post.
+| What you see | Separate team channel | One shared thread |
+| --- | --- | --- |
+| Answer mode (default) | Choose **Send answer** to post back to the author. | Reply in the thread, then choose **Answered**. |
+| Solution mode ([demo](DEMO.md)) | Choose **Send solution**. If you already replied in the original thread, open **… → Link a reply already sent** and paste the link to your reply. | Reply in the thread, choose **Resolved** and select the reply that solves the problem. |
 
-## Choose when the clock stops
+Link a reply from the current work period in the original thread. This
+records the solution without posting a second copy. For missing details,
+use **Ask the author** in a separate channel or write directly in a shared
+thread. If you're unsure a post arrived, [check delivery](SELF_HOSTING.md#check-a-missing-reply)
+before trying again.
 
-| Team setting | What happens |
+In solution mode, the current assignee records the solution. Use **… → Hand
+over** to propose a replacement. You remain responsible until they choose
+**Accept handover**. The deadline stays the same. For an unassigned request,
+a team administrator or active duty officer can choose **Take ownership**.
+Use **… → Cancel request** to record a duplicate or withdrawal separately
+from a solution.
+
+## Use one channel
+
+In **Teams**, open the team and set **Team channel Slack ID** to the ID of
+the channel where people will ask for help. Save the settings and invite
+the app to that channel. With [Slack connected](QUICKSTART.md#connect-slack)
+and **Accept requests** on, try the command there. The request stays in the
+original thread. Portal doesn't copy each reply back into it.
+
+To keep notes private, use a [separate team channel](QUICKSTART.md#route-several-channels-to-one-team)
+and start the request outside it.
+
+## Assign the person on duty
+
+1. Under **Request routing**, check the **Duty role** for the route, for
+   example `default`. Use this same role when assigning shifts.
+2. Open **Duty schedule** and select the team. Under **Duty officers**,
+   choose **Add duty officer**, enter the display name and **Slack ID**,
+   then click **Add**.
+3. Under **Who is on duty today**, select the person for that role and
+   click **Assign for today** or **Replace for today**. Check the date
+   and time zone above the assignment.
+4. Open **Request routing → Preview in Slack**. For a tracked request,
+   check the channel and the name under **Where this request will go**.
+
+Today's assignment covers one date. For the next shift, open **Duty
+schedule → Schedule**, find the date and role, choose **Assign duty
+officer**, select the person and click **Assign**. For several dates,
+[import a roster](SELF_HOSTING.md#import-a-duty-roster). A shift doesn't
+give the person [admin access](SELF_HOSTING.md#admin-access).
+
+## Set deadlines and working hours
+
+Open **Teams**, select the team and click **Open team**. Check **Team and
+Slack → Duty time zone**, then expand **Deadlines and working hours**.
+
+1. Under **When does the deadline stop?**, choose [an answer or a confirmed solution](#choose-when-the-clock-stops).
+2. Set **Normal requests, working hours** and **Urgent requests, working hours**
+   to positive whole numbers. Leave a field blank to inherit its value.
+3. Check **Work day start** and **Work day end**, including any inherited
+   times. Use one interval within the day, such as `10:00` to `19:00`.
+   Set **Skip weekends** to **Yes** to count Monday through Friday.
+4. Enter **Example request time in the team time zone** and choose
+   **Example request urgency**. Click **Calculate example without saving**.
+   Recalculate after each change. When the result looks right, click
+   **Save team settings**.
+
+**Try it.** Set the time zone to `UTC`, the hours to `10:00`–`19:00` and
+**Skip weekends** to **Yes**. Enter Friday at 18:00 as the request time.
+
+| Urgency | Working hours | Expected deadline |
+| --- | --- | --- |
+| Normal | 4 | Monday at 13:00. One hour on Friday, three on Monday. |
+| Urgent | 1 | Friday at 19:00. The last hour of the day is enough. |
+
+The deadline can fall at closing time. Portal checks for overdue requests
+every ten minutes during working hours. For the urgent example, the first
+chance to notify the team is Monday at 10:00 if the request is still open.
+
+### Choose when the clock stops
+
+In **Teams → Deadlines and working hours**, use **When does the deadline stop?**
+for new requests. Existing requests keep their workflow. [Set the hours and test a deadline](#set-deadlines-and-working-hours).
+
+- **After an answer** (default) tracks time to the recorded answer.
+- **After a confirmed solution** tracks time until the assignee records the
+  solution. An acknowledgement, a request for details or a handover leaves
+  the clock running. After five quiet days, Portal sends a reminder.
+
+### Automatic closing
+
+Open **Teams → Automatic closing**. These limits count elapsed hours,
+including nights and weekends. Portal checks them every 15 minutes when
+the scheduler and worker are running. A value of `0` makes the request
+eligible at the next check.
+
+| Request state | When automatic closing applies |
 | --- | --- |
-| **After an answer** (default) | Portal measures reply time. Inactivity after an answer and after a clarification use separate closing intervals. |
-| **After a confirmed solution** | Progress updates, ordinary replies and requests for details leave the clock running. The assignee records a solution. After five quiet days on an open request, Portal reminds the assignee. |
+| Answer mode, no answer yet | New teams keep these requests open. Turn on **Close unanswered requests automatically** to apply **Hours before archiving** from the last activity. Teams upgraded from v0.1.0 keep this option on. |
+| Answer mode, waiting for clarification | **Hours to wait for clarification in answer mode** runs from the last activity, even with automatic closing of unanswered requests off. |
+| Answer mode, answered | **Hours before archiving** runs from the last activity. |
+| Solution mode | Open requests stay open. **Hours before archiving** starts at resolution. The author can return an archived request to work until [cleanup removes the author ID](SELF_HOSTING.md#data-and-retention). |
 
-Both normal and urgent deadlines count working hours in the team's time
-zone. Changing the workflow applies to new requests. Existing ones keep
-their original rules.
+**Check the weekend.** With a 48-hour limit and automatic closing of
+unanswered requests enabled, a Friday 18:00 request can close on Sunday
+at 18:00 without an answer. The deadline may still be days away. Use the
+[deadline example](#set-deadlines-and-working-hours) to compare the two.
 
-[Set up a team](QUICKSTART.md) · [Manage access](SELF_HOSTING.md#admin-access) · [Back to Portal](../README.md)
-
+[Set up a team](QUICKSTART.md) · [Operate Portal](SELF_HOSTING.md) · [Back to Portal](../README.md)

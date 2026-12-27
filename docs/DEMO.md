@@ -1,10 +1,14 @@
 # Three channels, one help desk
 
-[Try it in Slack](QUICKSTART.md#route-several-channels-to-one-team) · [Read the steps](#what-happens)
+[Set up the demo](QUICKSTART.md#start-locally) · [Try several channels](QUICKSTART.md#route-several-channels-to-one-team) · [Read the steps](#what-happens)
 
 ![A 30-second replay. Maya gets an answer in her original thread. Two other channels send separate requests to the same team.](media/thread.gif)
 
 ## What happens
+
+The team uses [After a confirmed solution](USER_GUIDE.md#choose-when-the-clock-stops)
+and a private support channel. In the default answer mode, the team uses
+**Send answer** and the author won't see **Return to work**.
 
 | Time | In the project thread | In the private help desk |
 | --- | --- | --- |
@@ -22,5 +26,5 @@ This replay uses fictional data and a simplified layout. The messages and
 actions come from a run of Portal's handlers with a simulated Slack client.
 Leo grants access separately. Portal handles the conversation.
 
-[Configure three routes](ROUTING_DEMO.md) · [Back to Portal](../README.md) · [How visibility works](USER_GUIDE.md)
+[Configure three routes](ROUTING_DEMO.md) · [Back to Portal](../README.md) · [Who can read what](USER_GUIDE.md#who-can-read-what)
 

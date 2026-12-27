@@ -95,3 +95,81 @@ jobs:
           ignore-unfixed: false
           vuln-type: os,library
           severity: HIGH,CRITICAL
+
+  pages:
+    name: Update demo from the tested site
+    needs: [test, image]
+    if: github.event_name == 'push' && github.repository == 'ship-it-maybe/portal_for_slack' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pages: write
+    concurrency:
+      group: portal-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Sync the site without overwriting independent Pages edits
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]]; then
+            echo "A newer commit is on main."
+            exit 0
+          fi
+
+          old=$(git rev-parse origin/gh-pages)
+          current=$(git rev-parse "$old^{tree}")
+          site=$(git rev-parse HEAD:site)
+          api="repos/$GITHUB_REPOSITORY/pages/builds"
+          if [[ "$site" == "$current" ]]; then
+            published=$old
+            if [[ "$(gh api "$api/latest" --jq '.commit + ":" + .status')" == "$published:built" ]]; then
+              exit 0
+            fi
+          else
+            # The first sync accepts the original standalone site. Later ones
+            # accept only the exact site tree from a previous main commit.
+            baseline=8d9462f5c61cabc84e76a9138ab179f515dbf250
+            if [[ "$current" != "$baseline" ]]; then
+              git log --first-parent --format=%H -- site |
+                while read -r sha; do git rev-parse "$sha:site"; done |
+                grep -Fx "$current" >/dev/null || {
+                  echo "::error::Review gh-pages edits and copy them into site/ first."
+                  exit 1
+                }
+            fi
+
+            # Check the rendered guide anchors before the new FAQ goes live.
+            for guide in QUICKSTART USER_GUIDE SELF_HOSTING ROUTING_DEMO; do
+              article=$(gh api -H "Accept: application/vnd.github.html+json" \
+                "repos/$GITHUB_REPOSITORY/contents/docs/$guide.md?ref=main")
+              while read -r anchor; do
+                grep -F "id=\"user-content-$anchor\"" <<< "$article" >/dev/null || {
+                  echo "::error::Missing link in $guide.md to $anchor"
+                  exit 1
+                }
+              done < <(grep -ohE "$guide\\.md#[a-z0-9-]+" site/index.html README.md docs/*.md | cut -d '#' -f 2 | sort -u)
+            done
+
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            published=$(git commit-tree "$site" -p "$old" -m "Publish site from $GITHUB_SHA")
+            git push origin "$published:refs/heads/gh-pages"
+          fi
+
+          # A push with GITHUB_TOKEN does not start a branch-based Pages build.
+          gh api --method POST "$api" --silent
+          for attempt in {1..30}; do
+            state=$(gh api "$api/latest" --jq '.commit + ":" + .status')
+            [[ "$state" == "$published:built" ]] && exit 0
+            [[ "$state" == "$published:errored" ]] && break
+            sleep 10
+          done
+          echo "::error::Pages did not confirm the expected commit $published."
+          exit 1
