@@ -1,11 +1,13 @@
 """One active destination per source thread, even across independent transactions."""
 
 from concurrent.futures import ThreadPoolExecutor
+from io import StringIO
 from threading import Barrier
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+from django.core.management import call_command
 from django.db import close_old_connections, connection, connections
 from django.db.migrations.executor import MigrationExecutor
 from django.utils import timezone
@@ -14,6 +16,7 @@ from bolt.handlers import answer, create_request, edits, mirror, trigger_message
 from core.models import Request, RequestStatus, Team
 from core.services import rate_limit, resolution
 from core.services.log_redact import pseudonymize
+from core.services.thread_routing import ThreadInUse
 from core.services.trigger_parser import ParsedTrigger
 from core.settings.logging import JsonFormatter, TextFormatter
 
@@ -48,9 +51,9 @@ def _call(client, team, ts="10.1", root="10.0"):
     return trigger_message._run_flow(event, ParsedTrigger(team.trigger, "private tail"), client)
 
 
-def _submit(client, team):
+def _submit(client, team, channel="CS", root="10.0"):
     payload = {
-        "team_id": team.pk, "author": "U1", "channel": "CS", "thread_ts": "10.0",
+        "team_id": team.pk, "author": "U1", "channel": channel, "thread_ts": root,
         "invocation_ts": "10.1", "prompt_ts": "10.2", "destination": team.internal_channel_id,
     }
     ack = MagicMock()
@@ -110,7 +113,8 @@ def test_simultaneous_team_submissions_create_one_card(client_stub, teams):
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("resolved", [True, False])
-def test_concurrent_return_and_new_team_never_share_a_thread(teams, client_stub, resolved):
+@pytest.mark.parametrize("crossed", [False, True])
+def test_concurrent_return_and_new_team_never_share_a_thread(teams, client_stub, resolved, crossed):
     alpha, beta = teams
     old = _previous(
         alpha, author_user_id="U1", resolved_at=timezone.now() if resolved else None, resolution_workflow=resolved,
@@ -126,10 +130,63 @@ def test_concurrent_return_and_new_team_never_share_a_thread(teams, client_stub,
             body = {"user": {"id": "U2"}, "actions": [{"value": str(old.pk)}]}
             answer.handle_reopen_button(MagicMock(), body, client_stub)
 
-    _race(reopen, lambda: _submit(client_stub, beta))
+    route = (old.source_channel_id, old.source_root_ts)
+    if crossed:
+        route = (old.internal_channel_id, old.internal_thread_ts)
+    _race(reopen, lambda: _submit(client_stub, beta, *route))
     winner = Request.objects.get(status="open")
     assert winner.work_period == (2 if winner.pk == old.pk else 1)
     assert Request.objects.filter(pk=old.pk).exists()
+
+
+@pytest.mark.parametrize("resolved", [True, False])
+def test_return_refuses_when_another_team_uses_the_former_card_thread(teams, client_stub, resolved):
+    old = _previous(
+        teams[0], author_user_id="U1", resolved_at=timezone.now() if resolved else None, resolution_workflow=resolved,
+    )
+    _submit(client_stub, teams[1], old.internal_channel_id, old.internal_thread_ts)
+    assert Request.objects.filter(team=teams[1], status="open").exists()
+    if resolved:
+        with pytest.raises(resolution.Conflict, match="new thread"):
+            resolution.reopen(old, "U1")
+    else:
+        body = {"user": {"id": "U2"}, "actions": [{"value": str(old.pk)}]}
+        answer.handle_reopen_button(MagicMock(), body, client_stub)
+        assert "new thread" in client_stub.chat_postEphemeral.call_args.kwargs["text"]
+    old.refresh_from_db()
+    assert old.status == "closed" and old.work_period == 1
+    assert Request.objects.filter(status="open").count() == 1
+
+
+def test_late_confirmation_cannot_take_over_an_active_thread(teams):
+    pending = Request.objects.create(team=teams[0], source_channel_id="CS", source_root_ts="10.0")
+    Request.objects.create(team=teams[1], source_channel_id=pending.internal_channel_id, source_root_ts="15.0")
+    with pytest.raises(ThreadInUse):
+        create_request._persist_internal_thread_ts(pending, "15.0")
+    pending.refresh_from_db()
+    assert not pending.internal_thread_ts
+
+
+def test_review_reports_crossed_source_and_card_and_refuses_conflicting_binding(teams):
+    from django.core.management.base import CommandError
+
+    first = Request.objects.create(
+        team=teams[0], source_channel_id="CS", source_root_ts="10.0", internal_thread_ts="15.0",
+    )
+    second = Request.objects.create(
+        team=teams[1], source_channel_id=first.internal_channel_id, source_root_ts=first.internal_thread_ts,
+        internal_thread_ts="25.0",
+    )
+    output = StringIO()
+    call_command("review_request_routes", stdout=output)
+    assert f"#{first.pk}" in output.getvalue() and f"#{second.pk}" in output.getvalue()
+    Request.objects.filter(pk=first.pk).update(internal_channel_id="")
+    with pytest.raises(CommandError):
+        call_command(
+            "review_request_routes", "--request", str(first.pk), "--confirm-channel", first.internal_channel_id,
+        )
+    first.refresh_from_db()
+    assert not first.internal_channel_id
 
 
 def test_invalid_deadline_does_not_reopen_or_destroy_the_close_notice(teams, client_stub, monkeypatch):
@@ -175,7 +232,8 @@ def test_limits_and_diagnostics_follow_the_team_and_source_event(teams, client_s
 
 
 @pytest.mark.django_db(transaction=True)
-def test_upgrade_stops_before_changing_conflicting_rows():
+@pytest.mark.parametrize("crossed", [False, True])
+def test_upgrade_stops_before_changing_conflicting_rows(crossed):
     base = [("core", "0061_resolution_workflow")]
     executor = MigrationExecutor(connection)
     head = executor.loader.graph.leaf_nodes()
@@ -187,7 +245,8 @@ def test_upgrade_stops_before_changing_conflicting_rows():
             team = OldTeam.objects.create(trigger=name, internal_channel_id=f"C{name}", created_by="test")
             OldRequest.objects.create(
                 team=team, internal_channel_id=team.internal_channel_id, internal_thread_ts="20.0",
-                source_channel_id="CS", source_root_ts="10.0", source_invocation_ts="10.0",
+                source_channel_id="Caa" if crossed and name == "bb" else "CS",
+                source_root_ts="20.0" if crossed and name == "bb" else "10.0", source_invocation_ts="10.0",
                 status="open" if name == "aa" else "answered", author_user_id="U1", question_text="keep",
             )
         with pytest.raises(RuntimeError, match="review_request_routes"):

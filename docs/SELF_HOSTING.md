@@ -300,8 +300,9 @@ upgrade on a copy before scheduling the change.
 
 ### Upgrade from v0.1.0
 
-Migration `0062` allows only one open or answered request per source
-thread. It stops if two teams share an active thread. Nothing is
+Migration `0062` checks both the original thread and the team card.
+It stops if two open or answered requests share either thread, including
+when a card is the starting point for another request. Nothing is
 automatically closed or deleted. Migration `0063` preserves the previous
 automatic closing policy for existing teams. Review [unanswered requests](USER_GUIDE.md#automatic-closing)
 before resuming work. Migration `0064` adds deadline notification receipts

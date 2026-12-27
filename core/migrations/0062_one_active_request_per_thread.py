@@ -1,12 +1,11 @@
 from django.db import migrations, models
 
+from ._active_threads import conflicting_requests
+
 
 def check_active_threads(apps, schema_editor):
     requests = apps.get_model("core", "Request").objects.using(schema_editor.connection.alias)
-    conflicts = (
-        requests.filter(status__in=["open", "answered"]).values("source_channel_id", "source_root_ts")
-        .annotate(total=models.Count("pk")).filter(total__gt=1).order_by().count()
-    )
+    conflicts = sum(1 for _ in conflicting_requests(requests))
     if conflicts:
         raise RuntimeError(
             f"Found {conflicts} Slack threads with multiple active requests. "

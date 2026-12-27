@@ -73,7 +73,7 @@ from core.services.slack_profile import (
 )
 from core.services.slack_text import escape_slack_text
 from core.services.slack_delivery import confirmed_message_ts, definite_rejection, single_attempt
-from core.services.thread_routing import active_routes, other_route_message
+from core.services.thread_routing import ACTIVE, ThreadInUse, active_routes, other_route_message, reserve_threads
 from core.services.working_hours import compute_sla_deadline
 
 logger = logging.getLogger("support_comms.create_request")
@@ -910,6 +910,7 @@ def _create_request_row(
             pk=team.pk, is_active=True, resolution_workflow=team.resolution_workflow,
             internal_channel_id=team.internal_channel_id,
         )
+        reserve_threads((payload["channel"], payload["thread_ts"]))
         req = Request.objects.create(
             team=team,
             zone=zone,
@@ -1058,8 +1059,8 @@ def _process_create(
     except Team.DoesNotExist:
         _notify_author_failure(client, payload, _route_changed_message(), private=True)
         return
-    except IntegrityError:
-        if not active_routes(payload["channel"], payload["thread_ts"]).exists():
+    except (IntegrityError, ThreadInUse) as exc:
+        if isinstance(exc, IntegrityError) and not active_routes(payload["channel"], payload["thread_ts"]).exists():
             raise
         logger.info("duplicate request race for team=%s thread=%s", team.trigger, payload.get("thread_ts"))
         _notify_author_failure(client, payload, other_route_message())
@@ -1157,10 +1158,17 @@ def _complete_publication(client: WebClient, payload: dict, req: Request) -> Non
 
 
 @retriable_db(label="create_request.persist_internal_thread_ts")
+@transaction.atomic
 def _persist_internal_thread_ts(req: Request, ts: str) -> bool:
     """Only one of the initial acknowledgement and a concurrent lookup may finish the prompt."""
+    pending = Request.objects.filter(pk=req.pk, internal_thread_ts="")
+    current = pending.select_for_update().only("internal_channel_id", "status").first()
+    if current is None:
+        return False
+    if current.status in ACTIVE:
+        reserve_threads((current.internal_channel_id, ts), owner_id=current.pk)
     marker = timezone.now() if req.resolution_workflow else None
-    saved = Request.objects.filter(pk=req.pk, internal_thread_ts="").update(
+    saved = pending.update(
         internal_thread_ts=ts, card_refresh_at=marker,
     )
     if saved:

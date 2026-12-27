@@ -2,9 +2,11 @@
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Q
 
-from core.models import Request, RequestStatus
+from core.migrations._active_threads import conflicting_requests
+from core.models import Request
+from core.services.thread_routing import ACTIVE, ThreadInUse, reserve_threads
 from core.team_management import is_slack_channel_id
 
 
@@ -27,15 +29,7 @@ class Command(BaseCommand):
             self.stdout.write(f"Recorded the original channel for #{request_id}. No message was sent.")
             return
 
-        active = Request.objects.filter(status__in=[RequestStatus.OPEN, RequestStatus.ANSWERED])
-        conflicts = (
-            active.values("source_channel_id", "source_root_ts")
-            .annotate(total=Count("pk")).filter(total__gt=1).order_by()
-        )
-        for group in conflicts.iterator():
-            ids = active.filter(
-                source_channel_id=group["source_channel_id"], source_root_ts=group["source_root_ts"]
-            ).values_list("pk", flat=True)
+        for ids in conflicting_requests(Request.objects.all()):
             self.stdout.write("Conflicting active requests: " + ", ".join(f"#{pk}" for pk in ids))
 
         incomplete = Request.objects.filter(Q(internal_channel_id="") | Q(internal_thread_ts=""))
@@ -56,5 +50,10 @@ class Command(BaseCommand):
             raise CommandError("This request already has a destination. Its card cannot be moved.")
         if req.single_channel and channel != req.source_channel_id:
             raise CommandError("A shared request must stay in its source channel.")
+        if req.status in ACTIVE:
+            try:
+                reserve_threads((channel, req.internal_thread_ts), owner_id=req.pk)
+            except ThreadInUse as exc:
+                raise CommandError("Another request is active in this thread. Run review_request_routes.") from exc
         req.internal_channel_id = channel
         req.save(update_fields=["internal_channel_id"])

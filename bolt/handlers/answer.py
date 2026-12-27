@@ -50,7 +50,7 @@ from core.services.slack_profile import (
 )
 from core.services.rich_text import rich_text_to_mrkdwn
 from core.services.slack_text import escape_slack_text, truncate
-from core.services.thread_routing import active_routes, other_route_message
+from core.services.thread_routing import ThreadInUse, active_routes, other_route_message, reserve_reopen
 from core.services.working_hours import compute_sla_deadline
 
 logger = logging.getLogger("support_comms.answer")
@@ -961,8 +961,13 @@ def handle_reopen_button(ack: Ack, body: dict, client: WebClient) -> None:
 
     try:
         with transaction.atomic():
+            closed = Request.objects.filter(pk=req.id, status=RequestStatus.CLOSED, work_period=req.work_period)
+            current = closed.select_for_update().first()
+            if current is None:
+                return
+            reserve_reopen(current)
             applied = conditional_update(
-                Request.objects.filter(pk=req.id, status=RequestStatus.CLOSED, work_period=req.work_period),
+                closed,
                 status=RequestStatus.OPEN,
                 work_period=req.work_period + 1,
                 closed_at=None,
@@ -980,8 +985,10 @@ def handle_reopen_button(ack: Ack, body: dict, client: WebClient) -> None:
             req.sla_deadline = new_deadline
             end_open_episode(req, "reopened")
             open_episode(req, RequestEpisodeKind.REOPEN, actor_user_id=acting_user)
-    except IntegrityError:
-        if not active_routes(req.source_channel_id, req.source_root_ts).exclude(pk=req.pk).exists():
+    except (IntegrityError, ThreadInUse) as exc:
+        if isinstance(exc, IntegrityError) and not active_routes(
+            req.source_channel_id, req.source_root_ts,
+        ).exclude(pk=req.pk).exists():
             raise
         channel, thread = _interaction_target(body, req)
         _ephemeral(client, channel, acting_user, other_route_message(), thread_ts=thread)
