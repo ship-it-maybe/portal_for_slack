@@ -40,7 +40,8 @@ class Command(BaseCommand):
 
         incomplete = Request.objects.filter(Q(internal_channel_id="") | Q(internal_thread_ts=""))
         self.stdout.write(f"Missing channel or receipt: {incomplete.count()}")
-        for req in incomplete.only("pk", "status", "internal_channel_id", "internal_thread_ts").order_by("pk").iterator():
+        details = incomplete.only("pk", "status", "internal_channel_id", "internal_thread_ts")
+        for req in details.order_by("pk").iterator():
             self.stdout.write(
                 f"#{req.pk} {req.status} channel={req.internal_channel_id or 'unknown'} "
                 f"card={req.internal_thread_ts or 'unconfirmed'}"

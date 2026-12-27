@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import ast
 import gettext
 import re
 from pathlib import Path
+
+from django.template.base import Lexer, TokenType
+from django.utils.text import unescape_string_literal
 
 LOCALE_DIR = (
     Path(__file__).resolve().parent.parent / "core" / "locale" / "ru" / "LC_MESSAGES"
@@ -49,12 +53,7 @@ def _parse_simple_po_entries(text: str) -> dict[str, str]:
         if any(ln.startswith("msgid_plural") for ln in block_lines):
             continue
         if any(ln.startswith("msgctxt") for ln in block_lines):
-            # The `.mo` catalog keys context entries as "context\x04msgid"
-            # (gettext convention), not a bare msgid — comparing them would
-            # need a composite key. In this file msgctxt is only used for
-            # month names (core/services/sla_format.py), which isn't what
-            # this check is targeting; excluded from the general check
-            # rather than pretending it was verified.
+            # The template check below uses composite gettext keys for contextual labels.
             continue
 
         msgid_start = next(
@@ -149,3 +148,43 @@ def test_error_below_plural_has_all_three_russian_forms_compiled():
     assert translations.ngettext(
         "Please correct the error below.", "Please correct the errors below.", 11
     ) == "Исправьте ошибки ниже."
+
+
+def test_python_and_template_labels_are_in_the_shipped_catalog():
+    """Include aliased gettext calls that makemessages can miss."""
+    root = LOCALE_DIR.parents[3]
+    catalog = _load_mo_catalog()
+    missing = set()
+    for folder in (root / "core", root / "bolt"):
+        for path in folder.rglob("*.py"):
+            if "migrations" in path.parts:
+                continue
+            tree = ast.parse(path.read_text(encoding="utf-8-sig"))
+            names = {
+                alias.asname or alias.name
+                for node in ast.walk(tree)
+                if isinstance(node, ast.ImportFrom) and node.module == "django.utils.translation"
+                for alias in node.names if alias.name in ("gettext", "gettext_lazy", "gettext_noop")
+            }
+            for call in ast.walk(tree):
+                if (isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id in names
+                        and call.args and isinstance(call.args[0], ast.Constant)):
+                    message = call.args[0].value
+                    if isinstance(message, str) and not catalog.get(message):
+                        missing.add((path.name, message))
+    for path in (root / "core" / "templates").rglob("*.html"):
+        for token in Lexer(path.read_text(encoding="utf-8")).tokenize():
+            if token.token_type != TokenType.BLOCK:
+                continue
+            parts = token.split_contents()
+            if len(parts) < 2 or parts[0] not in {"trans", "translate"} or "noop" in parts:
+                continue
+            if parts[1][0] not in ("'", '"'):
+                continue
+            message = unescape_string_literal(parts[1])
+            if "context" in parts:
+                context = unescape_string_literal(parts[parts.index("context") + 1])
+                message = f"{context}\x04{message}"
+            if message and not catalog.get(message):
+                missing.add((path.name, message))
+    assert not missing, sorted(missing)

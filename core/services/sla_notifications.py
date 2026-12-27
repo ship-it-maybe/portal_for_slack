@@ -17,7 +17,13 @@ from slack_sdk.web import WebClient
 from core.models import Request, RequestStatus, SLANotificationReceipt, SLANotificationScan
 from core.services.i18n import bot_language
 from core.services.sla_format import build_sla_breach_author_message, format_urgency_label
-from core.services.slack_delivery import definite_rejection, find_sent_message, single_attempt
+from core.services.slack_delivery import (
+    SLACK_TS,
+    confirmed_message_ts,
+    definite_rejection,
+    find_sent_message,
+    single_attempt,
+)
 from core.services.slack_profile import format_slack_user_profile_link
 
 logger = logging.getLogger("support_comms.sla")
@@ -25,7 +31,6 @@ Status = SLANotificationReceipt.Status
 STALE_AFTER = timedelta(minutes=5)
 RECHECK_AFTER = timedelta(minutes=10)
 MAX_ATTEMPTS = 8
-_TS = re.compile(r"\d+\.\d{1,6}")
 
 
 @transaction.atomic
@@ -49,13 +54,13 @@ def scan_overdue(now: datetime, limit: int) -> list[Request]:
 
 def destinations(req: Request) -> dict[str, tuple[str, str]]:
     """Only a confirmed stored address can authorize a notification."""
-    if not req.internal_channel_id or not _TS.fullmatch(req.internal_thread_ts):
+    if not req.internal_channel_id or not SLACK_TS.fullmatch(req.internal_thread_ts):
         return {}
     if req.single_channel:
-        if req.internal_channel_id != req.source_channel_id or not _TS.fullmatch(req.source_root_ts):
+        if req.internal_channel_id != req.source_channel_id or not SLACK_TS.fullmatch(req.source_root_ts):
             return {}
         return {"team": (req.internal_channel_id, req.source_root_ts)}
-    if not req.source_channel_id or not _TS.fullmatch(req.source_root_ts):
+    if not req.source_channel_id or not SLACK_TS.fullmatch(req.source_root_ts):
         return {}
     if (req.internal_channel_id, req.internal_thread_ts) == (req.source_channel_id, req.source_root_ts):
         return {"team": (req.internal_channel_id, req.internal_thread_ts)}
@@ -173,9 +178,8 @@ def _deliver(client: WebClient, receipt: SLANotificationReceipt, reconcile: bool
                     text=_text(req, receipt.recipient), metadata=_metadata(receipt),
                     unfurl_links=False, unfurl_media=False,
                 )
-            response_ts = response.get("ts")
-            if (response.get("ok", True) is not True or not isinstance(response_ts, str)
-                    or not _TS.fullmatch(response_ts)):
+            response_ts = confirmed_message_ts(response, receipt.channel_id)
+            if not response_ts:
                 raise ValueError("unconfirmed_response")
             ts = response_ts
         receipt.message_ts, receipt.sent_at = ts, timezone.now()

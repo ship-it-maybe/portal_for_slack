@@ -202,15 +202,18 @@ def test_role_name_collision_on_different_dates_rejected(monkeypatch, source):
     assert DutyRosterEntry.objects.filter(team=team).count() == 1
 
 
-def test_sheet_conflict_http_reports_line_without_saving(monkeypatch, client, django_user_model):
+@pytest.mark.parametrize("language,expected", [
+    ("en", "3: duplicate date and role"), ("ru", "3: дата и роль повторяются"),
+])
+def test_sheet_conflict_http_reports_line_without_saving(monkeypatch, client, django_user_model, language, expected):
     from django.urls import reverse
     team, old, _, entry = setup_roster("sheet")
-    client.cookies["django_language"] = "en"
+    client.cookies["django_language"] = language
     client.force_login(django_user_model.objects.create_superuser("admin", "admin@example.org", "pass"))
     monkeypatch.setattr(sheet_sync, "_fetch_csv_text", lambda url:
                         "date,role,who\n2026-07-20,default,U87654321\n2026-07-20,default,U12345678\n")
     body = client.post(reverse("admin:duty_page_sync_sheet", args=[team.pk]), follow=True).content.decode()
-    assert "3: duplicate date and role" in body
+    assert expected in body
     entry.refresh_from_db()
     assert entry.member_id == old.id
 

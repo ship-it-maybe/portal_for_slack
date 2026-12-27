@@ -201,7 +201,7 @@ def test_request_admin_queryset_select_related_avoids_n_plus_1():
             Request.objects.create(
                 team=team,
                 zone=zone,
-                source_channel_id="C_SRC",
+                source_channel_id=f"CSRC{team.pk}",
                 source_root_ts=f"{100 + i}.0",
                 source_invocation_ts=f"{100 + i}.0",
                 author_user_id="U1",

@@ -1870,7 +1870,9 @@ def config_import_view(request: HttpRequest) -> HttpResponse:
         except (ConfigImportFormatError, ConfigSchemaVersionError) as exc:
             format_error = str(exc)
         else:
-            report = apply_config_import(parsed, dry_run=False)
+            report = apply_config_import(
+                parsed, dry_run=False, confirmed_retention=request.POST.get("confirm_retention"),
+            )
             if not report.blocked:
                 applied = True
                 messages.success(request, _("Configuration imported."))

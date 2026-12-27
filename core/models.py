@@ -253,6 +253,7 @@ class Team(models.Model):
                 ) % {"count": unresolved}})
 
         if self.duty_sheet_url:
+            from core.signals import importing_configuration
             from core.services.duty.sheet_sync import (
                 SheetURLNotAllowed,
                 check_sheet_url_live,
@@ -270,7 +271,7 @@ class Team(models.Model):
                 if self.pk
                 else None
             )
-            if self.duty_sheet_url != prior:
+            if not importing_configuration() and self.duty_sheet_url != prior:
                 err = check_sheet_url_live(self.duty_sheet_url)
                 if err:
                     raise ValidationError({"duty_sheet_url": err})
@@ -1488,8 +1489,11 @@ class IntakeTemplate(models.Model):
                     % {"limit": MAX_TEMPLATE_TEXT_LENGTH, "length": len(self.text)}
                 }
             )
+        from core.signals import importing_configuration
+
         validate_template_placeholders(self.text)
-        validate_link_template(self)
+        if not importing_configuration():
+            validate_link_template(self)
 
     def __str__(self) -> str:
         # Cheap to add: a text preview right in the "Outcome template"

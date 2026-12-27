@@ -1237,6 +1237,23 @@ class ProcessedEventModelAdmin(_SuperuserOnlyAdmin):
 
 
 class BotSettingsAdminForm(forms.ModelForm):
+    confirm_retention = forms.BooleanField(
+        required=False, widget=forms.HiddenInput, label=_("I understand what the next cleanup will remove."),
+    )
+
+    def clean(self) -> dict[str, Any]:
+        from core.services.retention import retention_impact
+
+        cleaned = super().clean() or self.cleaned_data
+        days = cleaned.get("retention_days")
+        if days is not None and days < self.instance.retention_days:
+            field = self.fields["confirm_retention"]
+            field.help_text = str(retention_impact(days))
+            field.widget = forms.CheckboxInput(attrs={"value": str(days)})
+            if self.data.get(self.add_prefix("confirm_retention")) != str(days):
+                self.add_error("confirm_retention", _("Review the shorter retention period and confirm it."))
+        return cleaned
+
     class Meta:
         model = BotSettings
         fields = "__all__"
@@ -1293,8 +1310,11 @@ class BotSettingsModelAdmin(admin.ModelAdmin):
             "fields": ("auto_close_hours", "auto_close_clarify_hours"),
         }),
         (_("Data retention"), {
-            "fields": ("retention_days",),
-            "description": _("Applies to all teams. Review this period before shortening it."),
+            "fields": ("retention_days", "confirm_retention"),
+            "description": _(
+                "Applies to all teams. Zero makes data eligible for the next cleanup. "
+                "Shortening the period requires confirmation."
+            ),
         }),
         (_("Command limits"), {
             "fields": ("rate_limit_per_user_per_min",),

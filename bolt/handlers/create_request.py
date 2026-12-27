@@ -72,7 +72,7 @@ from core.services.slack_profile import (
     format_slack_user_profile_link,
 )
 from core.services.slack_text import escape_slack_text
-from core.services.slack_delivery import definite_rejection, single_attempt
+from core.services.slack_delivery import confirmed_message_ts, definite_rejection, single_attempt
 from core.services.thread_routing import active_routes, other_route_message
 from core.services.working_hours import compute_sla_deadline
 
@@ -702,7 +702,8 @@ def _send_instant_outcome(
     outcome_owner: Zone | IntakePath = zone if zone is not None else path
     if outcome_owner.outcome_type == ZoneOutcomeType.DUTY_PING:
         submission = view_id or payload.get("prompt_ts") or payload["invocation_ts"]
-        if not mark_processed(f"intake-ping:{team.pk}:{path.pk}:{zone.pk if zone else 0}:{payload['channel']}:{submission}"):
+        key = f"intake-ping:{team.pk}:{path.pk}:{zone.pk if zone else 0}:{payload['channel']}:{submission}"
+        if not mark_processed(key):
             return
     try:
         _create_intake_outcome_log(
@@ -736,8 +737,7 @@ def _send_instant_outcome(
                 channel=payload["channel"], thread_ts=payload["thread_ts"],
                 text=reply.notification, unfurl_links=False, unfurl_media=False,
             )
-            receipt = response.get("ts")
-            if response.get("ok") is False or not isinstance(receipt, str) or not receipt.strip():
+            if not confirmed_message_ts(response, payload["channel"]):
                 raise ValueError("missing notification receipt")
         except (SlackApiError, SlackRequestError, OSError, ValueError) as exc:
             logger.warning("duty notification unconfirmed team=%s error=%s", team.pk, type(exc).__name__)
@@ -1093,8 +1093,8 @@ def _process_create(
             _unconfirmed_card(client, payload, req, err)
         return
 
-    ts = resp.get("ts")
-    if resp.get("ok") is False or not isinstance(ts, str) or not ts.strip():
+    ts = confirmed_message_ts(resp, req.team_channel_id)
+    if not ts:
         _unconfirmed_card(client, payload, req, "missing_message_timestamp")
         return
 

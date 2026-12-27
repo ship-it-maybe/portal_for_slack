@@ -28,7 +28,7 @@ def _team(**kw):
 def _overdue_request(team):
     return Request.objects.create(
         team=team,
-        source_channel_id="C_SRC",
+        source_channel_id=f"CSRC{team.pk}",
         source_root_ts="200.2",
         source_invocation_ts="200.2",
         internal_thread_ts="300.3",

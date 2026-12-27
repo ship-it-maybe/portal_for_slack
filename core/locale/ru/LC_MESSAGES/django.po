@@ -4906,3 +4906,221 @@ msgstr "Сотрудник не сможет открыть этот тип в S
 
 msgid "This team already has a request type with that name. Choose another name."
 msgstr "Такой тип обращения у команды уже есть. Выберите другое название."
+
+msgid "This request can no longer be reopened. Start a new thread for your question."
+msgstr "Вернуть эту заявку в работу уже нельзя. Задайте вопрос в новом треде."
+
+msgid "I understand what the next cleanup will remove."
+msgstr "Я понимаю, какие данные будут удалены при следующей очистке."
+
+msgid "Review the shorter retention period and confirm it."
+msgstr "Проверьте, что будет удалено, и подтвердите новый срок хранения."
+
+msgid "Applies to all teams. Zero makes data eligible for the next cleanup. Shortening the period requires confirmation."
+msgstr "Срок общий для всех команд. При нуле данные могут быть удалены уже при следующей очистке. Сокращение срока нужно подтвердить."
+
+msgid "In answer mode, also close unanswered questions after the inactivity timer. Leave off to keep them open. Waiting for clarification uses its own timer."
+msgstr "В режиме «После ответа» можно закрывать и заявки без ответа, если в них долго нет сообщений. Для ожидания уточнений действует отдельный срок."
+
+#, python-format
+msgid "Check the original channel for %(count)s active requests before changing it. Run the review_request_routes command."
+msgstr "Перед сменой канала проверьте, куда отправлены активные заявки. Их количество — %(count)s. Выполните команду review_request_routes."
+
+msgid "Pending"
+msgstr "Ожидает отправки"
+
+msgid "Confirmed"
+msgstr "Подтверждено"
+
+#, python-format
+msgid "This file uses an unsupported version. Import version 2 or %(current)s."
+msgstr "Эта версия файла не поддерживается. Выберите файл версии 2 или %(current)s."
+
+msgid "The file contains an unknown configuration section."
+msgstr "В файле есть неизвестный раздел настроек."
+
+msgid "Expected a list of rows."
+msgstr "Здесь должен быть список строк."
+
+msgid "Expected a settings row with known fields."
+msgstr "Проверьте названия полей в строке настроек."
+
+#, python-format
+msgid "Check the value or reference for %(fields)s."
+msgstr "Проверьте значения и ссылки в полях %(fields)s."
+
+#, python-format
+msgid "Missing required fields: %(fields)s."
+msgstr "Заполните обязательные поля %(fields)s."
+
+msgid "This file has two rows for the same item."
+msgstr "В файле две строки для одной записи."
+
+msgid "Referenced team, calendar, reply or topic not found."
+msgstr "Не удалось найти команду, календарь, шаблон ответа или направление, указанные в строке."
+
+msgid "Several records match this row. Give them distinct names first."
+msgstr "Этой строке соответствуют несколько записей. Сначала дайте им разные названия."
+
+msgid "Check the field values, times and unique names in this row."
+msgstr "Проверьте значения полей, формат времени и уникальность названий в этой строке."
+
+msgid "{duty_mention}, please take a look at this question."
+msgstr "{duty_mention}, посмотрите, пожалуйста, этот вопрос."
+
+msgid "Include {channel_link} in the reply, or leave the template empty to use the default link."
+msgstr "Добавьте в ответ {channel_link} или оставьте шаблон пустым, чтобы бот показал стандартную ссылку."
+
+#, python-format
+msgid "At %(days)s days the next cleanup would clear personal data on %(closed)s closed requests, remove text and display names from %(open_resolution)s open resolution requests, clear identifiers on %(episodes)s work periods and %(handovers)s handovers, and delete %(mirrors)s delivery records. Zero makes records eligible immediately. Slack messages, application logs and %(outcomes)s topic selections are outside this cleanup."
+msgstr "При сроке хранения %(days)s дн. ближайшая очистка затронет закрытые заявки (%(closed)s) и открытые заявки до решения (%(open_resolution)s). В закрытых будут очищены персональные данные, в открытых — текст и отображаемые имена. Удалятся идентификаторы в периодах работы (%(episodes)s) и передачах заявок (%(handovers)s), а также записи доставки (%(mirrors)s). При нулевом сроке очистка охватит и сегодняшние записи. Очистка не затронет сообщения в Slack, журналы приложения и записи о выборе тем (%(outcomes)s)."
+
+msgid "The deadline must be greater than zero. Set a positive team or global value."
+msgstr "Срок должен быть больше нуля. Исправьте его в настройках команды или в общих настройках."
+
+#, python-format
+msgid "Team %(team)s: %(message)s"
+msgstr "Команда %(team)s. %(message)s"
+
+msgid "Unanswered questions stay open unless automatic closing is enabled."
+msgstr "Заявки без ответа остаются открытыми, пока вы не включите автоматическое закрытие."
+
+msgid "Role"
+msgstr "Роль"
+
+msgid "Before"
+msgstr "Было"
+
+msgid "After"
+msgstr "Станет"
+
+msgid "Import team settings, topics, duty members and calendars from a version 2 or 3 file. Missing fields stay unchanged. A single error stops the entire import. Verify Google access separately."
+msgstr "Загрузите файл версии 2 или 3 с настройками команд, направлениями, дежурными и календарями. Поля, которых нет в файле, сохранят прежние значения. При любой ошибке весь импорт отменится. Доступ к Google проверьте отдельно."
+
+msgid "Nothing was saved. Check the rows below and preview the file again."
+msgstr "Изменения не сохранены. Проверьте строки ниже и повторите предпросмотр."
+
+msgid "Rows to correct"
+msgstr "Строки с ошибками"
+
+msgid "Unanswered questions stay open. Their deadline continues until an answer is received."
+msgstr "Заявки без ответа остаются открытыми. Срок идёт до ответа команды."
+
+msgid "We could not confirm the notification. Contact the team directly before trying again."
+msgstr "Не удалось подтвердить отправку уведомления. Перед повторной попыткой свяжитесь с командой напрямую."
+
+msgid "No request was created. Ask the team to check its deadlines and working hours."
+msgstr "Заявка не создана. Попросите команду проверить сроки и часы работы."
+
+#, python-format
+msgid "Delivery of request #%(id)s is unconfirmed. Call the bot again in this thread to check. Do not submit another request."
+msgstr "Доставка заявки №%(id)s не подтверждена. Вызовите бота ещё раз в этом треде, чтобы проверить статус. Не создавайте новую заявку."
+
+msgid "Close unanswered requests automatically"
+msgstr "Автоматически закрывать заявки без ответа"
+
+msgid "Sending"
+msgstr "Отправляется"
+
+msgid "Retry scheduled"
+msgstr "Запланирована повторная попытка"
+
+msgid "Delivery unconfirmed"
+msgstr "Доставка не подтверждена"
+
+msgid "Declined"
+msgstr "Отправка отклонена"
+
+msgid "The first row must include the Date, Role and Who columns."
+msgstr "В первой строке должны быть столбцы «Дата», «Роль» и «Кто»."
+
+msgid "This channel link is unavailable. Contact the team or choose another topic."
+msgstr "Ссылка на канал недоступна. Напишите команде напрямую или выберите другую тему."
+
+#, python-format
+msgid "Used by %(name)s. %(error)s"
+msgstr "Шаблон используется в «%(name)s». %(error)s"
+
+msgid "This thread already has an active request. Start a new thread to contact another team."
+msgstr "В этом треде уже есть активная заявка. Для обращения в другую команду начните новый тред."
+
+msgid "Effective work day start must be earlier than its end. Check team and global values."
+msgstr "Рабочий день должен начинаться раньше, чем заканчивается. Проверьте время в настройках команды и общих настройках."
+
+msgid "If the source is empty, remove its imported shifts. Manual assignments are kept."
+msgstr "Если источник пуст, удалить загруженные из него смены. Назначенные вручную смены останутся."
+
+msgid "No changes."
+msgstr "Изменений нет."
+
+msgid "If answered at the example time and nobody writes again, closing becomes eligible at"
+msgstr "Если ответить в указанное время и больше не писать в тред, заявку можно будет закрыть с"
+
+msgid "In solution mode this timer starts after resolution. In answer mode it starts after the last activity on an answered request. Zero closes them on the next check."
+msgstr "В режиме «После решения» отсчёт начинается с решения вопроса. В режиме «После ответа» — с последнего сообщения в заявке с ответом. При нуле заявка закроется при следующей проверке."
+
+msgid "No — keep unanswered questions open"
+msgstr "Нет, оставлять открытыми"
+
+msgid "Yes — close after inactivity"
+msgstr "Да, закрывать после периода бездействия"
+
+msgid "Use a role of up to 32 ASCII letters, digits, hyphens or underscores."
+msgstr "В роли допускается до 32 символов. Используйте латинские буквы, цифры, дефис и подчёркивание."
+
+msgid "Use date, role, and slack_user_id or display_name column headings without duplicates."
+msgstr "Укажите заголовки date и role, а также slack_user_id или display_name. Названия столбцов не должны повторяться."
+
+msgid "This duty officer is inactive."
+msgstr "Этот дежурный отключён."
+
+msgid "This shift belongs to a synchronized source. Use the schedule cell to replace it manually."
+msgstr "Эта смена загружена из внешнего источника. Замените дежурного вручную в ячейке графика."
+
+msgid "The number of cells must match the column headings."
+msgstr "В строке должно быть столько же ячеек, сколько заголовков."
+
+msgid "Delivery is unconfirmed. Check the message metadata before taking action. Do not resend."
+msgstr "Доставка не подтверждена. Сверьте метаданные сообщения в Slack. Не отправляйте его повторно."
+
+msgid "Slack declined delivery. Check access and retry only the declined notification."
+msgstr "Slack отклонил отправку. Проверьте доступ и повторите только отклонённую отправку."
+
+msgid "Check the saved channel, thread and deadline against the request. Only retry a notification Slack explicitly declined."
+msgstr "Адрес или срок в уведомлении отличается от данных заявки. Проверьте канал, тред и срок. Не отправляйте сообщение повторно, если Slack уже принял его или результат неизвестен."
+
+msgid "No shifts found. To remove shifts from this source, confirm an empty schedule."
+msgstr "Смены не найдены. Чтобы удалить смены из этого источника, подтвердите, что график пуст."
+
+msgid "Check the start and end dates of this event."
+msgstr "Проверьте даты начала и окончания события."
+
+#, python-format
+msgid "%(calendar)s, event %(number)s"
+msgstr "%(calendar)s, событие №%(number)s"
+
+#, python-format
+msgid "Check the Slack ID or email in event %(number)s of %(calendar)s."
+msgstr "Проверьте ID участника Slack или почту в событии №%(number)s календаря «%(calendar)s»."
+
+#, python-format
+msgid "duplicate date and role (%(day)s %(role)s)"
+msgstr "дата и роль повторяются (%(day)s, %(role)s)"
+
+#, python-format
+msgid "Two roles share a key. The first occurrence is at %(location)s."
+msgstr "После приведения к одному формату роли совпадают. Первое совпадение — %(location)s."
+
+#, python-format
+msgid "This date and role also appear on line %(line)s."
+msgstr "Дата и роль повторяются. Первое совпадение в строке %(line)s."
+
+#, python-format
+msgid "Missing column headings: %(headers)s."
+msgstr "Отсутствуют заголовки столбцов %(headers)s."
+
+msgid "Check the duty directory or enter the person's Slack member ID."
+msgstr "Проверьте справочник дежурных или укажите ID участника Slack."
+
+msgid "Incomplete source read. No shifts were saved. Existing assignments were preserved."
+msgstr "Не удалось прочитать все данные. График остался без изменений."

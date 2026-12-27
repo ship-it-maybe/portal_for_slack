@@ -75,7 +75,7 @@ class SyncStatus:
             "credentials_missing": _("Google connection is not configured. Ask the installation administrator."),
             "success": _("Complete source read."),
             "partial": _(
-                "Incomplete source read. No shifts were saved; existing assignments were preserved."
+                "Incomplete source read. No shifts were saved. Existing assignments were preserved."
             ),
             "failed": _(
                 "Source could not be read. Check Google access and connection settings; existing shifts were preserved."

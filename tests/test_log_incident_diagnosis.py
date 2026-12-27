@@ -15,6 +15,7 @@ import pytest
 from django.utils import timezone
 
 from core.models import Request, RequestStatus, Team
+from core.services.log_redact import pseudonymize
 
 pytestmark = pytest.mark.django_db
 
@@ -101,7 +102,7 @@ def test_inactive_team_logs_reason(app_logs):
     assert "qa" in app_logs.text
 
 
-def test_rate_limit_logs_reason_with_user(app_logs):
+def test_rate_limit_logs_reason_with_pseudonym(app_logs):
     """Rate limiting must be visible even though no request is created."""
     from bolt.handlers import trigger_message
 
@@ -118,17 +119,21 @@ def test_rate_limit_logs_reason_with_user(app_logs):
         )
 
     assert "rate limit" in app_logs.text.lower()
-    assert "U1" in app_logs.text
+    assert "U1" not in app_logs.text
+    assert f"user={pseudonymize('U1')}" in app_logs.text
+    assert "trigger=qa" in app_logs.text
 
 
-def test_unknown_trigger_logs_the_word(app_logs):
+def test_unknown_trigger_logs_event_without_free_text(app_logs):
     from bolt.handlers import trigger_message
 
     _team(trigger="qa")
     trigger_message.handle_message(_message_event("!nosuch привет"), MagicMock())
 
     assert "unknown trigger" in app_logs.text.lower()
-    assert "nosuch" in app_logs.text
+    assert "nosuch" not in app_logs.text
+    assert "привет" not in app_logs.text
+    assert "event=trigger:C_SRC:100.2" in app_logs.text
 
 
 def test_internal_card_post_failure_names_team_and_channel(app_logs):

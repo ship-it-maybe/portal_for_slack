@@ -27,7 +27,9 @@ def team(request, monkeypatch):
 
 
 @pytest.mark.parametrize("direct", [False, True])
-@pytest.mark.parametrize("channel,body", [("", "Go to {channel_link}"), ("C123", "Elsewhere"), ("https://help", ""), ("help-desk", "")])
+@pytest.mark.parametrize("channel,body", [
+    ("", "Go to {channel_link}"), ("C123", "Elsewhere"), ("https://help", ""), ("help-desk", ""),
+])
 def test_channel_action_requires_a_visible_destination(team, admin_client, direct, channel, body):
     data = {"name": "Send here", "outcome_type": "stub_link", "target_channel_id": channel, "new_template_text": body}
     if direct:
@@ -95,7 +97,9 @@ def test_ready_channel_matches_preview_with_a_visible_link_even_for_an_old_templ
     assert not Request.objects.exists()
 
 
-@pytest.mark.parametrize("text", ["Help", "Help <@UOLD> <!channel>", "Help {duty_mention}", "{duty_mention} Help {duty_mention}"])
+@pytest.mark.parametrize("text", [
+    "Help", "Help <@UOLD> <!channel>", "Help {duty_mention}", "{duty_mention} Help {duty_mention}",
+])
 def test_one_real_duty_notification_per_submission_matches_preview(team, text):
     path = IntakePath.objects.create(
         team=team, name="Duty", outcome_type="duty_ping", duty_role="editor",

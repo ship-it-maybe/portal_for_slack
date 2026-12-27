@@ -5,8 +5,8 @@
   <tbody>{% for change in report.changes %}
     <tr data-before-source="{{ change.before_source }}" data-after-source="{{ change.after_source }}">
       <td>{{ change.date }}</td><td>{{ change.role }}</td>
-      <td>{{ change.before|default:"—" }}{% if change.before_member %} · {{ change.before_member }}{% endif %} {% if change.before_source %}({{ change.before_source }}){% endif %}</td>
-      <td>{{ change.after|default:"—" }}{% if change.after_member %} · {{ change.after_member }}{% endif %} {% if change.after_source %}({{ change.after_source }}){% endif %}</td>
+      <td>{% include "admin/analytics/_duty_change_value.html" with name=change.before member=change.before_member source=change.before_source only %}</td>
+      <td>{% include "admin/analytics/_duty_change_value.html" with name=change.after member=change.after_member source=change.after_source only %}</td>
     </tr>
   {% endfor %}</tbody>
 </table>

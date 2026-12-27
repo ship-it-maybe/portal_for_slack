@@ -199,13 +199,13 @@ def collect_health_issues(*, now: datetime | None = None) -> list[HealthIssue]:
     for key, condition, instruction in (
         ("sla_delivery_unconfirmed", Q(status="uncertain") | Q(
             status="sending", claimed_at__lte=now - STALE_AFTER,
-        ), _("Delivery is unconfirmed. Reconcile the stored message metadata; do not resend.")),
+        ), _("Delivery is unconfirmed. Check the message metadata before taking action. Do not resend.")),
         ("sla_delivery_declined", Q(status="failed"), _(
-            "Slack declined delivery. Repair access, then explicitly retry the declined receipt."
+            "Slack declined delivery. Check access and retry only the declined notification."
         )),
         ("sla_delivery_stale", ~Q(deadline=F("request__sla_deadline")) | stale_destination, _(
-            "The notification snapshot differs from the current request. Verify the stored destination and deadline "
-            "before recovery; do not resend a confirmed or unconfirmed notification."
+            "Check the saved channel, thread and deadline against the request. "
+            "Only retry a notification Slack explicitly declined."
         )),
     ):
         affected = receipts.filter(condition)

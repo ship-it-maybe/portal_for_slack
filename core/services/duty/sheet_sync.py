@@ -422,10 +422,7 @@ def sync_team_sheet(team: Team, *, allow_empty: bool = False) -> SheetSyncReport
     available, rows = _read_rows_expanded(text)
     required_missing = {"date", "role", "who"} - available
     if required_missing:
-        report.add_issue(
-            f"required columns not found: {', '.join(sorted(required_missing))} "
-            "(supported headers: Дата/date, Роль/role, Кто/who)"
-        )
+        report.add_issue(_("Missing column headings: %(headers)s.") % {"headers": ", ".join(sorted(required_missing))})
         return report
 
     desired: dict[tuple[date, str], DutyMember] = {}
@@ -448,17 +445,19 @@ def sync_team_sheet(team: Team, *, allow_empty: bool = False) -> SheetSyncReport
             report.add_issue(f"{line_no}: {exc}")
             continue
         if (day, role) in desired:
-            report.add_issue(f"{line_no}: duplicate date and role ({day} {role})")
+            report.add_issue(f"{line_no}: " + _("duplicate date and role (%(day)s %(role)s)") % {
+                "day": day, "role": role,
+            })
             continue
 
         member = _resolve_who(team, who_raw, report, line_no)
         if member is None:
             report.issues.append(
-                f"{line_no}: No unique duty officer could be resolved. Check the directory or use a Slack ID."
+                f"{line_no}: " + _("Check the duty directory or enter the person's Slack member ID.")
             )
             continue
         if not member.is_active:
-            report.add_issue(f"{line_no}: duty officer is inactive")
+            report.add_issue(f"{line_no}: " + _("This duty officer is inactive."))
             continue
         desired[(day, role)] = member
 
@@ -466,10 +465,9 @@ def sync_team_sheet(team: Team, *, allow_empty: bool = False) -> SheetSyncReport
     if not report.errors and not desired and not allow_empty and DutyRosterEntry.objects.filter(
         team=team, source=DutyRosterEntrySource.SHEET,
     ).exists():
-        report.add_issue(
-            "Empty source: existing shifts were preserved. "
-            "Explicitly confirm an empty schedule to remove imported shifts."
-        )
+        report.add_issue(_(
+            "No shifts found. To remove shifts from this source, confirm an empty schedule."
+        ))
     if report.errors:
         return report
     with transaction.atomic():

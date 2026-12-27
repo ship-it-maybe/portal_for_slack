@@ -51,7 +51,10 @@ def _submit(team, client, *, channel="C_SOURCE", root="100.0", destination=None)
 
 
 @pytest.mark.parametrize("delay", [119, 120, 121])
-@pytest.mark.parametrize("error", [TimeoutError(), {"ok": True}, SlackApiError("ambiguous", {"error": "internal_error"})])
+@pytest.mark.parametrize("error", [
+    TimeoutError(), {"ok": True}, {"ok": True, "ts": "unknown"},
+    {"ok": True, "ts": "300.1", "channel": "COTHER"}, SlackApiError("ambiguous", {"error": "internal_error"}),
+])
 def test_unknown_result_never_expires_into_a_second_card(slack, team, delay, error):
     slack.chat_postMessage.side_effect = [error, {"ok": True, "ts": "300.2"}]  # A second call would succeed.
     _submit(team, slack)
@@ -80,7 +83,9 @@ def test_rejected_submission_can_be_corrected_and_retried(team, slack):
     assert RequestEpisode.objects.count() == 1
 
 
-@pytest.mark.parametrize("problem", ["none", "other_bot", "duplicate", "incomplete", "unavailable", "wrong_channel"])
+@pytest.mark.parametrize("problem", [
+    "none", "other_bot", "duplicate", "incomplete", "unavailable", "wrong_channel", "read_error",
+])
 def test_repeat_checks_the_original_card_without_reposting(slack, team, problem):
     slack.chat_postMessage.side_effect = [TimeoutError()]
     _submit(team, slack)
@@ -96,7 +101,9 @@ def test_repeat_checks_the_original_card_without_reposting(slack, team, problem)
         slack.conversations_history.side_effect = TimeoutError()
     if problem == "wrong_channel":
         matches.clear()
-    slack.conversations_history.return_value = {"messages": matches, "has_more": problem == "incomplete"}
+    slack.conversations_history.return_value = {
+        "ok": problem != "read_error", "messages": matches, "has_more": problem == "incomplete",
+    }
     Team.objects.filter(pk=team.pk).update(internal_channel_id="C2222222222")
     event = {"ts": "102.1", "thread_ts": "100.0", "channel": "C_SOURCE", "user": "U1"}
     trigger_message._serve_trigger(event, ParsedTrigger(team.trigger, ""), slack, "retry-original")

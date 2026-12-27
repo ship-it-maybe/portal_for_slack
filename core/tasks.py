@@ -21,8 +21,6 @@ from core.models import (
     MirrorTextStatus,
     ProcessedEvent,
     Request,
-    RequestEpisode,
-    RequestHandover,
     RequestStatus,
     Team,
 )
@@ -30,6 +28,7 @@ from core.services.i18n import bot_language
 from core.services.idempotency import conditional_update
 from core.services.internal_card_status import card_fallback_text, sync_internal_card_reactions
 from core.services.request_episodes import end_open_episode
+from core.services.retention import ExpiredData
 from core.services.settings_resolver import (
     get_auto_close_clarify_hours,
     get_auto_close_hours,
@@ -215,12 +214,8 @@ def retention_tick() -> None:
     """Remove expired personal data and delivery records."""
     threshold = timezone.now() - timedelta(days=get_retention_days())
 
-    old_closed = Request.objects.filter(
-        status=RequestStatus.CLOSED,
-        closed_at__lte=threshold,
-    ).filter(~Q(question_text="") | ~Q(question_addition="") | ~Q(author_user_id=""))
-
-    updated = old_closed.update(
+    expired = ExpiredData(threshold)
+    updated = expired.closed.update(
         question_text="",
         question_addition="",
         requested_by_user_id="",
@@ -236,22 +231,15 @@ def retention_tick() -> None:
     logger.info("retention: PII cleared for %s requests", updated)
 
     # Clear actor IDs with request data while retaining anonymous timing history.
-    RequestEpisode.objects.filter(
-        request__status=RequestStatus.CLOSED,
-        request__closed_at__lte=threshold,
-    ).exclude(actor_user_id="", ended_by_user_id="").update(actor_user_id="", ended_by_user_id="")
-    RequestHandover.objects.filter(
-        request__status=RequestStatus.CLOSED, request__closed_at__lte=threshold,
-    ).exclude(assignee_user_id="").update(assignee_user_id="", previous_user_id="")
-    # Keep the minimum routing identity of unresolved requests, never old free text indefinitely.
-    Request.objects.filter(
-        resolution_workflow=True, status=RequestStatus.OPEN, created_at__lte=threshold,
-    ).exclude(question_text="", question_addition="", requested_by_user_id="", author_name="").update(
+    expired.episodes.update(actor_user_id="", ended_by_user_id="")
+    expired.handovers.update(assignee_user_id="", previous_user_id="")
+    # Preserve the routing identity of unresolved requests.
+    expired.open_resolution.update(
         question_text="", question_addition="", requested_by_user_id="", author_name="", duty_user_name="",
     )
 
     RETENTION_DELETE_CHUNK_SIZE = 1000
-    stale_qs = MirrorEvent.objects.filter(request__closed_at__lte=threshold)
+    stale_qs = expired.mirrors
     while True:
         chunk_ids = list(
             stale_qs.values_list("id", flat=True)[:RETENTION_DELETE_CHUNK_SIZE]

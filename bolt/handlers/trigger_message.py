@@ -108,10 +108,12 @@ def _serve_trigger(event: dict, parsed: ParsedTrigger, client: WebClient, event_
     root_ts = event.get("thread_ts") or ts
     ephemeral_ts = _ephemeral_thread_ts(event)
 
+    known_trigger = "-"
+
     def log_skip(reason: str) -> None:
         logger.info(
-            "trigger not served: reason=%s ch=%s user=%s event=%s",
-            reason, channel_id, pseudonymize(user_id), event_key,
+            "trigger not served: reason=%s ch=%s user=%s event=%s trigger=%s",
+            reason, channel_id, pseudonymize(user_id), event_key, known_trigger,
         )
 
     # Only the worker that claimed the event can post the prompt.
@@ -121,6 +123,7 @@ def _serve_trigger(event: dict, parsed: ParsedTrigger, client: WebClient, event_
 
     try:
         team = Team.objects.get(trigger=parsed.trigger)
+        known_trigger = team.trigger
     except Team.DoesNotExist:
         # Treat unknown words in the middle of a sentence as prose so replies still reach the team.
         if not parsed.at_start:

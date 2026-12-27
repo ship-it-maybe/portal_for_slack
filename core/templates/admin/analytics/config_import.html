@@ -23,7 +23,7 @@ doesn't, and the operator edits the source file to fix it.
 {% block content %}
 <h1>{% translate "Configuration — import from a JSON file" %}</h1>
 <p class="help">
-  {% translate "This page exports or imports configuration for all teams. Upload a previously exported JSON file and review the changes before applying them." %}
+  {% translate "Import team settings, topics, duty members and calendars from a version 2 or 3 file. Missing fields stay unchanged. A single error stops the entire import. Verify Google access separately." %}
 </p>
 
 <form class="scb-workflow-form" method="post">
@@ -40,6 +40,7 @@ doesn't, and the operator edits the source file to fix it.
 {% if applied %}
 <div class="module isi-summary">
   <h2>{% translate "Import complete" %}</h2>
+  {% if not report.created and not report.updated %}<p>{% translate "No changes." %}</p>{% endif %}
   <div class="scb-panel-body">
     <ul>
       {% for model_name, n in report.created.items %}
@@ -50,16 +51,6 @@ doesn't, and the operator edits the source file to fix it.
       {% endfor %}
     </ul>
   </div>
-  {% if report.row_errors %}
-  <p class="scb-panel-body" style="padding-top:0; padding-bottom:4px;"><strong>{% translate "Rows skipped (not saved):" %}</strong></p>
-  <table class="scb-report-table"><thead><tr><th>{% translate "Model" %}</th><th>#</th><th>{% translate "Problem" %}</th></tr></thead>
-    <tbody>
-    {% for err in report.row_errors %}
-    <tr><td>{{ err.model }}</td><td>{{ err.index }}</td><td>{{ err.message }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
 </div>
 {% endif %}
 
@@ -78,10 +69,11 @@ doesn't, and the operator edits the source file to fix it.
   <div class="scb-panel-body">
     {% if report.blocked %}
     <p class="errornote">
-      {% translate "Some references could not be resolved — fix the source file (see the list below) and preview again. Nothing was saved." %}
+      {% translate "Nothing was saved. Check the rows below and preview the file again." %}
     </p>
     {% else %}
     <p><strong>{% translate "Preview only: no changes have been saved." %}</strong></p>
+    {% if not report.created and not report.updated %}<p>{% translate "No changes." %}</p>{% endif %}
     {% endif %}
     <ul>
       {% for model_name, n in report.created.items %}
@@ -93,11 +85,11 @@ doesn't, and the operator edits the source file to fix it.
     </ul>
   </div>
   {% if report.row_errors %}
-  <p class="scb-panel-body" style="padding-top:0; padding-bottom:4px;"><strong>{% translate "Problems (these rows won't be saved):" %}</strong></p>
+  <p class="scb-panel-body" style="padding-top:0; padding-bottom:4px;"><strong>{% translate "Rows to correct" %}</strong></p>
   <table class="scb-report-table"><thead><tr><th>{% translate "Model" %}</th><th>#</th><th>{% translate "Problem" %}</th></tr></thead>
     <tbody>
     {% for err in report.row_errors %}
-    <tr><td>{{ err.model }}</td><td>{{ err.index }}</td><td>{{ err.message }}</td></tr>
+    <tr><td>{{ err.model }}</td><td>{{ err.index|add:"1" }}</td><td>{{ err.message }}</td></tr>
     {% endfor %}
     </tbody>
   </table>
@@ -107,7 +99,7 @@ doesn't, and the operator edits the source file to fix it.
   <table class="scb-report-table"><thead><tr><th>{% translate "Model" %}</th><th>#</th><th>{% translate "Reference" %}</th></tr></thead>
     <tbody>
     {% for err in report.unresolved_refs %}
-    <tr><td>{{ err.model }}</td><td>{{ err.index }}</td><td>{{ err.message }}</td></tr>
+    <tr><td>{{ err.model }}</td><td>{{ err.index|add:"1" }}</td><td>{{ err.message }}</td></tr>
     {% endfor %}
     </tbody>
   </table>
@@ -119,6 +111,13 @@ doesn't, and the operator edits the source file to fix it.
   {% csrf_token %}
   <input type="hidden" name="stage" value="apply">
   <textarea name="raw_text" style="display:none">{{ raw_text }}</textarea>
+  {% if report.retention %}
+  <p>{{ report.retention }}</p>
+  <p><label>
+    <input type="checkbox" name="confirm_retention" value="{{ report.retention.days }}" required>
+    {% translate "I understand what the next cleanup will remove." %}
+  </label></p>
+  {% endif %}
   <button type="submit" class="button default">{% translate "Import changes" %}</button>
 </form>
 {% endif %}

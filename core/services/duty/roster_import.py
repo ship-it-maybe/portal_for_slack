@@ -67,7 +67,7 @@ def _role_key(raw: str | None, seen: dict[str, tuple[str, str]], location: str) 
     role = _normalize_role(raw)
     name = (raw or "").strip().lower() or "default"
     if role in seen and seen[role][0] != name:
-        raise ValueError(translate("Role names collapse to the same key; first seen at %(location)s.") % {
+        raise ValueError(translate("Two roles share a key. The first occurrence is at %(location)s.") % {
             "location": seen[role][1],
         })
     seen.setdefault(role, (name, location))
@@ -171,7 +171,7 @@ def import_roster_csv(
                     key = (_parse_date(row.get("date")), _role_key(row.get("role"), role_names, str(line_no)))
                     if key in seen:
                         raise ValueError(translate(
-                            "Duplicate date and role; first seen on line %(line)s."
+                            "This date and role also appear on line %(line)s."
                         ) % {"line": seen[key]})
                     seen[key] = line_no
                     _entry, created = _apply_row(team, row)

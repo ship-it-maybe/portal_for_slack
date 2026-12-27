@@ -25,7 +25,8 @@ def teams(monkeypatch):
     monkeypatch.setattr(rate_limit, "_default", rate_limit.RateLimiter())
     return tuple(
         Team.objects.create(
-            trigger=name, internal_channel_id=channel, created_by="test", language="en", rate_limit_per_user_per_min=limit,
+            trigger=name, internal_channel_id=channel, created_by="test",
+            language="en", rate_limit_per_user_per_min=limit,
         ) for name, channel, limit in [("alpha", "C01", 5), ("beta", "C02", 1)]
     )
 
