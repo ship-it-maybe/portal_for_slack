@@ -841,6 +841,12 @@ class _ZoneOutcomeFormBase(forms.ModelForm):
             cleaned["template"] = template
         return cleaned
 
+    def _post_clean(self) -> None:
+        # Django omits invalid fields when building the instance. Validating
+        # that incomplete link would show a second error for the same input.
+        if "target_channel_id" not in self.errors:
+            super()._post_clean()  # type: ignore[misc]  # This ModelForm hook is absent from django-stubs.
+
 
 class ZoneCreateForm(_ZoneOutcomeFormBase):
     class Meta:

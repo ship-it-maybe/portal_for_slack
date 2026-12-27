@@ -26,6 +26,20 @@ def team(request, monkeypatch):
         )
 
 
+@pytest.mark.parametrize("channel", ["https://example.org/docs", "help-desk"])
+def test_channel_error_appears_once_and_keeps_the_input(team, admin_client, channel):
+    url = reverse("admin:intake_tree_add_path") + f"?team={team.pk}"
+    response = admin_client.post(url, {
+        "team": team.pk, "routing_mode": "direct", "name": "Other channel",
+        "outcome_type": "stub_link", "target_channel_id": channel, "show_errors": "inline",
+    }, HTTP_ACCEPT_LANGUAGE="en")
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert f'value="{channel}"' in html
+    assert html.count("Enter a Slack channel ID such as C0123ABCDEF.") == 1
+    assert not IntakePath.objects.exists()
+
+
 @pytest.mark.parametrize("direct", [False, True])
 @pytest.mark.parametrize("channel,body", [
     ("", "Go to {channel_link}"), ("C123", "Elsewhere"), ("https://help", ""), ("help-desk", ""),
