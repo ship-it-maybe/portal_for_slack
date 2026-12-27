@@ -786,13 +786,13 @@ def test_long_similar_topic_names_get_distinct_valid_template_keys():
 ])
 def test_import_rejects_bad_destinations_without_truncating_or_overwriting(action, value):
     team = _team()
-    apply_import(team, [_row("Вопрос,,Help,stub_link,CVALID,Original")], dry_run=False)
+    apply_import(team, [_row("Вопрос,,Help,stub_link,CVALID,Original {channel_link}")], dry_run=False)
     zone = Zone.objects.get(team=team, name="Help")
     for dry_run in (True, False):
         report = apply_import(team, [_row(f"Вопрос,,Help,{action},{value},Changed")], dry_run=dry_run)
         assert len(report.row_errors) == 1
         zone.refresh_from_db()
-        assert zone.target_channel_id == "CVALID" and zone.template.text == "Original"
+        assert zone.target_channel_id == "CVALID" and zone.template.text == "Original {channel_link}"
 
 
 @pytest.mark.parametrize("target", ["C01234567", "#help-desk", "hr_support", "<#C123|help>"])
@@ -810,3 +810,13 @@ def test_legacy_channel_reference_still_validates_but_url_does_not(target):
         path.full_clean()
     path.is_active = False
     path.full_clean()
+
+
+def test_import_can_turn_a_channel_link_into_a_saved_reply():
+    team = _team()
+    apply_import(team, [_row("Вопрос,,Help,stub_link,C123,See {channel_link}")], dry_run=False)
+    result = apply_import(team, [_row("Вопрос,,Help,suggest,,See the docs")], dry_run=False)
+    assert not result.row_errors
+    zone = Zone.objects.get(team=team, name="Help")
+    assert zone.outcome_type == ZoneOutcomeType.SUGGEST
+    assert zone.template.text == "See the docs"

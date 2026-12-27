@@ -47,6 +47,7 @@ from core.models import (
     ZoneOutcomeType,
 )
 from core.services.duty.roster import get_roster_duty
+from core.services.idempotency import mark_processed
 from core.services.i18n import activate_team_language
 from core.services.intake import (
     format_duty_mention,
@@ -558,11 +559,11 @@ def handle_intake_path_submit(ack: Ack, body: dict, view: dict, client: WebClien
             )
             return
         ack()
-        _send_instant_outcome(client, team, payload, path, None)
+        _send_instant_outcome(client, team, payload, path, None, view_id=view.get("id", ""))
         return
 
     if len(zones) == 1:
-        _submit_for_zone(ack, client, team, next_payload, path, zones[0])
+        _submit_for_zone(ack, client, team, next_payload, path, zones[0], view_id=view.get("id", ""))
         return
 
     ack(
@@ -613,7 +614,7 @@ def handle_intake_zone_submit(ack: Ack, body: dict, view: dict, client: WebClien
         ack(response_action="errors", errors={INTAKE_ZONE_BLOCK: _("Choose an option.")})
         return
 
-    _submit_for_zone(ack, client, team, payload, path, zone)
+    _submit_for_zone(ack, client, team, payload, path, zone, view_id=view.get("id", ""))
 
 
 @retriable_db(label="create_request.department_options")
@@ -631,6 +632,8 @@ def _submit_for_zone(
     payload: dict,
     path: IntakePath,
     zone: Zone,
+    *,
+    view_id: str = "",
 ) -> None:
     """A destination can end intake immediately or open the request form."""
     if needs_request(zone.outcome_type):
@@ -649,7 +652,7 @@ def _submit_for_zone(
         return
 
     ack()
-    _send_instant_outcome(client, team, payload, path, zone)
+    _send_instant_outcome(client, team, payload, path, zone, view_id=view_id)
 
 
 def _resolve_duty_mention(team: Team, source: Zone | IntakePath) -> str:
@@ -691,10 +694,16 @@ def _send_instant_outcome(
     payload: dict,
     path: IntakePath,
     zone: Zone | None,
+    *,
+    view_id: str = "",
 ) -> None:
     """Claim the outcome before sending a link, suggestion or on-call mention."""
     author = payload.get("author", "")
     outcome_owner: Zone | IntakePath = zone if zone is not None else path
+    if outcome_owner.outcome_type == ZoneOutcomeType.DUTY_PING:
+        submission = view_id or payload.get("prompt_ts") or payload["invocation_ts"]
+        if not mark_processed(f"intake-ping:{team.pk}:{path.pk}:{zone.pk if zone else 0}:{payload['channel']}:{submission}"):
+            return
     try:
         _create_intake_outcome_log(
             team=team,
@@ -721,22 +730,19 @@ def _send_instant_outcome(
         outcome, duty_mention=duty_mention, user=user_link, resolution_workflow=team.resolution_workflow,
     )
     text = reply.text
+    if reply.notification:
+        try:
+            response = single_attempt(client).chat_postMessage(
+                channel=payload["channel"], thread_ts=payload["thread_ts"],
+                text=reply.notification, unfurl_links=False, unfurl_media=False,
+            )
+            receipt = response.get("ts")
+            if response.get("ok") is False or not isinstance(receipt, str) or not receipt.strip():
+                raise ValueError("missing notification receipt")
+        except (SlackApiError, SlackRequestError, OSError, ValueError) as exc:
+            logger.warning("duty notification unconfirmed team=%s error=%s", team.pk, type(exc).__name__)
+            text = _("We could not confirm the notification. Contact the team directly before trying again.")
     if team.resolution_workflow:
-        if reply.notification:
-            try:
-                client.chat_postMessage(
-                    channel=payload["channel"],
-                    thread_ts=payload["thread_ts"],
-                    text=reply.notification,
-                    unfurl_links=False,
-                    unfurl_media=False,
-                )
-            except SlackApiError as exc:
-                logger.warning("intake duty notification failed: %s", exc.response.get("error"))
-                _notify_author_failure(
-                    client, payload, _("The duty notification could not be delivered. Try again.")
-                )
-                return
         blocks = ephemeral.build_create_prompt(
             team.trigger, _wizard_root_payload(payload), prefix=get_trigger_prefix(team)
         )
@@ -1088,7 +1094,7 @@ def _process_create(
         return
 
     ts = resp.get("ts")
-    if not isinstance(ts, str) or not ts.strip():
+    if resp.get("ok") is False or not isinstance(ts, str) or not ts.strip():
         _unconfirmed_card(client, payload, req, "missing_message_timestamp")
         return
 

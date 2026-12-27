@@ -87,7 +87,7 @@ def test_zone_mirror_needs_no_extra_fields():
     z.clean()  # no extra fields are required
 
 
-def test_zone_stub_link_requires_channel_or_template_placeholder():
+def test_zone_stub_link_requires_channel():
     z = Zone(team=_team(), name="z", outcome_type=ZoneOutcomeType.STUB_LINK)
     with pytest.raises(ValidationError):
         z.clean()
@@ -96,15 +96,18 @@ def test_zone_stub_link_requires_channel_or_template_placeholder():
 def test_zone_stub_link_ok_with_target_channel():
     z = Zone(
         team=_team(), name="z", outcome_type=ZoneOutcomeType.STUB_LINK,
-        target_channel_id="C_ANALYTICS",
+        target_channel_id="C123ANALYTICS",
     )
     z.clean()
 
 
-def test_zone_stub_link_ok_with_template_channel_link_placeholder():
+def test_channel_placeholder_cannot_supply_a_missing_target():
     t = _team()
     tmpl = _template(t, text="see {channel_link} for details")
     z = Zone(team=t, name="z", outcome_type=ZoneOutcomeType.STUB_LINK, template=tmpl)
+    with pytest.raises(ValidationError):
+        z.clean()
+    z.target_channel_id = "C123"
     z.clean()
 
 

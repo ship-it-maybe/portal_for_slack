@@ -1472,6 +1472,7 @@ class IntakeTemplate(models.Model):
         super().clean()
         from core.services.intake import (
             MAX_TEMPLATE_TEXT_LENGTH,
+            validate_link_template,
             validate_template_placeholders,
         )
 
@@ -1488,6 +1489,7 @@ class IntakeTemplate(models.Model):
                 }
             )
         validate_template_placeholders(self.text)
+        validate_link_template(self)
 
     def __str__(self) -> str:
         # Cheap to add: a text preview right in the "Outcome template"

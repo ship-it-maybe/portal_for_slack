@@ -423,8 +423,9 @@ def test_instant_outcome_duty_ping_with_roster_duty_has_exactly_one_mention():
 
     create_request.handle_intake_zone_submit(ack, {}, view, client)
 
-    text = client.chat_update.call_args.kwargs["text"]
-    assert text.count("<@U_DUTY>") == 1
+    client.chat_postMessage.assert_called_once()
+    assert client.chat_postMessage.call_args.kwargs["text"].count("<@U_DUTY>") == 1
+    assert "<@" not in client.chat_update.call_args.kwargs["text"]
     log = IntakeOutcomeLog.objects.get(team=team)
     assert log.outcome_type == ZoneOutcomeType.DUTY_PING
 
@@ -448,7 +449,8 @@ def test_instant_outcome_duty_ping_without_duty_falls_back_gracefully():
 
     text = client.chat_update.call_args.kwargs["text"]
     assert "<@" not in text
-    assert "дежурный не назначен" in text
+    assert "Дежурный не найден" in text
+    client.chat_postMessage.assert_not_called()
 
 
 def test_instant_outcome_suggest_renders_template_with_user_link():

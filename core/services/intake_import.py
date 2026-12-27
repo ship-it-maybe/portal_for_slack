@@ -98,7 +98,7 @@ MAPPING_EXAMPLES: tuple[tuple[Any, ZoneOutcomeType], ...] = (
 EXAMPLE_CSV = (
     "path_name,path_description,zone_name,outcome_type,role_or_channel,template_text\r\n"
     "IT support,Access and equipment requests,"
-    "Account access,stub_link,it-access,\r\n"
+    "Account access,stub_link,C0123ABCDEF,\r\n"
     ",,Broken equipment,duty_ping,it-oncall,\r\n"
     "HR support,Vacation and document requests,Time off,duty_ping,hr-oncall,"
     "We start a thread and mention {duty_mention}\r\n"
@@ -280,7 +280,10 @@ def _reply_for_zone(zone: Zone, text: str, used_keys: set[str]) -> IntakeTemplat
     current = zone.template
     if current is not None and current.team_id == zone.team_id:
         if current.text == text or (
-            not current.zones.exclude(pk=zone.pk).exists() and not current.intake_paths.exists()
+            not current.zones.exclude(pk=zone.pk).exists()
+            and not current.intake_paths.exists()
+            and not (zone.outcome_type != ZoneOutcomeType.STUB_LINK
+                     and current.zones.filter(outcome_type=ZoneOutcomeType.STUB_LINK).exists())
         ):
             return current
 

@@ -68,6 +68,7 @@ from core.services.intake import (
     instant_reply,
     request_duty_role,
     resolve_outcome,
+    valid_channel_target,
     validate_template_placeholders,
 )
 from core.services.intake_import import (
@@ -808,6 +809,14 @@ class _ZoneOutcomeFormBase(forms.ModelForm):
     def clean(self) -> dict[str, Any]:
         cleaned = super().clean() or self.cleaned_data
         if self.errors:
+            return cleaned
+        target = cleaned.get("target_channel_id") or ""
+        if (cleaned.get("outcome_type") == ZoneOutcomeType.STUB_LINK
+                and target and "target_channel_id" in self.changed_data
+                and not valid_channel_target(target, allow_legacy=False)):
+            self.add_error("target_channel_id", _(
+                "Enter a Slack channel ID such as C0123ABCDEF. Put web links in the reply text."
+            ))
             return cleaned
         new_text = (cleaned.get("new_template_text") or "").strip()
         existing = cleaned.get("template")

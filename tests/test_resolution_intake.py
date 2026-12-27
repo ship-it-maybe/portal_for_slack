@@ -242,7 +242,7 @@ def test_non_ticket_route_explains_result_and_allows_reselection(monkeypatch):
         trigger="advice", internal_channel_id="C_TEAM", created_by="test", resolution_workflow=True, language="en"
     )
     path = IntakePath.objects.create(
-        team=team, name="Other team", outcome_type=ZoneOutcomeType.STUB_LINK, target_channel_id="C_OTHER"
+        team=team, name="Other team", outcome_type=ZoneOutcomeType.STUB_LINK, target_channel_id="C123OTHER"
     )
     client = MagicMock()
     monkeypatch.setattr(create_request, "fetch_user_display_name", lambda *a: "Caller")
@@ -309,6 +309,7 @@ def test_duty_notification_matches_preview_and_mentions_replacement(monkeypatch,
     shift.member = replacement
     shift.save()
     client = MagicMock()
+    client.chat_postMessage.return_value = {"ok": True, "ts": "2.2"}
     monkeypatch.setattr(create_request, "fetch_user_display_name", lambda *a: "Caller")
     payload = {"team_id": team.pk, "channel": "CSOURCE", "thread_ts": "1.1",
                "invocation_ts": "1.1", "prompt_ts": "1.2", "author": "U_A", "tail": "",
