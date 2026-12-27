@@ -89,7 +89,7 @@ def test_preview_uses_unsaved_settings_and_reveals_errors(client):
     payload = {"action": "preview", "trigger": "docs", "trigger_prefix": "~",
                "internal_channel_id": "C0123ABCDEF", "duty_tz": "Europe/Moscow",
                "work_day_start": "08:00", "work_day_end": "17:00", "skip_weekends": "true",
-               "sla_normal_hours": "72", "auto_close_hours": "48",
+               "sla_normal_hours": "72", "auto_close_hours": "48", "auto_close_unanswered": "True",
                "preview_start": "2026-12-14T08:00", "preview_urgency": "normal"}
     response = client.post(reverse("admin:teams"), payload)
     assert response.status_code == 200
@@ -175,6 +175,39 @@ def test_timing_preview_does_not_probe_sheet_url(client, monkeypatch):
     assert response.context["form"]["duty_sheet_url"].value() == sheet
     probe.assert_not_called()
     assert not Team.objects.exists()
+
+
+@pytest.mark.parametrize("field", ["sla_normal_hours", "sla_urgent_hours"])
+@pytest.mark.parametrize("value", ["0", "1", "", "24"])
+def test_preview_and_save_apply_same_deadline_rules(client, field, value):
+    _login(client)
+    payload = {"trigger": "docs", "internal_channel_id": "C0123ABCDEF", "duty_tz": "UTC",
+               "preview_start": "2026-12-18T18:00", field: value}
+    url = reverse("admin:teams")
+    preview = client.post(url, {**payload, "action": "preview"})
+    save = client.post(url, {**payload, "action": "save"})
+    if value == "0":
+        assert field in preview.context["form"].errors
+        assert field in save.context["form"].errors
+        assert not Team.objects.exists()
+    else:
+        assert preview.context["timing_example"]
+        assert save.status_code == 302
+        team = Team.objects.get(trigger="docs")
+        assert getattr(team, field) == (int(value) if value else None)
+
+
+def test_new_team_preview_keeps_unanswered_question_open(client):
+    _login(client)
+    response = client.post(reverse("admin:teams"), {
+        "action": "preview", "trigger": "docs", "internal_channel_id": "C0123ABCDEF", "duty_tz": "UTC",
+        "preview_start": "2026-12-18T18:00", "sla_normal_hours": "24", "auto_close_hours": "48",
+    })
+    example = response.context["timing_example"]
+    assert example["deadline"].isoformat() == "2026-12-23T15:00:00+00:00"
+    assert example["close_threshold"] is None
+    assert example["answer_threshold"].isoformat() == "2026-12-20T18:00:00+00:00"
+    assert 'id="premature-closing"' not in response.content.decode()
 
 
 @pytest.fixture(autouse=True)

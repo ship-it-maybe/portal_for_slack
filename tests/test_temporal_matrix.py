@@ -57,7 +57,8 @@ def test_botsettings_clean_accepts_and_normalizes():
 def test_team_partial_override_effective_window_rejected():
     # team sets only start=20:00, inherits global end=19:00 → 20:00>=19:00.
     _set_global(work_day_start="10:00", work_day_end="19:00")
-    team = _team(work_day_start="20:00", work_day_end="")
+    team = Team(trigger="tm", internal_channel_id="C_TM", created_by="t",
+                work_day_start="20:00", work_day_end="")
     with pytest.raises(ValidationError):
         team.full_clean()
 

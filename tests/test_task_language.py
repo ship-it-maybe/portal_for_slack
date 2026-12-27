@@ -83,7 +83,7 @@ def test_deliver_mirror_async_task_uses_team_language(monkeypatch):
         src_ts="100.1",
         dst_ts="",
         src_channel_id="C_SRC",
-        dst_channel_id="C_INT",
+        dst_channel_id=req_en.team_channel_id,
         text_status=MirrorTextStatus.PENDING,
         files_status=MirrorFilesStatus.SKIPPED,
     )
@@ -112,7 +112,7 @@ def test_deliver_mirror_async_task_uses_team_language(monkeypatch):
         src_ts="101.1",
         dst_ts="",
         src_channel_id="C_SRC",
-        dst_channel_id="C_INT",
+        dst_channel_id=req_ru.team_channel_id,
         text_status=MirrorTextStatus.PENDING,
         files_status=MirrorFilesStatus.SKIPPED,
     )
@@ -170,10 +170,10 @@ def test_auto_close_tick_uses_team_language(monkeypatch):
     bs.auto_close_hours = 1
     bs.save()
 
-    team = _team(language="en")
+    team = _team(language="en", auto_close_unanswered=True)
     now = timezone.now()
     old = now - timedelta(hours=10)
-    req = _request(team, source_root_ts="1.1", internal_thread_ts="")
+    req = _request(team, source_root_ts="1.1", internal_thread_ts="200.1")
     Request.objects.filter(pk=req.pk).update(created_at=old, last_activity_at=old)
 
     mock_slack = MagicMock()

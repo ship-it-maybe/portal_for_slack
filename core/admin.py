@@ -547,6 +547,7 @@ class TeamModelAdmin(TeamScopedAdmin):
                 "skip_weekends",
                 "auto_close_hours",
                 "auto_close_clarify_hours",
+                "auto_close_unanswered",
                 "rate_limit_per_user_per_min",
             ),
             "classes": ("collapse",),

@@ -100,13 +100,24 @@ class TeamForm(TeamRoutingForm):
     def clean_resolution_workflow(self) -> bool:
         return bool(self.cleaned_data["resolution_workflow"])
 
+    auto_close_unanswered = forms.TypedChoiceField(
+        label=_lazy("Close unanswered requests automatically"),
+        choices=(("False", _lazy("No — keep unanswered questions open")),
+                 ("True", _lazy("Yes — close after inactivity"))),
+        coerce=lambda value: str(value) == "True", required=False,
+        help_text=Team._meta.get_field("auto_close_unanswered").help_text,
+    )
+
+    def clean_auto_close_unanswered(self) -> bool:
+        return bool(self.cleaned_data["auto_close_unanswered"])
+
     class Meta:
         model = Team
         fields = (
             "trigger", "internal_channel_id", "is_active", "language", "trigger_prefix",
             "resolution_workflow", "sla_normal_hours", "sla_urgent_hours",
             "work_day_start", "work_day_end", "skip_weekends",
-            "auto_close_hours", "auto_close_clarify_hours", "duty_tz", "duty_sheet_url",
+            "auto_close_hours", "auto_close_clarify_hours", "auto_close_unanswered", "duty_tz", "duty_sheet_url",
             "rate_limit_per_user_per_min",
         )
         labels = {
@@ -129,7 +140,7 @@ class TeamForm(TeamRoutingForm):
             "duty_tz": _lazy("Use a time zone such as UTC or Europe/Paris for work hours and shifts."),
             "auto_close_hours": _lazy(
                 "In solution mode this timer starts after resolution. "
-                "In answer mode it starts after the last activity. "
+                "In answer mode it starts after the last activity on an answered request. "
                 "Zero closes them on the next check."),
             "auto_close_clarify_hours": _lazy(
                 "Only requests awaiting clarification in answer mode use this timer. "
@@ -211,7 +222,9 @@ def team_timing_example(team: Team, start: datetime, urgency: str = "normal") ->
         "start": start, "time_zone": team.duty_tz,
         "deadline": compute_sla_deadline(urgency, team, start).astimezone(tz),
         "solution_mode": team.resolution_workflow,
-        "close_threshold": None if team.resolution_workflow else (
+        "close_threshold": None if team.resolution_workflow or not team.auto_close_unanswered else (
+            elapsed_start + timedelta(hours=hours)).astimezone(tz),
+        "answer_threshold": None if team.resolution_workflow else (
             elapsed_start + timedelta(hours=hours)).astimezone(tz),
         "clarify_threshold": None if team.resolution_workflow else (
             elapsed_start + timedelta(hours=clarify_hours)).astimezone(tz),
@@ -229,8 +242,8 @@ def _form_sections(form: TeamForm) -> list[dict[str, Any]]:
         ("sla", _("Deadlines and working hours"), _("Both normal and urgent deadlines use working hours."),
          ("resolution_workflow", "sla_normal_hours", "sla_urgent_hours", "work_day_start", "work_day_end",
           "skip_weekends")),
-        ("closing", _("Automatic closing"), _("Unresolved requests stay open in solution mode."),
-         ("auto_close_hours", "auto_close_clarify_hours")),
+        ("closing", _("Automatic closing"), _("Unanswered questions stay open unless automatic closing is enabled."),
+         ("auto_close_unanswered", "auto_close_hours", "auto_close_clarify_hours")),
         ("duty", _(
             "Duty schedule sources"), _(
             "Assign people on the Duty page. Calendar fallback is available in advanced settings."),

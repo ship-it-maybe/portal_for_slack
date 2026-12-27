@@ -47,17 +47,6 @@ def _reject_if_over_slack_option_limit(value: str, *, field: str) -> None:
         )
 
 
-def _validate_hhmm(value: str) -> None:
-    if not value:
-        return
-    from core.services.hhmm import parse_hhmm
-
-    try:
-        parse_hhmm(value)
-    except ValueError as exc:
-        raise ValidationError(str(exc))
-
-
 class RequestUrgency(models.TextChoices):
     NORMAL = "normal", _("Normal")
     URGENT = "urgent", _("Urgent")
@@ -159,6 +148,14 @@ class Team(models.Model):
             "After five silent days the bot reminds the assignee instead of closing the request."
         ),
     )
+    auto_close_unanswered = models.BooleanField(
+        default=False, db_default=False,
+        verbose_name=_("Close unanswered requests automatically"),
+        help_text=_(
+            "In answer mode, also close unanswered questions after the inactivity timer. "
+            "Leave off to keep them open. Waiting for clarification uses its own timer."
+        ),
+    )
     created_by = models.CharField(
         max_length=32, verbose_name=_("Created by (Slack ID)")
     )
@@ -233,40 +230,17 @@ class Team(models.Model):
 
     def clean(self) -> None:
         super().clean()
-        from core.services.hhmm import normalize_hhmm, parse_hhmm
+        from core.services.hhmm import normalize_hhmm
+        from core.services.timing_validation import validate_timing_clean
 
         if self.trigger:
             self.trigger = self.trigger.strip().lower()
         validate_trigger_prefix(self.trigger_prefix)
-        _validate_hhmm(self.work_day_start)
-        _validate_hhmm(self.work_day_end)
+        validate_timing_clean(self)
         if self.work_day_start:
             self.work_day_start = normalize_hhmm(self.work_day_start)
         if self.work_day_end:
             self.work_day_end = normalize_hhmm(self.work_day_end)
-        # Compare as TIME, not strings. If both window bounds are set
-        # locally, require start < end (guards against an infinite loop).
-        if self.work_day_start and self.work_day_end:
-            if parse_hhmm(self.work_day_start) >= parse_hhmm(self.work_day_end):
-                raise ValidationError(
-                    _("Work day start must be strictly earlier than its end.")
-                )
-        # On a PARTIAL override (only start or only end is set), validate the
-        # EFFECTIVE window accounting for inheritance from global settings —
-        # otherwise e.g. team start=20:00 with global end=19:00 would pass
-        # validation and break SLA math.
-        if bool(self.work_day_start) != bool(self.work_day_end):
-            from core.services.settings_resolver import get_work_window
-
-            eff_start, eff_end, _ignored = get_work_window(self)
-            if eff_start >= eff_end:
-                raise ValidationError(
-                    _(
-                        "Effective work window is invalid: the start (taking "
-                        "inheritance from «Global settings» into account) must be "
-                        "earlier than the end. Set both fields consistently."
-                    )
-                )
 
         if self.pk and Team.objects.filter(pk=self.pk).exclude(internal_channel_id=self.internal_channel_id).exists():
             unresolved = Request.objects.filter(
@@ -300,6 +274,12 @@ class Team(models.Model):
                 err = check_sheet_url_live(self.duty_sheet_url)
                 if err:
                     raise ValidationError({"duty_sheet_url": err})
+
+    def save(self, *args, **kwargs):
+        from core.services.timing_validation import validate_timing_save
+
+        validate_timing_save(self, update_fields=kwargs.get("update_fields"))
+        super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         # A team label must not invent a command when the prefix is inherited.
@@ -1049,22 +1029,16 @@ class BotSettings(models.Model):
 
     def clean(self) -> None:
         super().clean()
-        from core.services.hhmm import normalize_hhmm, parse_hhmm
+        from core.services.hhmm import normalize_hhmm
+        from core.services.timing_validation import validate_timing_clean
         from core.services.intake import MAX_TEMPLATE_TEXT_LENGTH
 
         validate_trigger_prefix(self.trigger_prefix)
-        _validate_hhmm(self.work_day_start)
-        _validate_hhmm(self.work_day_end)
+        validate_timing_clean(self, global_change=True)
         if self.work_day_start:
             self.work_day_start = normalize_hhmm(self.work_day_start)
         if self.work_day_end:
             self.work_day_end = normalize_hhmm(self.work_day_end)
-        # Compare as TIME, not strings.
-        if self.work_day_start and self.work_day_end:
-            if parse_hhmm(self.work_day_start) >= parse_hhmm(self.work_day_end):
-                raise ValidationError(
-                    _("Work day start must be strictly earlier than its end.")
-                )
         # downtime_message renders as-is in chat.postEphemeral text /
         # view-submission errors — this is the one new text field without a
         # length limit alongside the other Slack-option-limited fields. Same
@@ -1084,6 +1058,9 @@ class BotSettings(models.Model):
 
     def save(self, *args, **kwargs):
         self.pk = 1
+        from core.services.timing_validation import validate_timing_save
+
+        validate_timing_save(self, global_change=True, update_fields=kwargs.get("update_fields"))
         super().save(*args, **kwargs)
 
     @classmethod
@@ -1683,3 +1660,45 @@ class ResolutionDelivery(models.Model):
     remaining_file_ids = models.JSONField(default=list)
     claimed_at = models.DateTimeField(null=True)
     uncertain = models.BooleanField(default=False)
+
+
+class SLANotificationReceipt(models.Model):
+    """One notification per destination and work period; never store message content."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", _("Pending")
+        SENDING = "sending", _("Sending")
+        RETRY = "retry", _("Retry scheduled")
+        SENT = "sent", _("Confirmed")
+        UNCERTAIN = "uncertain", _("Delivery unconfirmed")
+        FAILED = "failed", _("Declined")
+
+    request = models.ForeignKey(Request, related_name="sla_notifications", on_delete=models.CASCADE)
+    work_period = models.PositiveIntegerField()
+    recipient = models.CharField(max_length=8, choices=[("team", _("Team")), ("author", _("Author"))])
+    deadline = models.DateTimeField()
+    channel_id = models.CharField(max_length=32)
+    thread_ts = models.CharField(max_length=32)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    attempts = models.PositiveIntegerField(default=0)
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    next_attempt_at = models.DateTimeField(null=True, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    message_ts = models.CharField(max_length=32, blank=True, default="")
+    error_code = models.CharField(max_length=80, blank=True, default="")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["request", "work_period", "recipient"], name="uniq_sla_notification_recipient",
+            ),
+        ]
+        indexes = [models.Index(fields=["status", "claimed_at"], name="sla_notification_status_idx")]
+
+
+class SLANotificationScan(models.Model):
+    """Durable position in the ordered overdue queue, independent of worker restarts."""
+
+    key = models.CharField(max_length=16, primary_key=True, default="sla")
+    deadline = models.DateTimeField(null=True)
+    request_id = models.BigIntegerField(default=0)

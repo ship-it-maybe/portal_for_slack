@@ -242,7 +242,7 @@ def test_auto_close_logs_every_closed_request(app_logs, monkeypatch):
     settings_row.auto_close_hours = 1
     settings_row.save()
 
-    team = _team(trigger="qa")
+    team = _team(trigger="qa", auto_close_unanswered=True)
     req = _request(team)
     old = timezone.now() - timedelta(hours=10)
     Request.objects.filter(pk=req.pk).update(created_at=old, last_activity_at=old)

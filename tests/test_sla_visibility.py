@@ -1,7 +1,7 @@
 """SLA tests: confirmation to the author and a breach notification."""
 
 from datetime import timedelta
-from unittest.mock import MagicMock, call
+from unittest.mock import ANY, MagicMock, call
 
 import pytest
 from django.utils import timezone
@@ -76,6 +76,7 @@ def test_create_confirmation_includes_sla_date(monkeypatch):
 
 def test_sla_tick_posts_to_source_channel(monkeypatch):
     mock_slack = MagicMock()
+    mock_slack.chat_postMessage.return_value = {"ok": True, "ts": "400.1"}
     monkeypatch.setattr("core.tasks.slack_client", mock_slack)
 
     team = _team()
@@ -93,6 +94,7 @@ def test_sla_tick_posts_to_source_channel(monkeypatch):
             urgency=RequestUrgency.NORMAL,
             sla_deadline=past,
             internal_thread_ts="300.3",
+            internal_channel_id="C_INT",
         )
 
         sla_tick()
@@ -111,6 +113,7 @@ def test_sla_tick_posts_to_source_channel(monkeypatch):
                 # Urgency is shown as a Russian word, not the raw
                 # `req.urgency` code (`normal`).
                 text=f":rotating_light: SLA #{req.id} (обычный). команда.",
+                metadata=ANY,
                 unfurl_links=False,
                 unfurl_media=False,
             ),
@@ -121,6 +124,7 @@ def test_sla_tick_posts_to_source_channel(monkeypatch):
                     f":hourglass_flowing_sand: По запросу #{req.id} команде нужно ещё немного "
                     "времени на ответ — мы уже в курсе и скоро ответим в этом треде."
                 ),
+                metadata=ANY,
                 unfurl_links=False,
                 unfurl_media=False,
             ),
@@ -155,6 +159,7 @@ def test_sla_tick_internal_ping_shows_duty_name_and_urgent_label(monkeypatch):
             urgency=RequestUrgency.URGENT,
             sla_deadline=past,
             internal_thread_ts="300.3",
+            internal_channel_id="C_INT",
             duty_user_id="U0TESTUSER1",
             duty_user_name="Пётр Дежурный",
         )
@@ -229,10 +234,8 @@ def test_sla_tick_skips_urgent_on_weekend(monkeypatch):
     mock_slack.chat_postMessage.assert_not_called()
 
 
-def test_sla_tick_claims_before_notify_no_duplicate(monkeypatch):
-    """claim-then-notify: the row is marked BEFORE the notification, so a
-    Slack failure means a repeat tick does NOT duplicate the ping
-    (at-most-once under acks_late)."""
+def test_sla_tick_records_permanent_declines_without_claiming_success(monkeypatch):
+    """Definitive access failures remain visible and require explicit recovery."""
     mock_slack = MagicMock()
     mock_slack.chat_postMessage.side_effect = SlackApiError(
         message="err", response={"error": "channel_not_found"}
@@ -252,14 +255,15 @@ def test_sla_tick_claims_before_notify_no_duplicate(monkeypatch):
             status=RequestStatus.OPEN,
             sla_deadline=past,
             internal_thread_ts="300.3",
+            internal_channel_id="C_INT",
         )
 
         sla_tick()
-        # Despite the posting failure, the row was claimed — no repeat.
         req.refresh_from_db()
-        assert req.sla_breach_notified_at is not None
+        assert req.sla_breach_notified_at is None
+        assert req.sla_notifications.filter(status="failed").count() == 2
 
         calls_after_first = mock_slack.chat_postMessage.call_count
-        sla_tick()  # a second run must send nothing for an already-claimed row
+        sla_tick()
 
     assert mock_slack.chat_postMessage.call_count == calls_after_first
