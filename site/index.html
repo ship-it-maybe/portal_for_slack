@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portal for Slack | Self-hosted help desk for IT and internal support</title>
+  <meta name="description" content="Run a self-hosted Slack help desk for IT and internal support. Collect requests from multiple channels, assign tickets and reply in the original threads.">
+  <link rel="canonical" href="https://ship-it-maybe.github.io/portal_for_slack/">
+  <meta name="google-site-verification" content="oV4aGF7ihZ4Txl4WvT0Wj7gRt-VrsIiP2xPrlZBFZKk" />
+  <meta property="og:title" content="Portal for Slack · A self-hosted help desk">
+  <meta property="og:description" content="Take requests in the channels your colleagues use. Handle them in one private channel and send each answer back to the right thread.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ship-it-maybe.github.io/portal_for_slack/">
+  <meta property="og:image" content="https://ship-it-maybe.github.io/portal_for_slack/assets/portal.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Portal for Slack routes support requests from three Slack channels into one private help desk.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#122b34">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="page.js" defer></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></symbol>
+    <symbol id="ext" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor" stroke-width="1"/></symbol>
+    <symbol id="hash" viewBox="0 0 24 24"><path d="m10 3-4 18M18 3l-4 18M4 9h17M3 15h17"/></symbol>
+    <symbol id="key" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/><rect x="4" y="10" width="16" height="11" rx="3"/></symbol>
+    <symbol id="thread" viewBox="0 0 24 24"><path d="M6 16H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-7 5zM7 8h10M7 12h6"/></symbol>
+    <symbol id="done" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="wrap">
+      <a href="#main" class="logo"><img width="40" height="40" alt="" src="assets/mark.svg">Portal for Slack</a>
+      <nav aria-label="Main">
+        <a href="#requests">Demos</a><a href="#setup">Setup</a><a href="#questions">FAQ</a>
+        <a class="repo" href="https://github.com/ship-it-maybe/portal_for_slack">GitHub <svg aria-hidden="true"><use href="#ext"/></svg></a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="lead" aria-labelledby="hero-title">
+      <div class="wrap">
+        <div class="intro">
+          <h1 id="hero-title">One help desk for all your <span>Slack channels.</span></h1>
+          <p>Portal is a self-hosted Slack bot for IT and internal support teams. Collect requests in one private channel. Reply in the thread where each question started.</p>
+          <div class="links">
+            <a class="button" href="#requests" data-play="request-film"><svg aria-hidden="true"><use href="#play"/></svg>Watch the demo <span>0:30</span></a>
+            <a class="inline" href="#setup">Try it locally <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+        </div>
+        <div class="flow" role="img" aria-label="Three channels send requests to the private help-desk channel. Separate threads keep each answer with its original question.">
+          <div class="lanes">
+            <div><svg><use href="#hash"/></svg>project-launch</div>
+            <div><svg><use href="#hash"/></svg>design</div>
+            <div><svg><use href="#hash"/></svg>onboarding</div>
+          </div>
+          <svg class="tracks" viewBox="0 0 110 306" preserveAspectRatio="none" aria-hidden="true">
+            <g><path d="M3 38C58 38 47 78 102 78"/><path d="M93 70l9 8-9 8"/></g>
+            <g><path d="M3 153C58 153 47 167 102 167"/><path d="M93 159l9 8-9 8"/></g>
+            <g><path d="M3 268C58 268 47 256 102 256"/><path d="M93 248l9 8-9 8"/></g>
+          </svg>
+          <div class="inbox">
+            <div class="room"><svg><use href="#key"/></svg>help-desk</div>
+            <div class="conversation"><svg><use href="#thread"/></svg><div>Launch folder<small>From #project-launch</small></div></div>
+            <div class="conversation"><svg><use href="#thread"/></svg><div>Brand assets<small>From #design</small></div></div>
+            <div class="conversation"><svg><use href="#thread"/></svg><div>New hire checklist<small>From #onboarding</small></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="requests" class="feature wrap" aria-labelledby="requests-title">
+      <div class="story">
+        <h2 id="requests-title">What stays private?</h2>
+        <p>Maya asks for folder access in <code>#project-launch</code>. The team sees her request in <code>#help-desk</code>, along with two questions from other channels.</p>
+        <p>Sam leaves a note for the team. Leo chooses <strong>Send solution</strong>. Maya sees his answer once, in her own thread. Sam’s note stays in the support channel.</p>
+        <a class="inline" href="https://github.com/ship-it-maybe/portal_for_slack/blob/main/docs/USER_GUIDE.md#who-can-read-what">See who can read what <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <figure>
+        <video id="request-film" controls playsinline preload="none" width="1440" height="810" poster="assets/requests.png" aria-label="Follow a request across Slack channels" aria-describedby="request-text" src="assets/Portal-requests.mp4"></video>
+        <figcaption><span>30 s · Simulated Slack conversation</span><a href="assets/Portal-requests.mp4" download>Download MP4</a></figcaption>
+        <details id="request-text">
+          <summary>Read the request walkthrough</summary>
+          <ol>
+            <li>Maya types <code>!helpdesk Can I get edit access to the Launch folder?</code> in her project channel. She checks who will see the question and sends it to the team.</li>
+            <li>The private team channel gets a new request thread. Leo is on duty. Sam writes “Keep the budget folder read-only.”</li>
+            <li>Leo grants access separately and sends “You can edit Launch now. Refresh Drive to see the change.” Maya can return the request to work if the answer doesn’t solve it.</li>
+            <li>Questions from <code>#design</code> and <code>#onboarding</code> have their own threads in the same team channel. Neither receives Leo’s answer.</li>
+          </ol>
+        </details>
+      </figure>
+    </section>
+    <section id="routing" class="feature wrap" aria-labelledby="routes-title">
+      <div class="story">
+        <h2 id="routes-title">When does a question need a ticket?</h2>
+        <p>Choose what happens after someone types <code>!helpdesk</code>. The same team can take a request, share instructions or bring a person into the thread.</p>
+        <dl class="choices">
+          <div><dt>Folder access</dt><dd>Open a request</dd></div>
+          <div><dt>Guest Wi-Fi</dt><dd>Show a saved reply</dd></div>
+          <div><dt>Locked out</dt><dd>Notify the person on duty</dd></div>
+        </dl>
+        <a class="inline" href="https://github.com/ship-it-maybe/portal_for_slack/blob/main/docs/ROUTING_DEMO.md#add-two-options">Set up these routes <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <figure>
+        <video id="routing-film" controls playsinline preload="none" width="1440" height="810" poster="assets/routing.png" aria-label="Configure three routes in the admin" aria-describedby="routing-text" src="assets/Portal-routing.mp4"></video>
+        <figcaption><span>45 s · Local admin with sample data</span><a href="assets/Portal-routing.mp4" download>Download MP4</a></figcaption>
+        <details id="routing-text">
+          <summary>Read the routing walkthrough</summary>
+          <ol>
+            <li>Open <strong>Request routing</strong> for the draft team. Folder access already creates a request.</li>
+            <li>Click <strong>Add request type</strong>, name it Guest Wi-Fi, select <strong>Show a saved reply</strong> and enter the network instructions. Save the request type.</li>
+            <li>Add Locked out, select <strong>Notify the duty officer</strong> and choose the default role.</li>
+            <li>Open <strong>Preview in Slack</strong>. Check the form, the saved reply and the duty notification. The preview sends no messages and creates no tickets.</li>
+          </ol>
+        </details>
+      </figure>
+    </section>
+    <section id="setup" aria-labelledby="local-title">
+      <div class="wrap pair">
+        <div class="story">
+          <h2 id="local-title">Try the admin before connecting Slack</h2>
+          <p>With Git, Docker Compose v2 and Python 3 installed, run these commands on your computer. Keep the first setup page private until you create the administrator account.</p>
+          <a class="inline" href="https://github.com/ship-it-maybe/portal_for_slack/blob/main/docs/QUICKSTART.md#preview-a-request">Create your first team <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+        <div>
+          <div class="terminal">
+            <button type="button" id="copy" hidden>Copy commands</button>
+            <pre tabindex="0" aria-label="Local setup commands"><code id="commands">git clone https://github.com/ship-it-maybe/portal_for_slack.git
+cd portal_for_slack
+python examples/init_env.py
+docker compose up --build -d --wait admin</code></pre>
+          </div>
+          <p class="after">On that computer, open <a href="http://127.0.0.1:8080/admin/first-run/">the local setup page</a> to create your admin account. On a phone, read the <a href="https://github.com/ship-it-maybe/portal_for_slack/blob/main/docs/QUICKSTART.md#create-the-first-administrator">setup instructions</a>.</p>
+          <span class="sr" role="status" id="message"></span>
+        </div>
+      </div>
+    </section>
+    <section id="questions" class="wrap pair" aria-labelledby="faq-title">
+      <h2 id="faq-title">Before you connect a workspace</h2>
+      <div>
+        <details>
+          <summary>Can we use one channel for everything?</summary>
+          <p>Yes. <a href="https://github.com/ship-it-maybe/portal_for_slack/blob/main/docs/USER_GUIDE.md#use-one-channel">Set the team channel</a> to the one where people ask for help. Reply in the original thread. Portal tracks the request there without copying replies back into it. Everyone in the thread can read the discussion.</p>
+        </details>
+        <details>
+          <summary>Who sees replies and files?</summary>
+          <p>In the two-channel demo, new replies and files from the source thread reach the team while the request is open. Ordinary messages in the team thread stay there. Sending a question or solution shares the selected text and attachments with everyone in the source thread.</p>
+          <p>Make the team channel private in Slack and check its membership. Portal also stores request data for authorized administrators. Read about <a href="https://github.com/ship-it-maybe/portal_for_slack/blob/main/docs/SELF_HOSTING.md#data-and-retention">data and retention</a>.</p>
+        </details>
+        <details>
+          <summary>How do on-call assignments and deadlines work?</summary>
+          <p><a href="https://github.com/ship-it-maybe/portal_for_slack/blob/main/docs/USER_GUIDE.md#assign-the-person-on-duty">Assign someone to each duty role</a> for the day. A request goes to the person on duty for its route.</p>
+          <p>In <strong>Teams → Deadlines and working hours</strong>, set separate time limits for normal and urgent requests. Choose whether an answer or a confirmed solution stops the clock. <a href="https://github.com/ship-it-maybe/portal_for_slack/blob/main/docs/USER_GUIDE.md#set-deadlines-and-working-hours">Set deadlines and try an example</a>.</p>
+        </details>
+        <details>
+          <summary>What do we need to self-host Portal?</summary>
+          <p>The local setup runs the Django admin, PostgreSQL and Redis. To take requests, install a Slack app in your workspace and start the Slack listener and background workers. The listener connects out using Socket Mode. It needs no public webhook.</p>
+          <p>For production, secure the admin, protect credentials and set up backups. Follow the <a href="https://github.com/ship-it-maybe/portal_for_slack/blob/main/docs/SELF_HOSTING.md">self-hosting guide</a>.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div>Portal for Slack · <a href="https://github.com/ship-it-maybe/portal_for_slack/blob/main/LICENSE">Apache 2.0</a></div>
+      <div><a href="https://github.com/ship-it-maybe/portal_for_slack">Source code</a><a href="https://github.com/ship-it-maybe/portal_for_slack/blob/main/docs/QUICKSTART.md">Setup guide</a><a href="https://github.com/ship-it-maybe/portal_for_slack/security/advisories/new">Report a vulnerability</a></div>
+    </div>
+  </footer>
+</body>
+</html>

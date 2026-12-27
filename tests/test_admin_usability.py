@@ -28,7 +28,7 @@ def test_zero_auto_close_help_matches_runtime(zero_timer, monkeypatch):
     from core import tasks
     from core.team_management import TeamForm
 
-    team = _team(auto_close_hours=48, auto_close_clarify_hours=48)
+    team = _team(auto_close_hours=48, auto_close_clarify_hours=48, auto_close_unanswered=True)
     setattr(team, zero_timer, 0)
     team.save()
     slack = MagicMock()
@@ -38,6 +38,7 @@ def test_zero_auto_close_help_matches_runtime(zero_timer, monkeypatch):
         requests.append(Request.objects.create(
             team=team, status=status, source_channel_id="C_source", source_root_ts=f"1.{index}",
             author_user_id="U_test", question_text="Synthetic request",
+            internal_thread_ts=f"200.{index}",
             last_activity_at=timezone.now() - timedelta(minutes=1),
             last_clarify_at=timezone.now() - timedelta(minutes=1) if awaiting_clarification else None,
         ))
@@ -103,7 +104,7 @@ def test_team_invalid_settings_show_bound_error_and_do_not_save(client):
 def test_home_checklist_never_combines_team_evidence(client):
     user = _login(client)
     first, second = _team(), _team("second", trigger_prefix="?")
-    IntakePath.objects.create(team=first, name="Link", outcome_type="stub_link", target_channel_id="C_link")
+    IntakePath.objects.create(team=first, name="Link", outcome_type="stub_link", target_channel_id="C123LINK")
     Request.objects.create(team=first, source_channel_id="C_source", source_root_ts="1.1",
                            source_invocation_ts="1.1", author_user_id="U1", question_text="old")
     result = setup_checklist(user, second.pk)
@@ -126,7 +127,7 @@ def test_home_rejects_out_of_scope_selected_team(client):
 def test_direct_link_needs_no_directions_or_duty(client):
     user = _login(client)
     team = _team()
-    IntakePath.objects.create(team=team, name="Link", outcome_type="stub_link", target_channel_id="C_link")
+    IntakePath.objects.create(team=team, name="Link", outcome_type="stub_link", target_channel_id="C123LINK")
     assert not check_team(team)
     assert next(s for s in setup_checklist(user)["steps"] if s["key"] == "duty")["done"]
 
@@ -282,11 +283,11 @@ def test_preview_reads_topics_departments_templates_and_duty_in_batches(client):
     assert response.status_code == 200
     paths = response.context["wizard_preview"]["wizard_paths"]
     assert len(paths) == 24 and paths[0]["rows"][0]["departments"][0].name == "Dept 0"
-    assert "UEDITOR" in paths[1]["direct_outcome"]["preview_text"]
+    assert "UEDITOR" in paths[1]["direct_outcome"]["notification"]
     assert len(queries) <= 22, len(queries)
     DutyMember.objects.filter(pk=member.pk).update(is_active=False)
     preview = client.get(url, {"team": team.pk, "tab": "preview"}).context["wizard_preview"]
-    assert "UEDITOR" not in preview["wizard_paths"][1]["direct_outcome"]["preview_text"]
+    assert "UEDITOR" not in preview["wizard_paths"][1]["direct_outcome"]["notification"]
 
 
 def test_preview_identifies_destination_for_drafts_roles_and_replacements(client):

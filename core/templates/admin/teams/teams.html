@@ -38,11 +38,14 @@
       <p>{% translate "Unresolved requests do not close for silence. The deadline continues while waiting for clarification. This mode applies to new requests only." %}</p>
       <p>{% translate "If resolved at the example time, archiving becomes eligible at" %}: <time datetime="{{ timing_example.archive_threshold|date:'c' }}">{{ timing_example.archive_threshold|date:'DATETIME_FORMAT' }}</time> ({{ timing_example.close_hours }} {% translate "elapsed hours" %}).</p>
       {% else %}
-      {% if timing_example.close_threshold < timing_example.deadline %}
+      {% if timing_example.close_threshold and timing_example.close_threshold < timing_example.deadline %}
       <p id="premature-closing"><strong>{% translate "With these settings a quiet request may close before its deadline." %}</strong>
         {% translate "Increase the wait in Automatic closing or stop the timer only after a confirmed solution." %}</p>
       {% endif %}
+      {% if timing_example.close_threshold %}
       <p>{% translate "Without further activity, closing becomes eligible at" %}: <time datetime="{{ timing_example.close_threshold|date:'c' }}">{{ timing_example.close_threshold|date:'DATETIME_FORMAT' }}</time> ({{ timing_example.close_hours }} {% translate "elapsed hours" %}).</p>
+      {% else %}<p>{% translate "Unanswered questions stay open. Their deadline continues until an answer is received." %}</p>{% endif %}
+      <p>{% translate "If answered at the example time and nobody writes again, closing becomes eligible at" %}: <time datetime="{{ timing_example.answer_threshold|date:'c' }}">{{ timing_example.answer_threshold|date:'DATETIME_FORMAT' }}</time> ({{ timing_example.close_hours }} {% translate "elapsed hours" %}).</p>
       <p>{% translate "If clarification is requested at the example time and nobody writes again, closing becomes eligible at" %}: <time datetime="{{ timing_example.clarify_threshold|date:'c' }}">{{ timing_example.clarify_threshold|date:'DATETIME_FORMAT' }}</time> ({{ timing_example.clarify_hours }} {% translate "elapsed hours" %}).</p>
       {% endif %}
       <p>{% translate "These are eligibility thresholds, not scheduled execution times. Closing happens on a later background check. Zero hours means the next check; an empty setting inherits the global value." %}</p>

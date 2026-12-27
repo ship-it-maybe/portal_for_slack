@@ -33,6 +33,19 @@ Let pytest select `core.settings.test` from [pyproject.toml](../pyproject.toml).
 It exercises Russian translations by default. A fresh app starts in English.
 Tests use simulated Slack calls. Keep live credentials out of the test shell.
 
+## Check a guide or demo change
+
+Keep the [demo site](../site/index.html) and the instructions it links to
+in the same pull request. Run `poetry run pytest -q tests/test_documentation.py`
+to check local paths, media, section links and the steps behind setup
+links. Follow external links in a browser. Check the FAQ on a phone and a
+desktop, and play both videos.
+
+On this repository, [CI](../.github/workflows/ci.yml) updates GitHub Pages
+from `site/` after the merged commit passes the Python and image checks.
+Edit the source on `main` through a pull request. A direct edit on
+`gh-pages` can block the next update.
+
 ## Open a pull request
 
 1. Reproduce the problem with a focused test. For routing changes, check a

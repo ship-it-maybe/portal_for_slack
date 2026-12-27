@@ -382,8 +382,8 @@ def test_import_row_without_member_hint_is_error():
     assert report.created == 0
 
 
-def test_import_partial_batch_valid_rows_still_apply():
-    """A malformed row must not prevent valid rows from being imported."""
+def test_import_partial_batch_is_atomic():
+    """Any malformed row prevents the entire roster import."""
     t = _team()
     _member(t, slack_user_id="U1")
     csv_text = (
@@ -395,9 +395,9 @@ def test_import_partial_batch_valid_rows_still_apply():
 
     report = import_roster_csv(t, _csv(csv_text), dry_run=False)
 
-    assert report.created == 1
+    assert report.created == 0
     assert len(report.errors) == 2
-    assert DutyRosterEntry.objects.count() == 1
+    assert DutyRosterEntry.objects.count() == 0
 
 
 def _staff_with_all_perms(username: str) -> User:

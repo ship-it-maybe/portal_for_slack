@@ -73,13 +73,18 @@ def skip_unneeded_mirror_delivery(mev: MirrorEvent) -> bool:
         dst_channel_id=mev.dst_channel_id,
     ):
         reason = "same thread: no mirror needed"
+    elif mev.direction == MirrorDirection.SOURCE_TO_INTERNAL and (
+        not mev.request.internal_thread_ts or not mev.request.team_channel_id
+        or mev.request.team_channel_id != mev.dst_channel_id
+    ):
+        reason = "unconfirmed destination: review request routes"
     elif (
         not mev.dst_ts
         and mev.text_status != MirrorTextStatus.OK
         and _outside_work_period(mev.request, mev.src_ts)
     ):
         # Acknowledged text still promises its attachments, even if resolution
-        # happens between phases. Only an queued job with no deliveries is stopped.
+        # happens between phases. Only a queued job with no deliveries is stopped.
         reason = "work period ended: unsent mirror canceled"
     else:
         return False
@@ -166,7 +171,7 @@ def mirror_message_to_internal(
     req: Request, event: dict, client: WebClient
 ) -> None:
     src_ts = event.get("ts") or ""
-    if not src_ts:
+    if not src_ts or not req.internal_thread_ts or not req.team_channel_id:
         return
     if _outside_work_period(req, src_ts):
         return

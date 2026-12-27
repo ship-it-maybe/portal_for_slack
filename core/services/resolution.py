@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from core.models import Request, RequestEpisode, RequestEpisodeKind, RequestHandover, RequestStatus, ResolutionDelivery
+from core.services.thread_routing import ThreadInUse, other_route_message, reserve_reopen
 from core.services.working_hours import compute_sla_deadline
 
 
@@ -241,13 +242,14 @@ def reopen(req: Request, actor: str) -> Request:
     current.resolution_ts = current.resolved_by_user_id = current.answered_by_user_id = ""
     try:
         with transaction.atomic():
+            reserve_reopen(current)
             _save_card(current, [
                 "work_period", "status", "sla_deadline", "last_activity_at", "resolved_at", "closed_at",
                 "answered_at", "sla_breach_notified_at", "idle_reminded_at", "first_response_seconds",
                 "resolution_ts", "resolved_by_user_id", "answered_by_user_id",
             ])
-    except IntegrityError as exc:
-        raise Conflict(_("Another request is already open in this thread.")) from exc
+    except (IntegrityError, ThreadInUse) as exc:
+        raise Conflict(other_route_message()) from exc
     RequestEpisode.objects.create(
         request=current, seq=current.work_period, kind=RequestEpisodeKind.REOPEN,
         started_at=now, sla_deadline=deadline, actor_user_id=actor,

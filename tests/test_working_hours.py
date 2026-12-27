@@ -28,6 +28,7 @@ def test_team_example_matches_auto_close_tick(monkeypatch, language, solution_mo
         duty_tz="Europe/Moscow", resolution_workflow=solution_mode,
         work_day_start="08:00", work_day_end="17:00", skip_weekends=True,
         sla_normal_hours=72, sla_urgent_hours=4, auto_close_hours=override,
+        auto_close_unanswered=True,
     )
     start = datetime(2026, 12, 14, 8, tzinfo=ZoneInfo("Europe/Moscow"))
     with language_override(language):
@@ -47,6 +48,7 @@ def test_team_example_matches_auto_close_tick(monkeypatch, language, solution_mo
             team=team, status=status, resolution_workflow=solution_mode,
             source_channel_id="C1", source_root_ts=str(index), source_invocation_ts=str(index),
             author_user_id="U1", resolved_at=start if status == RequestStatus.RESOLVED else None,
+            internal_thread_ts=f"200.{index}",
         )
         Request.objects.filter(pk=req.pk).update(created_at=start, last_activity_at=start)
         requests.append(req)
@@ -79,6 +81,7 @@ def test_team_example_clarification_threshold_matches_tick(monkeypatch, hours):
     req = Request.objects.create(
         team=team, source_channel_id="C1", source_root_ts="clarify", source_invocation_ts="1",
         author_user_id="U1", last_clarify_at=start,
+        internal_thread_ts="200.1",
     )
     Request.objects.filter(pk=req.pk).update(created_at=start, last_activity_at=start)
     monkeypatch.setattr("core.tasks.slack_client", MagicMock())
@@ -99,7 +102,7 @@ def test_team_example_elapsed_threshold_crosses_dst():
 
     from core.team_management import team_timing_example
 
-    team = _make_team(duty_tz="Europe/Berlin", auto_close_hours=48, sla_normal_hours=4)
+    team = _make_team(duty_tz="Europe/Berlin", auto_close_hours=48, sla_normal_hours=4, auto_close_unanswered=True)
     start = datetime(2026, 3, 28, 8, tzinfo=ZoneInfo("Europe/Berlin"))
     example = team_timing_example(team, start)
     assert example["close_threshold"].astimezone(UTC) - start.astimezone(UTC) == timedelta(hours=48)
@@ -127,6 +130,15 @@ def _make_team(**kw):
     )
     defaults.update(kw)
     return Team.objects.create(**defaults)
+
+
+def _set_legacy_global(**values):
+    """Reproduce invalid historical data without bypassing the new save contract."""
+    from core.models import BotSettings
+    from core.services.settings_resolver import bump_version
+
+    BotSettings.objects.filter(pk=1).update(**values)
+    bump_version()
 
 
 def test_urgent_skips_weekend_hours():
@@ -234,7 +246,7 @@ def test_per_team_sla_override():
 
 def test_add_working_hours_guard_start_after_end():
     """An invalid work window raises ValueError instead of looping forever."""
-    _set_global(work_day_start="19:00", work_day_end="10:00")
+    _set_legacy_global(work_day_start="19:00", work_day_end="10:00")
 
     from core.services.working_hours import add_working_hours
     from django.utils import timezone
@@ -244,7 +256,7 @@ def test_add_working_hours_guard_start_after_end():
 
 
 def test_add_working_hours_guard_equal_window():
-    _set_global(work_day_start="10:00", work_day_end="10:00")
+    _set_legacy_global(work_day_start="10:00", work_day_end="10:00")
 
     from core.services.working_hours import add_working_hours
     from django.utils import timezone
@@ -268,7 +280,7 @@ def test_compute_sla_deadline_nonpositive_propagates():
     """A zero-hour SLA setting propagates ValueError from compute_sla_deadline.
     create_request catches (ValueError, RuntimeError) and leaves sla_deadline=None,
     so configuration errors do not become immediate breaches."""
-    _set_global(sla_normal_hours=0)
+    _set_legacy_global(sla_normal_hours=0)
 
     from core.services.working_hours import compute_sla_deadline
 

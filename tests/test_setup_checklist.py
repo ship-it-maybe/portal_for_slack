@@ -70,7 +70,7 @@ def _working_schema(team):
         name="HR",
         is_active=True,
         outcome_type=ZoneOutcomeType.STUB_LINK,
-        target_channel_id="C_TARGET",
+        target_channel_id="C123TARGET",
     )
     return path
 
@@ -331,7 +331,7 @@ def test_mixed_setup_points_only_to_unfinished_paths_and_recovers(client):
     for path in broken:
         assert reverse("admin:intake_tree") + f"?team={team.pk}#path-{path.pk}" in body
     IntakePath.objects.filter(pk__in=[p.pk for p in broken]).update(
-        outcome_type=ZoneOutcomeType.STUB_LINK, target_channel_id="C_TARGET",
+        outcome_type=ZoneOutcomeType.STUB_LINK, target_channel_id="C123TARGET",
     )
     assert client.get(reverse("admin:index")).context["setup_checklist"]["all_required_done"]
 
@@ -350,7 +350,7 @@ def test_disabled_parent_cannot_contribute_a_working_or_broken_route():
     assert not setup_checklist(user)["steps"][1]["done"]
     Zone.objects.filter(pk=child.pk).update(duty_role="")
     Zone.objects.create(team=team, intake_path=path, name="Другой", outcome_type=ZoneOutcomeType.STUB_LINK,
-                        target_channel_id="C_TARGET")
+                        target_channel_id="C123TARGET")
     assert setup_checklist(user)["steps"][1]["done"]
     Zone.objects.filter(pk=parent.pk).update(is_active=True)
     assert not setup_checklist(user)["steps"][1]["done"]

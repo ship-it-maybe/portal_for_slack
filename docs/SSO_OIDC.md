@@ -1,7 +1,7 @@
 # Sign in with OpenID Connect
 
-Portal supports one identity provider for the admin. Create the first
-local administrator before enabling SSO and keep a local login for recovery.
+Portal supports one identity provider for the admin. [Create the first
+local administrator](QUICKSTART.md#create-the-first-administrator) before enabling SSO and keep a local login for recovery.
 
 ## Register a client
 
@@ -29,15 +29,19 @@ address and a Boolean `email_verified` set to `true`.
 
 ## Test access
 
-Apply the environment to all services. In Compose, run
-`docker compose up -d --wait admin` and restart the Slack profile if in use.
+Apply the environment to all services. For the local preview run
+`docker compose up -d --wait admin`. If you're already running the Slack
+profile, use `docker compose --profile slack up -d` to apply the new
+environment to those containers too. Keep a single listener.
 
 1. Keep the local administrator signed in. In a private browser window,
    open `/oidc/authenticate/` and sign in with a test account.
 2. A new account starts without staff access. In the administrator window,
    open **Team access → Employee accounts and permissions**. Find that
    account and [grant the required permissions and teams](SELF_HOSTING.md#admin-access).
-3. Sign in again and check the account can open only the expected teams.
+3. Sign in again and check that the account can open only the expected
+   teams. If login fails, compare the callback, issuer and verified email
+   claim with the provider's configuration.
 
 Portal matches identities by issuer and subject. A matching email alone
 does not link a local administrator to an external account. If the provider

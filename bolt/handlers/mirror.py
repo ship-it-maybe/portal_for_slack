@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 
-from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from slack_sdk.errors import SlackApiError
@@ -21,6 +20,7 @@ from core.services.mirror_pipeline import (
 )
 from core.services.settings_resolver import get_trigger_prefix
 from core.services import resolution
+from core.services.thread_routing import AmbiguousThread, active_routes, one_route, thread_match
 from core.services.trigger_parser import is_mirrorable_message
 
 logger = logging.getLogger("support_comms.mirror")
@@ -37,18 +37,16 @@ def handle_possible_mirror(event: dict, client: WebClient) -> None:
     if not thread_ts or thread_ts == ts:
         return
 
-    req = (
-        Request.objects.select_related("team")
-        .filter(
-            status__in=[RequestStatus.OPEN, RequestStatus.ANSWERED],
-        )
-        .filter(_source_or_internal_q(channel_id=channel_id, thread_ts=thread_ts))
-        .first()
-    )
+    try:
+        req = one_route(active_routes(channel_id, thread_ts).select_related("team"))
+    except AmbiguousThread:
+        return
     if req is None:
         _notify_if_closed_thread(client, channel_id, thread_ts)
         return
 
+    if not req.internal_thread_ts or not req.internal_channel_id:
+        return
     activate_team_language(req.team)
 
     if req.resolution_workflow and channel_id == req.source_channel_id and thread_ts == req.source_root_ts:
@@ -79,7 +77,8 @@ def _notify_if_closed_thread(
     closed = (
         Request.objects.select_related("team")
         .filter(status=RequestStatus.CLOSED, resolution_workflow=False)
-        .filter(_source_or_internal_q(channel_id=channel_id, thread_ts=thread_ts))
+        .filter(thread_match(channel_id, thread_ts))
+        .order_by("-closed_at", "-pk")
         .first()
     )
     if closed is None:
@@ -142,11 +141,4 @@ def _notify_if_closed_thread(
     Request.objects.filter(pk=closed.id).update(
         closed_notice_channel_id=channel_id,
         closed_notice_ts=notice_ts if isinstance(notice_ts, str) else "",
-    )
-
-
-def _source_or_internal_q(channel_id: str, thread_ts: str) -> Q:
-    internal = Q(internal_channel_id=channel_id) | Q(internal_channel_id="", team__internal_channel_id=channel_id)
-    return Q(source_channel_id=channel_id, source_root_ts=thread_ts) | (
-        internal & Q(internal_thread_ts=thread_ts)
     )

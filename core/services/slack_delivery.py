@@ -11,6 +11,17 @@ from slack_sdk.errors import SlackApiError
 from slack_sdk.web import WebClient
 
 
+SLACK_TS = re.compile(r"\d+\.\d{1,6}")
+
+
+def confirmed_message_ts(response: Any, channel: str) -> str | None:
+    """Only bind a Slack receipt to the destination that was requested."""
+    if not response or response.get("ok", True) is not True or response.get("channel", channel) != channel:
+        return None
+    ts = response.get("ts")
+    return ts if isinstance(ts, str) and SLACK_TS.fullmatch(ts) else None
+
+
 def single_attempt(client: WebClient) -> WebClient:
     # The SDK's transport retry may repeat a side effect after a lost response.
     # A request-scoped copy keeps reads and other workers' retry settings intact.
@@ -35,7 +46,7 @@ def find_sent_message(
 ) -> str:
     identity = client.auth_test()
     bot_id, user_id = identity.get("bot_id"), identity.get("user_id")
-    if not bot_id and not user_id:
+    if identity.get("ok", True) is not True or (not bot_id and not user_id):
         raise ValueError("bot identity unavailable")
     matches: set[str] = set()
     params: dict[str, Any] = {"channel": channel, "limit": 100, "include_all_metadata": True}
@@ -44,10 +55,12 @@ def find_sent_message(
             response = client.conversations_replies(ts=thread_ts, **params)
         else:
             response = client.conversations_history(oldest=str(since.timestamp() - 30), **params)
-        messages: list[dict] = response.get("messages") or []
+        if response.get("ok", True) is not True or not isinstance(response.get("messages"), list):
+            raise ValueError("message search unavailable")
+        messages: list[dict] = response["messages"]
         for message in messages:
             ts = message.get("ts") or ""
-            if not re.fullmatch(r"\d+\.\d{1,6}", ts) or message.get("metadata") != expected:
+            if not SLACK_TS.fullmatch(ts) or message.get("metadata") != expected:
                 continue
             if bot_id:
                 if message.get("bot_id") != bot_id:

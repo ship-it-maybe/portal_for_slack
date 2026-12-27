@@ -68,6 +68,7 @@ from core.services.intake import (
     instant_reply,
     request_duty_role,
     resolve_outcome,
+    valid_channel_target,
     validate_template_placeholders,
 )
 from core.services.intake_import import (
@@ -809,6 +810,14 @@ class _ZoneOutcomeFormBase(forms.ModelForm):
         cleaned = super().clean() or self.cleaned_data
         if self.errors:
             return cleaned
+        target = cleaned.get("target_channel_id") or ""
+        if (cleaned.get("outcome_type") == ZoneOutcomeType.STUB_LINK
+                and target and "target_channel_id" in self.changed_data
+                and not valid_channel_target(target, allow_legacy=False)):
+            self.add_error("target_channel_id", _(
+                "Enter a Slack channel ID such as C0123ABCDEF. Put web links in the reply text."
+            ))
+            return cleaned
         new_text = (cleaned.get("new_template_text") or "").strip()
         existing = cleaned.get("template")
         if new_text and existing:
@@ -831,6 +840,12 @@ class _ZoneOutcomeFormBase(forms.ModelForm):
             template.save()
             cleaned["template"] = template
         return cleaned
+
+    def _post_clean(self) -> None:
+        # Django omits invalid fields when building the instance. Validating
+        # that incomplete link would show a second error for the same input.
+        if "target_channel_id" not in self.errors:
+            super()._post_clean()  # type: ignore[misc]  # This ModelForm hook is absent from django-stubs.
 
 
 class ZoneCreateForm(_ZoneOutcomeFormBase):
@@ -1861,7 +1876,9 @@ def config_import_view(request: HttpRequest) -> HttpResponse:
         except (ConfigImportFormatError, ConfigSchemaVersionError) as exc:
             format_error = str(exc)
         else:
-            report = apply_config_import(parsed, dry_run=False)
+            report = apply_config_import(
+                parsed, dry_run=False, confirmed_retention=request.POST.get("confirm_retention"),
+            )
             if not report.blocked:
                 applied = True
                 messages.success(request, _("Configuration imported."))
@@ -1960,7 +1977,8 @@ def duty_roster_gcal_sync_view(request: HttpRequest) -> HttpResponse:
         form = DutyRosterGcalSyncForm(request.POST, teams_qs=teams_qs)
         if form.is_valid():
             try:
-                report = sync_team_roster(form.cleaned_data["team"])
+                options = {"allow_empty": True} if request.POST.get("allow_empty") == "1" else {}
+                report = sync_team_roster(form.cleaned_data["team"], **options)
             except IntegrityError:
                 messages.error(
                     request,
@@ -2012,7 +2030,8 @@ def duty_roster_sheet_sync_view(request: HttpRequest) -> HttpResponse:
                 )
             else:
                 try:
-                    report = sync_team_sheet(team)
+                    options = {"allow_empty": True} if request.POST.get("allow_empty") == "1" else {}
+                    report = sync_team_sheet(team, **options)
                 except IntegrityError:
                     messages.error(
                         request,
@@ -2084,6 +2103,7 @@ def _stash_duty_import_report(request: HttpRequest, team: Team, report: Any) -> 
         "kind": "import",
         "team_id": team.id,
         "dry_run": report.dry_run,
+        "changes": report.changes,
         "created": report.created,
         "updated": report.updated,
         "errors": [{"line": e.line, "message": e.message} for e in report.errors],
@@ -2098,6 +2118,7 @@ def _public_duty_sync_report(report: Any, *, check_only: bool = False) -> dict[s
     )
     return {
         "matched": report.matched, "check_only": check_only,
+        "changes": report.changes, "issues": report.issues,
         "created": report.created, "updated": report.updated, "deleted": report.deleted,
         "members_created": report.members_created, "outcome": report.outcome,
         "label": status.label,
@@ -2438,10 +2459,11 @@ def duty_page_sync_gcal_view(request: HttpRequest, team_id: int) -> HttpResponse
     team = get_object_or_404(analytics.scoped_teams(request.user), id=team_id)
     if request.POST.get("mode", "sync") not in {"check", "sync"}:
         return HttpResponseBadRequest(_("Unknown action."))
+    options = {"allow_empty": True} if request.POST.get("allow_empty") == "1" else {}
     try:
         report = (
-            sync_team_roster(team, check_only=True)
-            if request.POST.get("mode") == "check" else sync_team_roster(team)
+            sync_team_roster(team, check_only=True, **options)
+            if request.POST.get("mode") == "check" else sync_team_roster(team, **options)
         )
     except IntegrityError:
         messages.error(
@@ -2478,10 +2500,11 @@ def duty_page_sync_sheet_view(request: HttpRequest, team_id: int) -> HttpRespons
             ),
         )
     else:
+        options = {"allow_empty": True} if request.POST.get("allow_empty") == "1" else {}
         try:
             report = (
-                sync_team_sheet(team, check_only=True)
-                if request.POST.get("mode") == "check" else sync_team_sheet(team)
+                sync_team_sheet(team, check_only=True, **options)
+                if request.POST.get("mode") == "check" else sync_team_sheet(team, **options)
             )
         except IntegrityError:
             messages.error(

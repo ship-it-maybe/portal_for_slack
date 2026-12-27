@@ -1,0 +1,16 @@
+{% load i18n %}
+{% if report.changes %}
+<table class="scb-report-table">
+  <thead><tr><th>{% translate "Date" %}</th><th>{% translate "Role" %}</th><th>{% translate "Before" %}</th><th>{% translate "After" %}</th></tr></thead>
+  <tbody>{% for change in report.changes %}
+    <tr data-before-source="{{ change.before_source }}" data-after-source="{{ change.after_source }}">
+      <td>{{ change.date }}</td><td>{{ change.role }}</td>
+      <td>{% include "admin/analytics/_duty_change_value.html" with name=change.before member=change.before_member source=change.before_source only %}</td>
+      <td>{% include "admin/analytics/_duty_change_value.html" with name=change.after member=change.after_member source=change.after_source only %}</td>
+    </tr>
+  {% endfor %}</tbody>
+</table>
+{% endif %}
+{% if report.issues %}
+<ul class="errorlist">{% for issue in report.issues %}<li>{{ issue }}</li>{% endfor %}</ul>
+{% endif %}

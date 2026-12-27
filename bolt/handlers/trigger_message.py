@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import logging
 
-from django.db.models import Q
+from django.utils.translation import gettext as _
 from slack_sdk.errors import SlackApiError
 from slack_sdk.web import WebClient
 
 from bolt.blocks import ephemeral
-from core.models import ProcessedEvent, Request, RequestStatus, Team
+from core.models import ProcessedEvent, Request, Team
 from core.services.i18n import activate_team_language
 from core.services.idempotency import make_event_key, mark_processed
+from core.services.log_redact import pseudonymize
 from core.services.payload import encode_payload
 from core.services.rate_limit import default as default_rate_limiter
 from core.services.settings_resolver import (
@@ -21,6 +22,7 @@ from core.services.settings_resolver import (
     get_rate_limit,
     get_trigger_prefix,
 )
+from core.services.thread_routing import AmbiguousThread, active_routes, one_route, other_route_message
 from core.services.trigger_parser import (
     ParsedTrigger,
     is_processable_message,
@@ -106,25 +108,29 @@ def _serve_trigger(event: dict, parsed: ParsedTrigger, client: WebClient, event_
     root_ts = event.get("thread_ts") or ts
     ephemeral_ts = _ephemeral_thread_ts(event)
 
+    known_trigger = "-"
+
+    def log_skip(reason: str) -> None:
+        logger.info(
+            "trigger not served: reason=%s ch=%s user=%s event=%s trigger=%s",
+            reason, channel_id, pseudonymize(user_id), event_key, known_trigger,
+        )
+
     # Only the worker that claimed the event can post the prompt.
     if not mark_processed(event_key):
-        _log_no_flow(f"duplicate event ts={ts}", channel_id, user_id, parsed.trigger)
+        log_skip(f"duplicate event ts={ts}")
         return True
 
     try:
         team = Team.objects.get(trigger=parsed.trigger)
+        known_trigger = team.trigger
     except Team.DoesNotExist:
         # Treat unknown words in the middle of a sentence as prose so replies still reach the team.
         if not parsed.at_start:
-            _log_no_flow(
-                "unknown trigger mid-text (prose, not served)",
-                channel_id,
-                user_id,
-                parsed.trigger,
-            )
+            log_skip("unknown trigger mid-text (prose, not served)")
             ProcessedEvent.objects.filter(event_key=event_key).delete()
             return False
-        _log_no_flow("unknown trigger", channel_id, user_id, parsed.trigger)
+        log_skip("unknown trigger")
         _post_ephemeral(
             client,
             channel_id,
@@ -138,16 +144,11 @@ def _serve_trigger(event: dict, parsed: ParsedTrigger, client: WebClient, event_
 
     # Resolve the team first, then check its configured prefix.
     if parsed.prefix and parsed.prefix != get_trigger_prefix(team):
-        _log_no_flow(
-            f"prefix mismatch (got {parsed.prefix!r}, expected {get_trigger_prefix(team)!r})",
-            channel_id,
-            user_id,
-            parsed.trigger,
-        )
+        log_skip(f"prefix mismatch (got {parsed.prefix!r}, expected {get_trigger_prefix(team)!r})")
         return True
 
     if not team.is_active:
-        _log_no_flow("team inactive", channel_id, user_id, parsed.trigger)
+        log_skip("team inactive")
         _post_ephemeral(
             client,
             channel_id,
@@ -157,37 +158,48 @@ def _serve_trigger(event: dict, parsed: ParsedTrigger, client: WebClient, event_
         )
         return True
 
-    if not default_rate_limiter().allow(f"user:{user_id}", per_minute=get_rate_limit(team)):
-        _log_no_flow(f"rate limit ({get_rate_limit(team)}/min)", channel_id, user_id, parsed.trigger)
+    limit = get_rate_limit(team)
+    paused = get_downtime_mode()
+    scope = "downtime" if paused else f"team:{team.pk}"
+    if not default_rate_limiter().allow(f"{scope}:user:{user_id}", per_minute=limit):
+        log_skip(f"rate limit ({limit}/min)")
         _post_ephemeral(client, channel_id, user_id, ephemeral_ts, ephemeral.build_rate_limited())
         return True
 
     # Throttle before sending even a maintenance notice to Slack.
-    if get_downtime_mode():
-        _log_no_flow("downtime mode", channel_id, user_id, parsed.trigger)
+    if paused:
+        log_skip("downtime mode")
         _post_ephemeral(client, channel_id, user_id, ephemeral_ts, get_downtime_message())
         return True
 
-    requests = Request.objects.filter(
-        team=team,
-        source_channel_id=channel_id,
-        source_root_ts=root_ts,
-    )
-    requests = requests.filter(
-        Q(resolution_workflow=True) | Q(status__in=[RequestStatus.OPEN, RequestStatus.ANSWERED])
-    )
-    active = requests.order_by("-created_at").first()
-    if active and (active.internal_thread_ts or active.resolution_workflow):
-        if active.resolution_workflow and not active.internal_thread_ts:
+    try:
+        active = one_route(active_routes(channel_id, root_ts))
+    except AmbiguousThread:
+        _post_ephemeral(client, channel_id, user_id, ephemeral_ts, other_route_message())
+        return True
+    if active and (
+        active.team_id != team.pk or active.source_channel_id != channel_id or active.source_root_ts != root_ts
+    ):
+        log_skip("thread already in use")
+        _post_ephemeral(client, channel_id, user_id, ephemeral_ts, other_route_message())
+        return True
+
+    if not active:
+        active = Request.objects.filter(
+            source_channel_id=channel_id, source_root_ts=root_ts, team=team, resolution_workflow=True,
+        ).order_by("-created_at").first()
+        if active and (active.cancellation_reason or not active.author_user_id):
+            log_skip("request cannot be returned")
+            _post_ephemeral(client, channel_id, user_id, ephemeral_ts, _(
+                "This request can no longer be reopened. Start a new thread for your question."
+            ))
+            return True
+    if active:
+        if not active.internal_thread_ts:
             from bolt.handlers.resolution_intake import reconcile
             if not reconcile(client, active):
                 return True
-        _log_no_flow(
-            f"active request #{active.id} already in thread",
-            channel_id,
-            user_id,
-            parsed.trigger,
-        )
+        log_skip(f"active request #{active.id} already in thread")
         _post_ephemeral(
             client,
             channel_id,
@@ -200,6 +212,7 @@ def _serve_trigger(event: dict, parsed: ParsedTrigger, client: WebClient, event_
     payload = _cap_tail(
         {
             "team_id": team.id,
+            "destination": team.internal_channel_id,
             "channel": channel_id,
             "thread_ts": root_ts,
             "invocation_ts": ts,
@@ -225,26 +238,18 @@ def _serve_trigger(event: dict, parsed: ParsedTrigger, client: WebClient, event_
         blocks=blocks,
     )
     if prompt_ts:
-        from core.services.log_redact import pseudonymize
-
         logger.info(
-            "create-prompt message sent ch=%s ts=%s user=%s trigger=%s root_ts=%s",
+            "create-prompt message sent ch=%s ts=%s user=%s trigger=%s root_ts=%s event=%s",
             channel_id,
             prompt_ts,
             pseudonymize(user_id),
             team.trigger,
             root_ts,
+            event_key,
         )
     else:
         ProcessedEvent.objects.filter(event_key=event_key).delete()
     return True
-
-
-def _log_no_flow(reason: str, channel_id: str, user_id: str, trigger: str) -> None:
-    logger.info(
-        "trigger not served: reason=%s ch=%s user=%s trigger=%s",
-        reason, channel_id, user_id, trigger,
-    )
 
 
 def _post_create_prompt(
@@ -293,5 +298,5 @@ def _post_ephemeral(
         client.chat_postEphemeral(**kwargs)
         return True
     except SlackApiError as exc:
-        logger.warning("ephemeral failed ch=%s user=%s: %s", channel, user, exc.response.get("error"))
+        logger.warning("ephemeral failed ch=%s user=%s: %s", channel, pseudonymize(user), exc.response.get("error"))
         return False

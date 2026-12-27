@@ -50,15 +50,17 @@ def _thread_event(*, channel, thread_ts, ts, text="уточнение", user="U_
 
 def test_source_or_internal_q_scopes_internal_thread_by_channel():
     """Match an internal thread timestamp only within the team internal channel."""
+    from core.services.thread_routing import thread_match
+
     team = _team()  # internal_channel_id = "C_INT_qa"
     req = _request(team, internal_thread_ts="200.0")
 
     # A foreign-channel message happens to share the internal thread timestamp.
-    foreign = mirror._source_or_internal_q(channel_id="C_OTHER", thread_ts="200.0")
+    foreign = thread_match("C_OTHER", "200.0")
     assert not Request.objects.filter(foreign).filter(pk=req.pk).exists()
 
     # The same timestamp correctly matches inside the real team internal channel.
-    own = mirror._source_or_internal_q(channel_id="C_INT_qa", thread_ts="200.0")
+    own = thread_match("C_INT_qa", "200.0")
     assert Request.objects.filter(own).filter(pk=req.pk).exists()
 
 
@@ -313,6 +315,7 @@ def test_sla_breach_posts_once_in_single_channel(monkeypatch):
     from core.tasks import sla_tick
 
     mock_slack = MagicMock()
+    mock_slack.chat_postMessage.return_value = {"ok": True, "ts": "400.1"}
     monkeypatch.setattr("core.tasks.slack_client", mock_slack)
 
     team = _team()  # internal_channel_id = C_INT_qa
@@ -324,6 +327,7 @@ def test_sla_breach_posts_once_in_single_channel(monkeypatch):
             source_channel_id="C_INT_qa",  # == internal
             source_root_ts="200.2",
             internal_thread_ts="300.3",
+            internal_channel_id=team.internal_channel_id,
             urgency=RequestUrgency.NORMAL,
             sla_deadline=past,
             sla_breach_notified_at=None,
@@ -357,6 +361,7 @@ def test_sla_breach_posts_twice_in_separate_channels(monkeypatch):
             source_channel_id="C_SRC",
             source_root_ts="200.2",
             internal_thread_ts="300.3",
+            internal_channel_id=team.internal_channel_id,
             urgency=RequestUrgency.NORMAL,
             sla_deadline=past,
             sla_breach_notified_at=None,

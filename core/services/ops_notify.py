@@ -9,10 +9,11 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from django.core.cache import cache
+from django.db.models import F, Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _lazy
-from slack_sdk.errors import SlackApiError
+from slack_sdk.errors import SlackApiError, SlackRequestError
 from slack_sdk.web import WebClient
 
 from core.health import check_db, check_redis, redis_auth_error
@@ -24,6 +25,7 @@ from core.models import (
     ProcessedEvent,
     Request,
     RequestStatus,
+    SLANotificationReceipt,
     Team,
 )
 from core.services import analytics
@@ -175,6 +177,45 @@ def collect_health_issues(*, now: datetime | None = None) -> list[HealthIssue]:
                 len(sla_stuck),
             )
         )
+
+    from core.services.sla_notifications import STALE_AFTER
+
+    receipts = SLANotificationReceipt.objects.filter(
+        request__status=RequestStatus.OPEN,
+        work_period=F("request__work_period"),
+        request__sla_breach_notified_at__isnull=True,
+    )
+    stale_destination = (
+        Q(recipient="team") & (
+            ~Q(channel_id=F("request__internal_channel_id"))
+            | Q(request__single_channel=False) & ~Q(thread_ts=F("request__internal_thread_ts"))
+            | Q(request__single_channel=True) & ~Q(thread_ts=F("request__source_root_ts"))
+        )
+        | Q(recipient="author") & (
+            ~Q(channel_id=F("request__source_channel_id")) | ~Q(thread_ts=F("request__source_root_ts"))
+            | Q(request__single_channel=True)
+        )
+    )
+    for key, condition, instruction in (
+        ("sla_delivery_unconfirmed", Q(status="uncertain") | Q(
+            status="sending", claimed_at__lte=now - STALE_AFTER,
+        ), _("Delivery is unconfirmed. Check the message metadata before taking action. Do not resend.")),
+        ("sla_delivery_declined", Q(status="failed"), _(
+            "Slack declined delivery. Check access and retry only the declined notification."
+        )),
+        ("sla_delivery_stale", ~Q(deadline=F("request__sla_deadline")) | stale_destination, _(
+            "Check the saved channel, thread and deadline against the request. "
+            "Only retry a notification Slack explicitly declined."
+        )),
+    ):
+        affected = receipts.filter(condition)
+        count = affected.count()
+        if count:
+            shown = ", ".join(
+                f"#{r.request_id}/{r.recipient} (receipt {r.pk}, {r.error_code or r.status})"
+                for r in affected.order_by("pk")[:SLA_STUCK_LIST_LIMIT]
+            )
+            issues.append(HealthIssue(key, "warning", f"{instruction} {shown}", count))
 
     stale_cutoff = now - timedelta(hours=STALE_PROCESSED_HOURS)
     stale_processed = ProcessedEvent.objects.filter(processed_at__lt=stale_cutoff).count()
@@ -334,6 +375,9 @@ def send_ops_slack_message(client: WebClient, channel_id: str, text: str) -> boo
             channel_id,
             exc.response.get("error"),
         )
+        return False
+    except (SlackRequestError, OSError) as exc:
+        logger.error("ops notify transport failed channel=%s type=%s", channel_id, type(exc).__name__)
         return False
 
 

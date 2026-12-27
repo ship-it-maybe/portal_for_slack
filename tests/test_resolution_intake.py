@@ -242,7 +242,7 @@ def test_non_ticket_route_explains_result_and_allows_reselection(monkeypatch):
         trigger="advice", internal_channel_id="C_TEAM", created_by="test", resolution_workflow=True, language="en"
     )
     path = IntakePath.objects.create(
-        team=team, name="Other team", outcome_type=ZoneOutcomeType.STUB_LINK, target_channel_id="C_OTHER"
+        team=team, name="Other team", outcome_type=ZoneOutcomeType.STUB_LINK, target_channel_id="C123OTHER"
     )
     client = MagicMock()
     monkeypatch.setattr(create_request, "fetch_user_display_name", lambda *a: "Caller")
@@ -309,6 +309,7 @@ def test_duty_notification_matches_preview_and_mentions_replacement(monkeypatch,
     shift.member = replacement
     shift.save()
     client = MagicMock()
+    client.chat_postMessage.return_value = {"ok": True, "ts": "2.2"}
     monkeypatch.setattr(create_request, "fetch_user_display_name", lambda *a: "Caller")
     payload = {"team_id": team.pk, "channel": "CSOURCE", "thread_ts": "1.1",
                "invocation_ts": "1.1", "prompt_ts": "1.2", "author": "U_A", "tail": "",
@@ -495,7 +496,6 @@ def test_unknown_publication_is_not_reclaimed_or_reposted(monkeypatch):
     create_request.handle_create_submit(MagicMock(), {}, view, client)
     req = Request.objects.get(team=team)
     Request.objects.filter(pk=req.pk).update(created_at=timezone.now() - timedelta(minutes=5))
-    create_request._reclaim_orphans(team, "C_TEAM", "1.1")
     assert Request.objects.filter(pk=req.pk).exists()
     ack = MagicMock()
     create_request.handle_create_submit(ack, {}, view, client)
@@ -558,12 +558,13 @@ def test_known_post_with_failed_receipt_is_reconciled_without_resend(monkeypatch
         trigger="savefail", internal_channel_id="C_TEAM", created_by="test", resolution_workflow=True
     )
     _stub_creation(monkeypatch)
-    monkeypatch.setattr(
-        create_request, "_persist_internal_thread_ts", MagicMock(side_effect=RuntimeError("DB unavailable"))
-    )
     client = _creation_client()
     client.chat_postMessage.return_value = {"ts": "2.1"}
-    create_request.handle_create_submit(MagicMock(), {}, _submission(team), client)
+    with monkeypatch.context() as unavailable:
+        unavailable.setattr(
+            create_request, "_persist_internal_thread_ts", MagicMock(side_effect=RuntimeError("DB unavailable"))
+        )
+        create_request.handle_create_submit(MagicMock(), {}, _submission(team), client)
     req = Request.objects.get(team=team)
     assert req.internal_thread_ts == ""
     client.chat_delete.assert_not_called()

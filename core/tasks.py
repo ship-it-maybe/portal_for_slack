@@ -21,8 +21,6 @@ from core.models import (
     MirrorTextStatus,
     ProcessedEvent,
     Request,
-    RequestEpisode,
-    RequestHandover,
     RequestStatus,
     Team,
 )
@@ -30,13 +28,12 @@ from core.services.i18n import bot_language
 from core.services.idempotency import conditional_update
 from core.services.internal_card_status import card_fallback_text, sync_internal_card_reactions
 from core.services.request_episodes import end_open_episode
+from core.services.retention import ExpiredData
 from core.services.settings_resolver import (
     get_auto_close_clarify_hours,
     get_auto_close_hours,
     get_retention_days,
 )
-from core.services.sla_format import build_sla_breach_author_message, format_urgency_label
-from core.services.slack_profile import format_slack_user_profile_link
 from core.services.working_hours import is_sla_breach_effective
 
 logger = logging.getLogger("support_comms.tasks")
@@ -50,93 +47,22 @@ SLA_TICK_BATCH = 2000
 
 @shared_task
 def sla_tick() -> None:
-    """Notify the team and requester when a resolution deadline passes."""
+    """Confirm deadline notifications independently for each stored destination."""
+    from core.services.sla_notifications import notify_overdue, scan_overdue
+
     now = timezone.now()
-    qs = Request.objects.filter(
-        status=RequestStatus.OPEN,
-        sla_deadline__lte=now,
-        sla_breach_notified_at__isnull=True,
-    ).exclude(resolution_workflow=True, internal_thread_ts="").select_related("team", "zone")
-
-    scanned = notified = 0
-    for req in qs[:SLA_TICK_BATCH]:
-        scanned += 1
-        if not is_sla_breach_effective(req.urgency, team=req.team, now=now):
-            continue
-
-        claimed = conditional_update(
-            Request.objects.filter(
-                pk=req.id, status=RequestStatus.OPEN, work_period=req.work_period,
-                assignee_user_id=req.assignee_user_id,
-                sla_deadline=req.sla_deadline, sla_breach_notified_at__isnull=True,
-            ),
-            sla_breach_notified_at=now,
-        )
-        if claimed != 1:
-            continue
-        notified += 1
-
-        with bot_language(req.team):
-            duty = (
-                format_slack_user_profile_link(req.duty_user_id, req.duty_user_name)
-                if req.duty_user_id
-                else _("the team")
-            )
-            internal_text = _(":rotating_light: SLA #%(id)s (%(urgency)s). %(duty)s.") % {
-                "id": req.id,
-                "urgency": format_urgency_label(req.urgency),
-                "duty": duty,
-            }
-            if req.resolution_workflow:
-                duty = format_slack_user_profile_link(req.owner_id) if req.owner_id else _("the team")
-                internal_text = _(":rotating_light: #%(id)s is past its resolution deadline. Assignee: %(owner)s.") % {
-                    "id": req.pk, "owner": duty,
-                }
-            try:
-                if req.internal_thread_ts:
-                    slack_client.chat_postMessage(
-                        channel=req.team_channel_id,
-                        thread_ts=req.team_thread_ts if req.resolution_workflow else req.internal_thread_ts,
-                        text=internal_text,
-                        unfurl_links=False,
-                        unfurl_media=False,
-                    )
-                else:
-                    slack_client.chat_postMessage(
-                        channel=req.team_channel_id,
-                        text=internal_text,
-                        unfurl_links=False,
-                        unfurl_media=False,
-                    )
-            except SlackApiError as exc:
-                logger.warning(
-                    "sla internal notify failed for #%s: %s",
-                    req.id,
-                    exc.response.get("error"),
-                )
-
-            if not req.single_channel:
-                try:
-                    slack_client.chat_postMessage(
-                        channel=req.source_channel_id,
-                        thread_ts=req.source_root_ts,
-                        text=(
-                            _("The deadline for #%(id)s has passed. The team is still working on it.") % {"id": req.id}
-                            if req.resolution_workflow else build_sla_breach_author_message(req.id)
-                        ),
-                        unfurl_links=False,
-                        unfurl_media=False,
-                    )
-                except SlackApiError as exc:
-                    logger.warning(
-                        "sla author notify failed for #%s: %s",
-                        req.id,
-                        exc.response.get("error"),
-                    )
-
+    requests = scan_overdue(now, SLA_TICK_BATCH)
+    effective: dict[tuple[int, str], bool] = {}
+    notified = 0
+    for req in requests:
+        key = (req.team_id, req.urgency)
+        if key not in effective:
+            effective[key] = is_sla_breach_effective(req.urgency, team=req.team, now=now)
+        if effective[key] and notify_overdue(slack_client, req, now):
+            notified += 1
     logger.info(
         "sla_tick: scanned=%s notified=%s capped=%s",
-        scanned, notified, scanned >= SLA_TICK_BATCH,
+        len(requests), notified, len(requests) >= SLA_TICK_BATCH,
     )
 
 
@@ -156,20 +82,24 @@ def auto_close_tick() -> None:
         Request.objects.filter(
             team=team, resolution_workflow=True, status=RequestStatus.RESOLVED,
             resolved_at__lte=answer_threshold,
-        ).update(status=RequestStatus.CLOSED, closed_at=now)
+        ).exclude(internal_thread_ts="").update(status=RequestStatus.CLOSED, closed_at=now)
         base_qs = (
             Request.objects.filter(
                 team=team,
                 resolution_workflow=False,
                 status__in=[RequestStatus.OPEN, RequestStatus.ANSWERED],
             )
+            .exclude(internal_thread_ts="")
             .select_related("team", "zone")
             .annotate(_activity=Coalesce(F("last_activity_at"), F("created_at")))
         )
 
         candidates: list[tuple[Request, int, str]] = []
+        answer_policy = Q(status=RequestStatus.ANSWERED)
+        if team.auto_close_unanswered:
+            answer_policy |= Q(status=RequestStatus.OPEN, last_clarify_at__isnull=True)
         for annotated_req in base_qs.filter(
-            Q(status=RequestStatus.ANSWERED) | Q(last_clarify_at__isnull=True),
+            answer_policy,
             _activity__lte=answer_threshold,
         ).order_by("_activity")[:500]:
             candidates.append((annotated_req, answer_hours, "answer"))
@@ -187,6 +117,7 @@ def auto_close_tick() -> None:
                     pk=req.id,
                     status=req.status, resolution_workflow=False,
                     last_activity_at=req.last_activity_at, last_clarify_at=req.last_clarify_at,
+                    work_period=req.work_period, internal_thread_ts=req.internal_thread_ts,
                 ),
                 status=RequestStatus.CLOSED,
                 closed_at=closed_at,
@@ -210,7 +141,7 @@ def auto_close_tick() -> None:
                 if req.internal_thread_ts:
                     try:
                         slack_client.chat_update(
-                            channel=team.internal_channel_id,
+                            channel=req.team_channel_id,
                             ts=req.internal_thread_ts,
                             blocks=internal_post.build(req),
                             text=card_fallback_text(req),
@@ -224,7 +155,7 @@ def auto_close_tick() -> None:
                     sync_internal_card_reactions(slack_client, req)
                 try:
                     slack_client.chat_postMessage(
-                        channel=team.internal_channel_id,
+                        channel=req.team_channel_id,
                         thread_ts=req.internal_thread_ts or None,
                         text=_(":hourglass_flowing_sand: #%(id)s auto-closed (%(hours)sh without activity).")
                         % {"id": req.id, "hours": hours},
@@ -283,12 +214,8 @@ def retention_tick() -> None:
     """Remove expired personal data and delivery records."""
     threshold = timezone.now() - timedelta(days=get_retention_days())
 
-    old_closed = Request.objects.filter(
-        status=RequestStatus.CLOSED,
-        closed_at__lte=threshold,
-    ).filter(~Q(question_text="") | ~Q(question_addition="") | ~Q(author_user_id=""))
-
-    updated = old_closed.update(
+    expired = ExpiredData(threshold)
+    updated = expired.closed.update(
         question_text="",
         question_addition="",
         requested_by_user_id="",
@@ -304,22 +231,15 @@ def retention_tick() -> None:
     logger.info("retention: PII cleared for %s requests", updated)
 
     # Clear actor IDs with request data while retaining anonymous timing history.
-    RequestEpisode.objects.filter(
-        request__status=RequestStatus.CLOSED,
-        request__closed_at__lte=threshold,
-    ).exclude(actor_user_id="", ended_by_user_id="").update(actor_user_id="", ended_by_user_id="")
-    RequestHandover.objects.filter(
-        request__status=RequestStatus.CLOSED, request__closed_at__lte=threshold,
-    ).exclude(assignee_user_id="").update(assignee_user_id="", previous_user_id="")
-    # Keep the minimum routing identity of unresolved requests, never old free text indefinitely.
-    Request.objects.filter(
-        resolution_workflow=True, status=RequestStatus.OPEN, created_at__lte=threshold,
-    ).exclude(question_text="", question_addition="", requested_by_user_id="", author_name="").update(
+    expired.episodes.update(actor_user_id="", ended_by_user_id="")
+    expired.handovers.update(assignee_user_id="", previous_user_id="")
+    # Preserve the routing identity of unresolved requests.
+    expired.open_resolution.update(
         question_text="", question_addition="", requested_by_user_id="", author_name="", duty_user_name="",
     )
 
     RETENTION_DELETE_CHUNK_SIZE = 1000
-    stale_qs = MirrorEvent.objects.filter(request__closed_at__lte=threshold)
+    stale_qs = expired.mirrors
     while True:
         chunk_ids = list(
             stale_qs.values_list("id", flat=True)[:RETENTION_DELETE_CHUNK_SIZE]

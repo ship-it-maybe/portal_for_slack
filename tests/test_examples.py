@@ -20,7 +20,7 @@ def test_routing_example_uses_supported_outcomes():
         "path_name", "path_description", "zone_name", "outcome_type", "role_or_channel", "template_text",
     ]
     assert {(r["outcome_type"], r["role_or_channel"]) for r in rows} == {
-        ("stub_link", "it-access"), ("duty_ping", "it-oncall"), ("duty_ping", "hr-oncall"),
+        ("stub_link", "C0123ABCDEF"), ("duty_ping", "it-oncall"), ("duty_ping", "hr-oncall"),
     }
 
 

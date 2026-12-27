@@ -19,7 +19,7 @@ from django.utils import timezone
 from slack_sdk.errors import SlackApiError
 
 from bolt.constants import ANSWER_TEXT_ACTION, ANSWER_TEXT_BLOCK
-from bolt.handlers import answer, create_request, mirror, trigger_message
+from bolt.handlers import answer, mirror, trigger_message
 from core.services import mirror_pipeline
 from core.models import (
     MirrorDirection,
@@ -192,33 +192,21 @@ def test_a2_distinct_submits_both_publish_documented():
 
 
 @pytest.mark.django_db
-def test_a3_orphan_reclaimed_and_routing_intact():
-    """Reclaim a stale open request whose internal thread was never persisted.
-
-    A replacement request in the same source thread must route normally and
-    produce exactly one mirror mapping.
-    """
+def test_missing_receipt_never_redirects_a_followup_to_the_channel_root():
     team = _team()
-    # Simulate a crash after creation but before saving the internal timestamp.
-    orphan = _request(team, internal="", root="900.0", source_channel="C_SRC")
-    # Backdate beyond the grace period because auto_now_add ignores create input.
-    Request.objects.filter(pk=orphan.pk).update(
-        created_at=timezone.now() - timedelta(seconds=200)
-    )
-
-    create_request._reclaim_orphans(team, "C_SRC", "900.0")
-
-    assert not Request.objects.filter(pk=orphan.pk).exists()  # orphan reclaimed
-
-    # A fresh process can now create a valid request in the same source thread.
-    fresh = _request(team, internal="950.0", root="900.0", source_channel="C_SRC")
+    req = _request(team, internal="", root="900.0", source_channel="C_SRC")
+    Request.objects.filter(pk=req.pk).update(created_at=timezone.now() - timedelta(seconds=200))
     client = _client()
     mirror.handle_possible_mirror(
         _thread_event(thread_ts="900.0", ts="900.1"), client
     )
 
-    mevs = MirrorEvent.objects.filter(request=fresh)
-    assert mevs.count() == 1  # exactly one mapping
+    client.chat_postMessage.assert_not_called()
+    assert not MirrorEvent.objects.filter(request=req).exists()
+
+    Request.objects.filter(pk=req.pk).update(internal_thread_ts="950.0")
+    mirror.handle_possible_mirror(_thread_event(thread_ts="900.0", ts="900.2"), client)
+    assert MirrorEvent.objects.filter(request=req).count() == 1
     assert client.chat_postMessage.call_args.kwargs["thread_ts"] == "950.0"
 
 

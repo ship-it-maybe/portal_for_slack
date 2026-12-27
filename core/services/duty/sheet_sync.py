@@ -22,7 +22,6 @@ from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 from core.slack_client import slack_client
 
-from core.db_resilience import retry_on_db_blip
 from core.models import DutyMember, DutyRosterEntry, DutyRosterEntrySource, Team
 from core.services.idempotency import conditional_update
 from core.services.duty.sync_status import access_denied, record_sync
@@ -34,7 +33,7 @@ from core.services.duty.google_calendar import (
     email_to_slack_user,
 )
 from core.services.settings_resolver import get_gcal_timeout_sec
-from core.services.duty.roster_import import CSV_IMPORT_COLUMNS, _normalize_role, _parse_date
+from core.services.duty.roster_import import CSV_IMPORT_COLUMNS, _role_key, _parse_date
 
 logger = logging.getLogger("support_comms.duty.sheet_sync")
 
@@ -73,9 +72,15 @@ class SheetSyncReport:
     deleted: int = 0
     members_created: int = 0
     errors: list[str] = field(default_factory=list)
+    changes: list[dict[str, str]] = field(default_factory=list)
+    issues: list[str] = field(default_factory=list)
     outcome: str = "success"
     matched: int | None = None
     denied: bool = False
+
+    def add_issue(self, message: str) -> None:
+        self.errors.append(message)
+        self.issues.append(message)
 
 
 class SheetURLNotAllowed(ValueError):
@@ -163,8 +168,8 @@ def _values_to_csv_text(values: list[list[str]]) -> str:
 
 def _missing_required_columns_error(header: Sequence[str]) -> str | None:
     mapping = _normalize_headers(header)
-    if "date" not in mapping or "who" not in mapping:
-        return _("The first row must include the Date and Who columns.")
+    if not {"date", "role", "who"} <= mapping.keys():
+        return _("The first row must include the Date, Role and Who columns.")
     return None
 
 
@@ -258,7 +263,7 @@ def _read_rows_expanded(text: str) -> tuple[set[str], list[tuple[int, dict[str, 
         return set(), []
 
     groups = _column_groups(header)
-    available = set().union(*(group.keys() for group in groups)) if groups else set()
+    available = set.intersection(*(set(group) for group in groups)) if groups else set()
     rows: list[tuple[int, dict[str, str]]] = []
     for line_no, row in enumerate(reader, start=2):
         for group in groups:
@@ -371,7 +376,7 @@ def _upsert_sheet_entry(
 
 
 @record_sync("sheet")
-def sync_team_sheet(team: Team) -> SheetSyncReport:
+def sync_team_sheet(team: Team, *, allow_empty: bool = False) -> SheetSyncReport:
     """Read shifts and report which rows could be applied."""
     report = SheetSyncReport(outcome="not_configured")
     url = (team.duty_sheet_url or "").strip()
@@ -415,15 +420,13 @@ def sync_team_sheet(team: Team) -> SheetSyncReport:
 
     report.outcome = "partial"
     available, rows = _read_rows_expanded(text)
-    required_missing = {"date", "who"} - available
+    required_missing = {"date", "role", "who"} - available
     if required_missing:
-        report.errors.append(
-            f"required columns not found: {', '.join(sorted(required_missing))} "
-            "(supported headers: Дата/date, Роль/role, Кто/who)"
-        )
+        report.add_issue(_("Missing column headings: %(headers)s.") % {"headers": ", ".join(sorted(required_missing))})
         return report
 
     desired: dict[tuple[date, str], DutyMember] = {}
+    role_names: dict[str, tuple[str, str]] = {}
     for line_no, row in rows:
         if _is_blank_row(row, ("date", "role", "who")):
             continue
@@ -434,46 +437,58 @@ def sync_team_sheet(team: Team) -> SheetSyncReport:
         try:
             day = _parse_date(date_raw)
         except ValueError as exc:
-            report.errors.append(f"{line_no}: {exc}")
+            report.add_issue(f"{line_no}: {exc}")
             continue
-        role = _normalize_role(role_raw)
+        try:
+            role = _role_key(role_raw, role_names, str(line_no))
+        except ValueError as exc:
+            report.add_issue(f"{line_no}: {exc}")
+            continue
+        if (day, role) in desired:
+            report.add_issue(f"{line_no}: " + _("duplicate date and role (%(day)s %(role)s)") % {
+                "day": day, "role": role,
+            })
+            continue
 
         member = _resolve_who(team, who_raw, report, line_no)
         if member is None:
+            report.issues.append(
+                f"{line_no}: " + _("Check the duty directory or enter the person's Slack member ID.")
+            )
+            continue
+        if not member.is_active:
+            report.add_issue(f"{line_no}: " + _("This duty officer is inactive."))
             continue
         desired[(day, role)] = member
 
     report.matched = len(desired)
-    # Retry the full database transaction without fetching the spreadsheet again.
-    baseline_created, baseline_updated, baseline_deleted = (
-        report.created, report.updated, report.deleted,
-    )
-    baseline_errors_len = len(report.errors)
-    for attempt in retry_on_db_blip(label="sheet_sync.sync_team"):
-        with attempt:
-            report.created, report.updated, report.deleted = (
-                baseline_created, baseline_updated, baseline_deleted,
-            )
-            del report.errors[baseline_errors_len:]
-            with transaction.atomic():
-                seen_keys: set[tuple[date, str]] = set()
-                for (day, role), member in desired.items():
-                    seen_keys.add((day, role))
-                    _upsert_sheet_entry(team, day, role, member, report)
+    if not report.errors and not desired and not allow_empty and DutyRosterEntry.objects.filter(
+        team=team, source=DutyRosterEntrySource.SHEET,
+    ).exists():
+        report.add_issue(_(
+            "No shifts found. To remove shifts from this source, confirm an empty schedule."
+        ))
+    if report.errors:
+        return report
+    with transaction.atomic():
+        seen_keys: set[tuple[date, str]] = set()
+        for (day, role), member in desired.items():
+            seen_keys.add((day, role))
+            _upsert_sheet_entry(team, day, role, member, report)
 
-                if report.errors:
-                    return report
+        if report.errors:
+            return report
 
-                stale = DutyRosterEntry.objects.filter(
-                    team=team, source=DutyRosterEntrySource.SHEET
-                )
-                for entry in stale:
-                    if (entry.date, entry.role) not in seen_keys:
-                        # A manual assignment made after the initial read must survive cleanup.
-                        deleted_count, _deleted = DutyRosterEntry.objects.filter(
-                            pk=entry.pk, source=DutyRosterEntrySource.SHEET
-                        ).delete()
-                        report.deleted += deleted_count
+        stale = DutyRosterEntry.objects.filter(
+            team=team, source=DutyRosterEntrySource.SHEET
+        )
+        for entry in stale:
+            if (entry.date, entry.role) not in seen_keys:
+                # A manual assignment made after the initial read must survive cleanup.
+                deleted_count, _deleted = DutyRosterEntry.objects.filter(
+                    pk=entry.pk, source=DutyRosterEntrySource.SHEET
+                ).delete()
+                report.deleted += deleted_count
 
     report.outcome = "success"
     return report

@@ -13,6 +13,7 @@ from slack_sdk.web import WebClient
 from bolt.blocks import internal_post
 from bolt.handlers import mirror, trigger_message
 from core.models import MirrorEvent, Request, RequestStatus
+from core.services.thread_routing import AmbiguousThread, active_routes, one_route
 from core.services.i18n import activate_team_language
 from core.services.internal_card_status import card_fallback_text
 from core.services.idempotency import make_event_key, mark_processed
@@ -79,16 +80,13 @@ def handle_message_changed(event: dict, client: WebClient) -> None:
     thread_ts = message.get("thread_ts") or new_ts
     req = None
     if changed_by_person:
-        req = (
-            Request.objects.select_related("team", "zone")
-            .filter(
-                source_channel_id=channel_id,
-                source_root_ts=thread_ts,
-                status__in=[RequestStatus.OPEN, RequestStatus.ANSWERED],
-            )
-            .first()
-        )
-    if req and req.internal_thread_ts:
+        try:
+            req = one_route(active_routes(channel_id, thread_ts).select_related("team", "zone"))
+        except AmbiguousThread:
+            return
+        if req and (channel_id, thread_ts) != (req.source_channel_id, req.source_root_ts):
+            req = None
+    if req and req.team_channel_id and req.internal_thread_ts:
         activate_team_language(req.team)
         question_timestamps: tuple[str, ...] = (req.source_root_ts,)
         if not req.resolution_workflow:
@@ -134,7 +132,7 @@ def handle_message_changed(event: dict, client: WebClient) -> None:
         return
 
     if changed_by_person:
-        if req and req.internal_thread_ts:
+        if req and req.team_channel_id and req.internal_thread_ts:
             activate_team_language(req.team)
             pending = MirrorEvent.objects.filter(
                 request=req,
@@ -202,16 +200,15 @@ def handle_message_deleted(event: dict, client: WebClient) -> None:
                 )
         mev.delete()
 
-    req = (
-        Request.objects.select_related("team")
-        .filter(
-            source_channel_id=channel_id,
-            status__in=[RequestStatus.OPEN, RequestStatus.ANSWERED],
+    try:
+        req = one_route(
+            Request.objects.select_related("team")
+            .filter(source_channel_id=channel_id, status__in=[RequestStatus.OPEN, RequestStatus.ANSWERED])
+            .filter(Q(source_root_ts=deleted_ts) | Q(source_invocation_ts=deleted_ts))
         )
-        .filter(Q(source_root_ts=deleted_ts) | Q(source_invocation_ts=deleted_ts))
-        .first()
-    )
-    if req and req.internal_thread_ts:
+    except AmbiguousThread:
+        return
+    if req and req.team_channel_id and req.internal_thread_ts:
         activate_team_language(req.team)
         try:
             client.chat_postMessage(

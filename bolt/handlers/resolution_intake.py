@@ -7,7 +7,6 @@ from uuid import uuid4
 
 from django.core.cache import cache
 from django.db import DatabaseError
-from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from slack_sdk.errors import SlackApiError, SlackRequestError
 from slack_sdk.web import WebClient
@@ -25,8 +24,7 @@ def delivery_metadata(req: Request) -> dict:
 
 def reconcile(client: WebClient, req: Request) -> bool:
     """Bind only one exact card from this authenticated bot; never resend."""
-    from bolt.handlers.create_request import _finalize_prompt, _notify_author_failure
-    from core.models import Request
+    from bolt.handlers.create_request import _complete_publication, _notify_author_failure, _persist_internal_thread_ts
     from core.services.ops_notify import notify_delivery_failure
 
     if req.internal_thread_ts:
@@ -34,14 +32,17 @@ def reconcile(client: WebClient, req: Request) -> bool:
     payload = {
         "channel": req.source_channel_id,
         "thread_ts": req.source_root_ts,
+        "invocation_ts": req.source_invocation_ts,
         "prompt_ts": req.source_status_ts,
         "author": req.author_user_id,
         "requested_by": req.requested_by_user_id,
-        "resolution_workflow": True,
+        "resolution_workflow": req.resolution_workflow,
     }
     try:
         from core.services.slack_delivery import find_sent_message
 
+        if not req.internal_channel_id:
+            raise ValueError("missing original destination")
         ts = find_sent_message(
             client,
             req.team_channel_id,
@@ -49,13 +50,10 @@ def reconcile(client: WebClient, req: Request) -> bool:
             thread_ts=req.source_root_ts if req.single_channel else "",
             since=req.created_at,
         )
-        marker = timezone.now()
-        claimed = Request.objects.filter(pk=req.pk, internal_thread_ts="").update(
-            internal_thread_ts=ts, card_refresh_at=marker,
-        )
-        req.refresh_from_db()
-        if claimed and req.card_refresh_at == marker:
-            _finalize_prompt(client, payload, req, req.team)
+        if _persist_internal_thread_ts(req, ts):
+            _complete_publication(client, payload, req)
+        else:
+            req.refresh_from_db()
         return bool(req.internal_thread_ts)
     except (SlackApiError, SlackRequestError, TimeoutError, OSError, ValueError, DatabaseError) as exc:
         notify_delivery_failure(client, req, type(exc).__name__, kind="reconcile_initial_card")
@@ -66,6 +64,7 @@ def reconcile(client: WebClient, req: Request) -> bool:
             payload,
             _("We could not safely confirm request #%(id)s. Contact the team with this number; do not submit again.")
             % {"id": req.id},
+            private=True,
         )
         return False
 

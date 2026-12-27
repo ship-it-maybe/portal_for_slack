@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext, gettext_lazy as _
 
-from core.models import IntakePath, Zone, ZoneOutcomeType
+from core.models import IntakePath, IntakeTemplate, Zone, ZoneOutcomeType
 
 # Placeholders allowed in outcome templates. The list is fixed on purpose —
 # extend deliberately, not just because something happens to be usable.
@@ -148,26 +148,38 @@ def instant_reply(
 ) -> InstantReply:
     """Preview and delivery share the author's response and any public duty notification."""
     ping = outcome.outcome_type == ZoneOutcomeType.DUTY_PING
-    if resolution_workflow and ping and not duty_mention:
+    link = outcome.outcome_type == ZoneOutcomeType.STUB_LINK
+    channel = format_channel_link(outcome.target_channel_id)
+    if link and not valid_channel_target(outcome.target_channel_id or ""):
+        return InstantReply(gettext("This channel link is unavailable. Contact the team or choose another topic."))
+    if ping and not duty_mention:
         return InstantReply(gettext(
             "We could not find a duty officer. Contact the team directly or choose another topic."
         ))
 
     template = outcome.template_text or (
-        gettext("The on-duty person will answer here: {duty_mention}")
+        gettext("{duty_mention}, please take a look at this question.")
         if ping else gettext("Take a look here: {channel_link}")
     )
+    if ping:
+        # A static person or broadcast in a legacy template can page the wrong shift.
+        template = re.sub(r"<(?:@[^>]+|!(?:channel|everyone|here|subteam)[^>]*)>", "", template)
     text = render_template(
         template, duty_mention=duty_mention or gettext("no one is on duty today"),
-        channel_link=format_channel_link(outcome.target_channel_id), user=user,
+        channel_link=channel, user=user,
     )
+    if ping:
+        first, found, rest = text.partition(duty_mention)
+        if found:
+            notification = first + duty_mention + rest.replace(duty_mention, "")
+        else:
+            notification = f"{duty_mention} {text}"
+        return InstantReply(gettext("The duty officer was notified in this thread."), notification.strip())
+    if link and channel not in text:
+        text = f"{text} {channel}"
     if not resolution_workflow:
         return InstantReply(text)
-    if ping:
-        # Older custom templates need not include the duty placeholder.
-        notification = text if duty_mention in text else f"{duty_mention} {text}"
-        return InstantReply(gettext("The duty officer was notified in this thread."), notification)
-    if outcome.outcome_type == ZoneOutcomeType.STUB_LINK:
+    if link:
         note = gettext("No request was created. Your text was not forwarded. Continue in the recommended channel.")
     else:
         note = gettext("No request was created. This is an instruction; your text was not forwarded.")
@@ -176,6 +188,31 @@ def instant_reply(
 
 def needs_request(outcome_type: str) -> bool:
     return outcome_type == ZoneOutcomeType.MIRROR
+
+
+def _link_template_error() -> str:
+    return gettext("Include {channel_link} in the reply, or leave the template empty to use the default link.")
+
+
+def validate_link_template(template: IntakeTemplate) -> None:
+    """Editing shared text must not hide the destination of an active action."""
+    if not template.pk or "{channel_link}" in template.text:
+        return
+    for owners in (template.intake_paths, template.zones):
+        linked = owners.filter(is_active=True, outcome_type=ZoneOutcomeType.STUB_LINK).first()
+        if linked:
+            raise ValidationError({"text": gettext("Used by %(name)s. %(error)s") % {
+                "name": linked.name, "error": _link_template_error(),
+            }})
+
+
+def valid_channel_target(target: str, *, allow_legacy: bool = True) -> bool:
+    """CSV and backup files can still refer to channels by name or Slack markup."""
+    if re.fullmatch(r"[CG][A-Z0-9]{1,31}", target):
+        return True
+    return allow_legacy and len(target) <= 32 and bool(
+        re.fullmatch(r"#?[a-z0-9][a-z0-9_-]*|<#[CG][A-Z0-9]+(?:\|[a-z0-9_-]+)?>", target)
+    )
 
 
 def outcome_problems(zone: OutcomeOwner) -> list[str]:
@@ -205,22 +242,14 @@ def outcome_problems(zone: OutcomeOwner) -> list[str]:
             )
         return problems
     if zone.outcome_type == ZoneOutcomeType.STUB_LINK:
-        # Historical exports may use #names or Slack's <#ID|name> notation.
-        # Keep those usable and let an owner switch off a broken legacy path.
-        if zone.is_active and zone.target_channel_id and re.search(r"[:/\\\s]", zone.target_channel_id):
+        if not zone.is_active:
+            return []
+        if not valid_channel_target(zone.target_channel_id or ""):
             problems.append(str(_(
                 "Enter a Slack channel ID such as C0123ABCDEF. Put web links in the reply text."
             )))
-        if not zone.target_channel_id and "{channel_link}" not in template_text:
-            problems.append(
-                str(
-                    _(
-
-                            "For «Show a channel link», set a Slack channel ID or select a reply template "
-                            "containing {channel_link}."
-                    )
-                )
-            )
+        if zone.template_id and "{channel_link}" not in template_text:
+            problems.append(_link_template_error())
     elif zone.outcome_type == ZoneOutcomeType.DUTY_PING:
         if not zone.duty_role:
             problems.append(

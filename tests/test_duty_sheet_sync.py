@@ -56,7 +56,9 @@ def test_partial_refresh_keeps_last_success(monkeypatch):
     assert sync_status(team, "sheet").last_complete_at == complete
     assert DutyRosterEntry.objects.filter(team=team).exists()
     monkeypatch.setattr(sheet_sync, "_fetch_csv_text", lambda url: "date,role,who\n")
-    assert sync_team_sheet(team).outcome == "success"
+    assert sync_team_sheet(team).outcome == "partial"
+    assert DutyRosterEntry.objects.filter(team=team).exists()
+    assert sync_team_sheet(team, allow_empty=True).outcome == "success"
     assert not DutyRosterEntry.objects.filter(team=team).exists()
 
 
@@ -498,7 +500,7 @@ def test_role_defaults_to_default_when_blank(monkeypatch):
     assert DutyRosterEntry.objects.filter(team=t, role="default").exists()
 
 
-def test_role_column_entirely_missing_defaults(monkeypatch):
+def test_role_column_entirely_missing_is_error(monkeypatch):
     t = _team(duty_sheet_url=_VALID_URL)
     _member(t, slack_user_id="U10000001")
     _install_fake_get(monkeypatch, {
@@ -507,8 +509,8 @@ def test_role_column_entirely_missing_defaults(monkeypatch):
 
     report = sync_team_sheet(t)
 
-    assert report.created == 1
-    assert DutyRosterEntry.objects.filter(team=t, role="default").exists()
+    assert report.errors and report.created == 0
+    assert not DutyRosterEntry.objects.filter(team=t).exists()
 
 
 def test_role_values_are_normalized_to_slug(monkeypatch):
@@ -646,7 +648,7 @@ def test_who_plain_name_ambiguous_is_error(monkeypatch):
     assert DutyRosterEntry.objects.count() == 0
 
 
-def test_bad_date_is_row_error_partial_batch_applies(monkeypatch):
+def test_bad_date_makes_batch_atomic(monkeypatch):
     t = _team(duty_sheet_url=_VALID_URL)
     _member(t, slack_user_id="U10000001")
     _install_fake_get(monkeypatch, {
@@ -657,7 +659,8 @@ def test_bad_date_is_row_error_partial_batch_applies(monkeypatch):
 
     report = sync_team_sheet(t)
 
-    assert report.created == 1
+    assert report.created == 0
+    assert not DutyRosterEntry.objects.filter(team=t).exists()
     assert len(report.errors) == 1
 
 
@@ -879,7 +882,7 @@ def test_invalid_row_keeps_previous_shifts_until_complete_refresh(monkeypatch, b
     csv = "date,role,who\n2026-07-12,help,U10000001\n"
     _install_fake_get(monkeypatch, {_VALID_URL: _csv_response(csv + bad_row + "\n")})
     partial = sync_team_sheet(team)
-    assert partial.errors and partial.created == 1
+    assert partial.errors and partial.created == 0
     assert partial.deleted == 0
     assert DutyRosterEntry.objects.filter(pk=previous.pk, member=member).exists()
 
@@ -1104,7 +1107,7 @@ class TestCheckSheetUrlLivePrivate:
 
     def test_never_hits_anonymous_csv_fetch(self, monkeypatch):
         """Never send a private sheet URL through anonymous requests.get."""
-        _install_fake_sheets_api(monkeypatch, values=[["date", "who"], ["2026-07-11", "U1"]])
+        _install_fake_sheets_api(monkeypatch, values=[["date", "role", "who"], ["2026-07-11", "", "U1"]])
 
         def _boom(*a, **k):
             raise AssertionError("приватная ссылка не должна ходить в requests.get")
