@@ -32,6 +32,7 @@
     {% if report.dry_run %}<strong>{% translate "Preview only: no changes have been saved." %}</strong><br>{% endif %}
     {% blocktranslate with created=report.created updated=report.updated errors=report.errors|length %}Created: {{ created }} · Updated: {{ updated }} · Errors: {{ errors }}{% endblocktranslate %}
   </p>
+  {% include "admin/analytics/_duty_changes.html" %}
   {% if report.errors %}
   <table class="scb-report-table">
     <thead><tr><th>{% translate "Line" %}</th><th>{% translate "Error" %}</th></tr></thead>

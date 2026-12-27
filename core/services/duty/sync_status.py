@@ -23,7 +23,9 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from core.db_resilience import retriable_db
 from core.models import Team
+from core.services.duty.changes import roster_snapshot, roster_changes
 
 logger = logging.getLogger("support_comms.duty.sync_status")
 STATUS_TTL = 7 * 24 * 60 * 60
@@ -37,6 +39,8 @@ class _SyncReport(Protocol):
     updated: int
     deleted: int
     members_created: int
+    errors: list[str]
+    changes: list[dict[str, str]]
 
 
 _Report = TypeVar("_Report", bound=_SyncReport)
@@ -71,7 +75,7 @@ class SyncStatus:
             "credentials_missing": _("Google connection is not configured. Ask the installation administrator."),
             "success": _("Complete source read."),
             "partial": _(
-                "Incomplete source read. Existing shifts were preserved; readable rows may have been updated."
+                "Incomplete source read. No shifts were saved; existing assignments were preserved."
             ),
             "failed": _(
                 "Source could not be read. Check Google access and connection settings; existing shifts were preserved."
@@ -118,6 +122,7 @@ def record_sync(source: str) -> Callable[[Callable[..., _Report]], Callable[...,
     """Record every entry point, including scheduled runs and failed attempts."""
     def decorate(function: Callable[..., _Report]) -> Callable[..., _Report]:
         @wraps(function)
+        @retriable_db(label="duty.sync")
         def run(team: Team, *args: Any, check_only: bool = False, **kwargs: Any) -> _Report:
             attempted_at = timezone.now()
             key = _key(team, source, check_only)
@@ -126,13 +131,15 @@ def record_sync(source: str) -> Callable[[Callable[..., _Report]], Callable[...,
             matched = None
             denied = unchanged = False
             try:
-                if check_only:
-                    with transaction.atomic():
-                        report = function(team, *args, **kwargs)
-                        transaction.set_rollback(True)
-                    report.created = report.updated = report.deleted = report.members_created = 0
-                else:
+                with transaction.atomic():
+                    Team.objects.select_for_update().get(pk=team.pk)
+                    before = roster_snapshot(team)
                     report = function(team, *args, **kwargs)
+                    if not report.errors:
+                        report.changes = roster_changes(before, roster_snapshot(team))
+                    if check_only or report.errors:
+                        transaction.set_rollback(True)
+                        report.created = report.updated = report.deleted = report.members_created = 0
                 outcome = report.outcome
                 matched, denied = report.matched, report.denied
                 unchanged = not check_only and not (report.created or report.updated or report.deleted)

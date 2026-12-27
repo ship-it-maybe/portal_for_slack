@@ -11,7 +11,6 @@ from zoneinfo import ZoneInfo
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
-from django.utils.text import slugify
 from google.auth.exceptions import GoogleAuthError
 from core.slack_client import slack_client
 
@@ -34,6 +33,7 @@ from core.services.duty.google_calendar import (
 )
 from core.services.idempotency import conditional_update
 from core.services.duty.roster import team_timezone
+from core.services.duty.roster_import import _normalize_role, _role_key
 from core.services.duty.sync_status import access_denied, record_sync
 
 logger = logging.getLogger("support_comms.duty.gcal_sync")
@@ -48,14 +48,19 @@ class RosterSyncReport:
     deleted: int = 0
     members_created: int = 0
     errors: list[str] = field(default_factory=list)
+    changes: list[dict[str, str]] = field(default_factory=list)
+    issues: list[str] = field(default_factory=list)
     outcome: str = "success"
     matched: int | None = None
     denied: bool = False
 
+    def add_issue(self, message: str) -> None:
+        self.errors.append(message)
+        self.issues.append(message)
+
 
 def _role_slug(summary: str | None) -> str:
-    slug = slugify(summary or "")
-    return (slug or "default")[:32]
+    return _normalize_role(summary)
 
 
 def _event_day_range(event: dict, tz: ZoneInfo) -> list[date]:
@@ -205,7 +210,9 @@ def _upsert_gcal_entry(
 
 
 @record_sync("gcal")
-def sync_team_roster(team: Team, days_ahead: int = DEFAULT_DAYS_AHEAD) -> RosterSyncReport:
+def sync_team_roster(
+    team: Team, days_ahead: int = DEFAULT_DAYS_AHEAD, *, allow_empty: bool = False,
+) -> RosterSyncReport:
     """Populate the team roster from active calendars."""
     report = RosterSyncReport(outcome="not_configured")
     calendars = list(DutyCalendar.objects.filter(team=team, is_active=True))
@@ -234,6 +241,7 @@ def sync_team_roster(team: Team, days_ahead: int = DEFAULT_DAYS_AHEAD) -> Roster
     time_max = datetime.combine(window_end + timedelta(days=1), time.min, tzinfo=tz).isoformat()
 
     desired: dict[tuple[date, str], DutyMember] = {}
+    role_names: dict[str, tuple[str, str]] = {}
 
     for cal in calendars:
         try:
@@ -253,35 +261,55 @@ def sync_team_roster(team: Team, days_ahead: int = DEFAULT_DAYS_AHEAD) -> Roster
             report.errors.append(f"{cal.name}: auth error ({exc})")
             continue
 
-        for ev in events:
+        for event_no, ev in enumerate(events, start=1):
             if ev.get("status") == "cancelled":
                 continue
             summary = ev.get("summary", "")
-            role = _role_slug(summary)
             # Count the covered dates even when the contact cannot be resolved.
             try:
                 event_days = _event_day_range(ev, tz)
             except (ValueError, TypeError, OverflowError):
                 event_days = []
             if not event_days:
-                report.errors.append("Event has invalid or missing dates")
+                report.add_issue("Event has invalid or missing dates")
                 continue
             valid_days = [day for day in event_days if today <= day < window_end]
             if not valid_days:
                 continue
 
+            try:
+                role = _role_key(summary, role_names, f"{cal.name}: event {event_no}")
+            except ValueError as exc:
+                report.add_issue(f"{cal.name}: {exc}")
+                continue
+
             slack_uid, email = _extract_id_from_description(ev.get("description"))
             member = _resolve_or_create_member(team, slack_uid, email, ev, report)
             if member is None:
-                report.errors.append(
-                    f"{cal.name}: event {summary!r} has no resolvable Slack ID/email — skipped"
+                report.add_issue(
+                    f"{cal.name}: event {event_no} has no resolvable Slack ID/email — skipped"
                 )
                 continue
 
+            if not member.is_active:
+                report.add_issue(f"{cal.name}: duty officer is inactive")
+                continue
             for day in valid_days:
+                if (day, role) in desired:
+                    report.add_issue(f"{cal.name}: duplicate date and role ({day} {role})")
+                    continue
                 desired[(day, role)] = member
 
     report.matched = len(desired)
+    if not report.errors and not desired and not allow_empty and DutyRosterEntry.objects.filter(
+        team=team, source=DutyRosterEntrySource.GCAL, date__gte=today, date__lt=window_end,
+    ).exists():
+        report.add_issue(
+            "Empty source: existing shifts were preserved. "
+            "Explicitly confirm an empty schedule to remove imported shifts."
+        )
+    if report.errors:
+        return report
     with transaction.atomic():
         seen_keys: set[tuple[date, str]] = set()
         for (day, role), member in desired.items():

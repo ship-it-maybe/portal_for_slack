@@ -20,6 +20,7 @@
 <form class="scb-workflow-form" method="post">
   {% csrf_token %}
   {{ form.as_p }}
+  <label><input type="checkbox" name="allow_empty" value="1"> {% translate "If the source is empty, remove its imported shifts. Manual assignments are kept." %}</label>
   <button type="submit" class="button default">{% translate "Sync now" %}</button>
 </form>
 
@@ -30,6 +31,7 @@
   <p class="scb-panel-body">
     {% blocktranslate with created=report.created updated=report.updated deleted=report.deleted members_created=report.members_created %}Created: {{ created }} · Updated: {{ updated }} · Deleted: {{ deleted }} · New duty members: {{ members_created }}{% endblocktranslate %}
   </p>
+  {% include "admin/analytics/_duty_changes.html" %}
   {% if report.errors %}
   <table class="scb-report-table">
     <thead><tr><th>{% translate "Issue" %}</th></tr></thead>

@@ -164,6 +164,7 @@ tr.duty-row--weekend td { color: var(--scb-text-quiet); }
     {% if import_report.dry_run %}<strong>{% translate "Preview only: no changes have been saved." %}</strong><br>{% endif %}
     {% blocktranslate with created=import_report.created updated=import_report.updated errors=import_report.errors|length %}Created: {{ created }} · Updated: {{ updated }} · Errors: {{ errors }}{% endblocktranslate %}
   </p>
+  {% include "admin/analytics/_duty_changes.html" with report=import_report %}
   {% if import_report.errors %}
   <table class="scb-report-table">
     <thead><tr><th>{% translate "Line" %}</th><th>{% translate "Error" %}</th></tr></thead>

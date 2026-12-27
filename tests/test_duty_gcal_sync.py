@@ -62,7 +62,9 @@ def test_partial_refresh_keeps_last_success(monkeypatch):
     assert sync_status(team, "gcal").last_complete_at == complete
     assert DutyRosterEntry.objects.filter(team=team, role="docs").exists()
     _install_fake_provider(monkeypatch, _FakeService({}))
-    assert sync_team_roster(team).outcome == "success"
+    assert sync_team_roster(team).outcome == "partial"
+    assert DutyRosterEntry.objects.filter(team=team).exists()
+    assert sync_team_roster(team, allow_empty=True).outcome == "success"
     assert sync_status(team, "gcal").matched == 0
     assert not DutyRosterEntry.objects.filter(team=team).exists()
 
@@ -261,10 +263,9 @@ class TestRoleSlug:
         assert _role_slug("") == "default"
         assert _role_slug(None) == "default"
 
-    def test_truncated_to_32_chars(self):
-        long_summary = "a" * 60
-        slug = _role_slug(long_summary)
-        assert len(slug) == 32
+    def test_long_role_is_rejected(self):
+        with pytest.raises(ValueError):
+            _role_slug("a" * 60)
 
 
 class TestGuessDisplayName:
@@ -584,7 +585,7 @@ def test_stale_gcal_entry_deleted_when_event_disappears(monkeypatch):
     _install_fake_provider(monkeypatch, service)
 
     with freeze_time("2026-07-11 08:00:00"):
-        report = sync_team_roster(t)
+        report = sync_team_roster(t, allow_empty=True)
 
     assert report.deleted == 1
     assert not DutyRosterEntry.objects.filter(team=t, date=date(2026, 7, 11)).exists()
@@ -634,7 +635,7 @@ def test_stale_delete_toctou_manual_edit_survives_concurrent_sync(monkeypatch):
     monkeypatch.setattr(DutyRosterEntry.objects, "filter", _racing_filter)
 
     with freeze_time("2026-07-11 08:00:00"):
-        report = sync_team_roster(t)
+        report = sync_team_roster(t, allow_empty=True)
 
     survivor = DutyRosterEntry.objects.filter(
         team=t, date=date(2026, 7, 11), role="default"
@@ -967,9 +968,9 @@ def test_network_error_on_one_calendar_does_not_block_others(monkeypatch):
     with freeze_time("2026-07-11 08:00:00"):
         report = sync_team_roster(t)
 
-    assert report.created == 1
+    assert report.created == 0
     assert len(report.errors) == 1
-    assert DutyRosterEntry.objects.filter(team=t, date=date(2026, 7, 11)).exists()
+    assert not DutyRosterEntry.objects.filter(team=t, date=date(2026, 7, 11)).exists()
 
 
 @pytest.mark.parametrize("unreadable", [True, False], ids=["fetch-failed", "missing-assignee"])
@@ -990,7 +991,7 @@ def test_partial_calendar_preserves_previous_shifts_until_complete_refresh(monke
     with freeze_time("2026-07-11 08:00:00"):
         _install_fake_provider(monkeypatch, _FakeService(events, exc_by_calendar=errors))
         partial = sync_team_roster(team)
-        assert partial.errors and partial.created == 1
+        assert partial.errors and partial.created == 0
         assert partial.deleted == 0
         assert DutyRosterEntry.objects.filter(pk=previous.pk, member=member).exists()
 

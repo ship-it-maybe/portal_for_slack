@@ -18,12 +18,14 @@
           {% if report.check_only and not source.probe.attempted_at or not report.check_only and not source.status.attempted_at %}<p>{{ report.label }}</p>{% endif %}
           {% if report.matched != None and report.outcome != 'failed' %}<p>{% blocktranslate with matched=report.matched %}Matching shifts: {{ matched }}{% endblocktranslate %}</p>{% endif %}
           {% if not report.check_only %}<p>{% blocktranslate with created=report.created updated=report.updated deleted=report.deleted %}Created: {{ created }} · Updated: {{ updated }} · Deleted: {{ deleted }}{% endblocktranslate %}</p>{% endif %}
+          {% include "admin/analytics/_duty_changes.html" %}
         </div>
       {% endif %}
       {% endwith %}
       {% if source.configured and can_sync_duty %}
       <form method="post" action="{{ source.action_url }}">
         {% csrf_token %}
+        <p><label><input type="checkbox" name="allow_empty" value="1"> {% translate "If the source is empty, remove its imported shifts. Manual assignments are kept." %}</label></p>
         <button type="submit" name="mode" value="check" class="button">{% translate "Test reading without saving shifts" %}</button>
         <button type="submit" name="mode" value="sync" class="button">{% translate "Read and update imported shifts" %}</button>
       </form>
