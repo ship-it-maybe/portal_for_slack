@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, datetime, time
 from functools import wraps
 from typing import Any, cast
 from collections.abc import Callable
@@ -29,6 +29,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from core.admin_order import positive_id
 from core.models import (
     DutyCalendar,
+    DutyCalendarShift,
     DutyMember,
     DutyRosterEntry,
     DutyRosterEntrySource,
@@ -52,9 +53,9 @@ from core.services.config_import import (
 )
 from core.services.duty.gcal_sync import DEFAULT_DAYS_AHEAD, sync_team_roster
 from core.services.duty.matrix import build_month_matrix, distinct_roles, duty_role_sets
-from core.services.duty.resolve import ResolvedDutyMember, resolve_member
+from core.services.duty.shifts import CurrentShifts
 from core.services.duty.roster_import import CSV_IMPORT_COLUMNS, import_roster_csv
-from core.services.duty.roster import roster_entries_for_date, team_timezone, team_today
+from core.services.duty.roster import team_timezone, team_today
 from core.services.duty.sheet_sync import expected_columns, sync_team_sheet
 from core.services.duty.sync_status import SyncStatus, sync_status
 from core.services.duty.today import build_today_shifts
@@ -340,25 +341,29 @@ def member_load_view(request: HttpRequest) -> HttpResponse:
 
 
 def _preview_action(
-    owner: Zone | IntakePath, roster: dict[str, ResolvedDutyMember], *, resolution: bool,
+    owner: Zone | IntakePath, roster: CurrentShifts, *, resolution: bool, path: IntakePath | None = None,
 ) -> dict[str, Any]:
     if owner.outcome_type == ZoneOutcomeType.MIRROR:
         return {"is_form": True, "preview_text": "", "notification": ""}
-    recipient = roster.get(owner.duty_role or "default")
+    recipients = roster.get(
+        owner.duty_role or "default", owner.duty_calendar_id, path.duty_calendar_id if path else None,
+    )
     reply = instant_reply(
-        resolve_outcome(owner), duty_mention=format_duty_mention(recipient.uid if recipient else None),
+        resolve_outcome(owner), duty_mention=" ".join(format_duty_mention(m.slack_user_id) for m in recipients.members),
         user=str(_("@you")), resolution_workflow=resolution,
     )
     return {"is_form": False, "preview_text": reply.text, "notification": reply.notification}
 
 
 def _preview_recipient(
-    roster: dict[str, ResolvedDutyMember], path: IntakePath | None = None,
+    roster: CurrentShifts | None, path: IntakePath | None = None,
     zone: Zone | None = None, department: Zone | None = None,
 ) -> dict[str, str]:
     role = request_duty_role(path, zone, department)
-    member = roster.get(role)
-    return {"role": role, "display": (member.display or member.uid) if member else ""}
+    recipients = roster.get(
+        role, zone.duty_calendar_id if zone else None, path.duty_calendar_id if path else None,
+    ) if roster else None
+    return {"role": role, "display": recipients.display if recipients else ""}
 
 
 def _build_wizard_preview(team: Team | None) -> dict[str, Any]:
@@ -366,10 +371,10 @@ def _build_wizard_preview(team: Team | None) -> dict[str, Any]:
     wizard_paths: list[dict[str, Any]] = []
     has_paths = False
     choices = build_choices([], allow_unsure=False)
-    roster: dict[str, ResolvedDutyMember] = {}
+    roster = None
     zone_recipients = []
     if team is not None:
-        roster = {entry.role: resolve_member(entry) for entry in roster_entries_for_date(team)}
+        roster = CurrentShifts(team)
         active_paths = list(
             team.intake_paths.filter(is_active=True).select_related("template").order_by("sort_order", "name")
         )
@@ -410,7 +415,7 @@ def _build_wizard_preview(team: Team | None) -> dict[str, Any]:
                     {
                         "zone": z,
                         "choice": visible_zones[str(z.id)],
-                        **_preview_action(z, roster, resolution=team.resolution_workflow),
+                        **_preview_action(z, roster, resolution=team.resolution_workflow, path=path),
                         "recipient": _preview_recipient(roster, path, z),
                         # The "through the employee's eyes" simulator
                         # (intake_tree.html) renders the modal mockup PER
@@ -2190,6 +2195,7 @@ def _duty_page_context(
         ctx["today"] = today
         ctx["duty_timezone"] = team_timezone(team)
         role_sets = duty_role_sets(team)
+        ctx["calendar_roles"] = sorted(role_sets[1]) or ["default"]
         roles = sorted(role_sets[0] | role_sets[1])
         ctx["matrix"] = build_month_matrix(team, today, roles=roles)
         ctx["role_mismatch"] = _duty_role_mismatch(team, role_sets)
@@ -2197,6 +2203,8 @@ def _duty_page_context(
         ctx["active_duty_members"] = [member for member in ctx["duty_members"] if member.is_active]
         ctx["calendars"] = list(team.duty_calendars.all())
         ctx["has_active_calendars"] = any(calendar.is_active for calendar in ctx["calendars"])
+        ctx["has_daily_calendars"] = any(c.is_active and not c.shared_role for c in ctx["calendars"])
+        ctx["has_shared_calendars"] = any(c.is_active and c.shared_role for c in ctx["calendars"])
         sources: list[dict[str, Any]] = []
         for source, name, configured, url_name in (
             ("gcal", _("Google Calendar"), ctx["has_active_calendars"], "admin:duty_page_sync_gcal"),
@@ -2211,7 +2219,8 @@ def _duty_page_context(
             })
         ctx["duty_sources"] = sources
         ctx["today_shifts"] = build_today_shifts(
-            team, roles=roles, on=today, source_statuses={source["key"]: source["status"] for source in sources},
+            team, roles=roles, current=CurrentShifts(team, today, calendars=ctx["calendars"]),
+            source_statuses={source["key"]: source["status"] for source in sources},
         )
     return ctx
 
@@ -2398,7 +2407,15 @@ def duty_page_clear_cell_view(
         on = date.fromisoformat(day)
     except ValueError:
         raise Http404
-    DutyRosterEntry.objects.filter(team=team, date=on, role=role).delete()
+    entries = DutyRosterEntry.objects.filter(team=team, date=on, role=role)
+    if request.POST.get("from_today") == "1":
+        if on == team_today(team):
+            entries.filter(source=DutyRosterEntrySource.MANUAL,
+                           member_id=_int_or_404(request.POST.get("member_id"))).delete()
+        return _duty_redirect(team.id, anchor="today-duty")
+    if "member_id" in request.POST:
+        entries = entries.filter(member_id=_int_or_404(request.POST["member_id"]), source=request.POST.get("source"))
+    entries.delete()
     return _duty_redirect(team.id, anchor="matrix")
 
 
@@ -2415,6 +2432,10 @@ def duty_page_purge_past_view(request: HttpRequest, team_id: int) -> HttpRespons
         return _duty_redirect(team.id, anchor="matrix")
     today = team_today(team)
     deleted, _by_model = DutyRosterEntry.objects.filter(team=team, date__lt=today).delete()
+    removed, _interval_counts = DutyCalendarShift.objects.filter(
+        calendar__team=team, member__team=team, ends_at__lte=datetime.combine(today, time.min, team_timezone(team)),
+    ).delete()
+    deleted += removed
     if deleted:
         messages.success(request, _("Removed %(n)s past duty shifts.") % {"n": deleted})
     else:
@@ -2543,15 +2564,13 @@ def setup_checklist(user: Any, team_id: Any = None) -> dict[str, Any]:
     active_ids = {p.pk for p in incomplete} | {
         item.pk if isinstance(item, IntakePath) else item.intake_path_id for item in outcomes
     }
-    shifts = build_today_shifts(team) if team else []
-    today = {shift["role"]: shift["uid"] for shift in shifts}
-    duty = duty_configuration(team, outcomes, today=today) if team else None
+    current = CurrentShifts(team) if team else None
+    shifts = build_today_shifts(team, current=current) if team else []
+    duty = duty_configuration(team, outcomes, current=current) if team else None
     has_duty = bool(has_schema and duty and not duty["missing_roster"] and not duty["missing_calendar"])
     # Empty schemes can still have a configured manual schedule/calendar.
-    if team and not outcomes:
-        has_duty = bool(today.get("default")) or DutyCalendar.objects.filter(
-            team=team, is_active=True, is_default=True,
-        ).exists()
+    if current and not outcomes:
+        has_duty = bool(current.get("default").members or (current.default and not current.default.shared_role))
     duty_label = _("Duty filled in")
     if has_schema and duty and not duty["needed"]:
         duty_label = _("Duty not required for this scheme")

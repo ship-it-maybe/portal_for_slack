@@ -129,7 +129,7 @@ class Team(models.Model):
             "For example, Europe/Berlin. Sets the local date and time used to find the duty officer."
         ),
     )
-    # Published CSV uses no credentials; private Sheets reuse Calendar OAuth.
+    # Published CSV needs no credentials. Private Sheets use the configured Google identity.
     duty_sheet_url = models.URLField(
         blank=True,
         default="",
@@ -343,24 +343,15 @@ class Zone(models.Model):
         verbose_name=_("Description"),
         help_text=_("Short description below the topic name in Slack."),
     )
-    # Direct routing model: a request in domain X → the duty officer is taken
-    # from that domain's calendar. Empty falls back to the team's default
-    # calendar (DutyCalendar.is_default). The name `routed_calendar` is taken
-    # by Request.
-    #
-    # Role → schedule (`duty_role` → `DutyRosterEntry`) is the primary way of
-    # resolving the duty officer (`_resolve_duty_best_effort`: the roster is
-    # checked first) — the calendar is only a fallback when the role has no
-    # roster entry. verbose_name reflects this directly in the field label
-    # (one line, no separate explanatory paragraph).
+    # A domain can override the calendar selected by its request type or team.
     duty_calendar = models.ForeignKey(
         "DutyCalendar",
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
         related_name="zones",
-        verbose_name=_("Fallback duty calendar"),
-        help_text=_("For mirrored requests when the schedule has no duty officer for this role and date."),
+        verbose_name=_("Duty calendar"),
+        help_text=_("Leave blank to inherit the calendar from the request type or team."),
     )
     sort_order = models.IntegerField(default=0, verbose_name=_("Sort order"))
     is_active = models.BooleanField(default=True, verbose_name=_("Active"))
@@ -403,10 +394,6 @@ class Zone(models.Model):
         blank=True,
         default="",
         verbose_name=_("Duty role"),
-        # The role isn't only used for DUTY_PING — `_resolve_duty_best_effort`
-        # also uses it to pick a duty officer for requests (a MIRROR zone with
-        # an intake_path): roster first, calendar as fallback. The help_text
-        # below covers both cases in one line.
         help_text=_(
             "Role in the duty schedule, for example default. Required for «Notify the duty officer»; "
             "that action uses the schedule only. Mirrored requests can also use a calendar fallback."
@@ -749,6 +736,10 @@ class Request(models.Model):
         blank=True,
         default="",
         verbose_name=_("Duty officer at creation (Slack ID)"),
+    )
+    # Frozen for delivery recovery. These people do not acquire owner permissions.
+    additional_duty_user_ids = models.JSONField(
+        default=list, db_default=[], editable=False, blank=True, verbose_name=_("Also on duty (Slack IDs)"),
     )
     duty_user_name = models.CharField(
         max_length=128,
@@ -1141,8 +1132,8 @@ class DutyCalendar(models.Model):
     """Calendar used to resolve the on-call person for a role."""
 
     class Meta:
-        verbose_name = _("Duty calendar (fallback)")
-        verbose_name_plural = _("Duty calendars (fallback)")
+        verbose_name = _("Duty calendar")
+        verbose_name_plural = _("Duty calendars")
         constraints = [
             UniqueConstraint(
                 fields=["team"],
@@ -1164,12 +1155,31 @@ class DutyCalendar(models.Model):
         verbose_name="Google Calendar ID",
         help_text=_("E.g. c_abc123@group.calendar.google.com"),
     )
+    shared_role = models.SlugField(
+        max_length=32, blank=True, default="", db_default="", db_index=False, verbose_name=_("Shared role"),
+        help_text=_(
+            "Enter a role such as default to notify everyone on shift. Leave blank for one person per role per day."
+        ),
+    )
     is_default = models.BooleanField(
         default=False,
         verbose_name=_("Default calendar"),
         help_text=_("Used when no rule has matched."),
     )
     is_active = models.BooleanField(default=True, verbose_name=_("Active"))
+
+    def save(self, *args, **kwargs):
+        if self._state.adding:
+            return super().save(*args, **kwargs)
+        # Intervals from a previous source must not silently move to a new role or team.
+        with transaction.atomic():
+            fields = ("team_id", "calendar_id", "shared_role", "is_active")
+            old = DutyCalendar.objects.select_for_update().values(*fields).get(pk=self.pk)
+            super().save(*args, **kwargs)
+            updated = kwargs.get("update_fields")
+            if any((not updated or k in updated or (k == "team_id" and "team" in updated))
+                   and old[k] != getattr(self, k) for k in fields):
+                self.shifts.all().delete()
 
     def __str__(self) -> str:
         suffix = str(_(" (default)")) if self.is_default else ""
@@ -1204,6 +1214,21 @@ class DutyMember(models.Model):
 
     def __str__(self) -> str:
         return f"{self.team} / {self.display_name or self.slack_user_id}"
+
+
+class DutyCalendarShift(models.Model):
+    """Time intervals imported from an opt-in shared calendar. The end is exclusive."""
+
+    calendar = models.ForeignKey(DutyCalendar, related_name="shifts", on_delete=models.CASCADE)
+    member = models.ForeignKey(DutyMember, on_delete=models.CASCADE)
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            UniqueConstraint(fields=["calendar", "starts_at", "ends_at", "member"], name="uniq_duty_calendar_shift"),
+            models.CheckConstraint(condition=Q(ends_at__gt=models.F("starts_at")), name="duty_calendar_positive_shift"),
+        ]
 
 
 class DutyRosterEntrySource(models.TextChoices):
@@ -1365,8 +1390,8 @@ class IntakePath(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="intake_paths",
-        verbose_name=_("Fallback duty calendar"),
-        help_text=_("For mirrored requests when the schedule has no duty officer for this role and date."),
+        verbose_name=_("Duty calendar"),
+        help_text=_("Leave blank to use the team’s default calendar."),
     )
     template = models.ForeignKey(
         "IntakeTemplate",

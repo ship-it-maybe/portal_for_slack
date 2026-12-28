@@ -317,7 +317,7 @@ select.fp-select, textarea.fp-textarea { width:100%; max-width:100%; box-sizing:
     <div class="it-zone__meta">
       {% if entry.path.target_channel_id %}{% blocktranslate with c=entry.path.target_channel_id %}Slack channel ID: {{ c }}{% endblocktranslate %}{% endif %}
       {% if entry.path.duty_role %}{% blocktranslate with r=entry.path.duty_role %}Duty role: {{ r }}{% endblocktranslate %}{% endif %}
-      {% if entry.path.duty_calendar %}{% blocktranslate with n=entry.path.duty_calendar.name %}Fallback calendar: {{ n }}{% endblocktranslate %}{% endif %}
+      {% if entry.path.duty_calendar %}{% blocktranslate with n=entry.path.duty_calendar.name %}Calendar: {{ n }}{% endblocktranslate %}{% endif %}
       {% if entry.path.template %}{% blocktranslate with k=entry.path.template.key %}Reply template: {{ k }}{% endblocktranslate %}{% endif %}
     </div>
     {% endif %}
@@ -364,7 +364,7 @@ select.fp-select, textarea.fp-textarea { width:100%; max-width:100%; box-sizing:
       <div class="it-zone__meta">
         {% if row.zone.target_channel_id %}{% blocktranslate with c=row.zone.target_channel_id %}Slack channel ID: {{ c }}{% endblocktranslate %}{% endif %}
         {% if row.zone.duty_role %}{% blocktranslate with r=row.zone.duty_role %}Duty role: {{ r }}{% endblocktranslate %}{% endif %}
-        {% if row.zone.duty_calendar %}{% blocktranslate with n=row.zone.duty_calendar.name %}Fallback calendar: {{ n }}{% endblocktranslate %}{% endif %}
+        {% if row.zone.duty_calendar %}{% blocktranslate with n=row.zone.duty_calendar.name %}Calendar: {{ n }}{% endblocktranslate %}{% endif %}
         {% if row.zone.template %}{% blocktranslate with k=row.zone.template.key %}Reply template: {{ k }}{% endblocktranslate %}{% endif %}
       </div>
       {% for problem in row.problems %}

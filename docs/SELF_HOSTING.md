@@ -95,28 +95,146 @@ For several, open **Duty schedule** for the team.
    manual assignments. To override a shift imported from Google, use the
    assignment form in the schedule.
 
-For recurring updates, open **Duty schedule → Schedule sources and connection**.
-Read **What the Google connection needs**. Calendar and private Sheets
-access use the Google credentials in the [environment template](../.env.template).
-Share each source with the account that issued the OAuth refresh token.
-Enable the APIs you use. Grant [Calendar read access](https://developers.google.com/workspace/calendar/api/auth)
-(`calendar.readonly`) for calendars and [Sheets read access](https://developers.google.com/workspace/sheets/api/scopes)
-(`spreadsheets.readonly`) for private spreadsheets. Both use the same
-account. For Sheets, use `date,role,who` with a Slack member ID in `who`.
+For hourly updates, [connect Google Calendar](#connect-google-calendar)
+or [connect Google Sheets](#connect-google-sheets). Use Calendar for
+overlapping shifts. Use Sheets for one person per role and date.
 
-- Choose **Test reading without saving shifts**. Check the assignments
-  Portal would add, change or remove. Resolve duplicate dates and roles,
-  unknown people or incomplete reads before applying the schedule.
-- Choose **Read and update imported shifts**. This reads the source again.
-  If someone edited it after the preview, their edits count too. Verify
-  **Last complete read** and the schedule.
-- To clear an imported schedule intentionally, select **If the source is
-  empty, remove its imported shifts** for the preview and again for the
-  update. Only that source's imported shifts are affected, within the
-  dates read for a calendar. Manual assignments take precedence.
+### Connect Google Calendar
 
-With the worker and scheduler running, Portal checks configured sources
-hourly. An empty scheduled read leaves existing shifts in place.
+1. [Enable the Calendar API](https://developers.google.com/workspace/guides/enable-apis) and
+   [connect a Google user](#connect-a-google-user) with
+   [read-only calendar access](https://developers.google.com/workspace/calendar/api/auth).
+   Share the calendar with that user. Choose **See all event details**
+   so Portal can read the contact in each description.
+2. In Google Calendar on a computer, open the calendar's **Settings and
+   sharing → Integrate calendar**. Copy the [Calendar ID](https://support.google.com/calendar/answer/44105?hl=en).
+   A shared calendar ID often ends in `@group.calendar.google.com`.
+   A browser URL or an iCal address won't work.
+3. In **Duty schedule → Schedule sources and connection → Google Calendar**,
+   choose **Connect or edit Calendar sources**. Enter a name and paste
+   the ID into **Google Calendar ID**. Select **Active**. For a single
+   calendar, select **Default calendar** too. Check the team's time zone.
+4. Choose how to read the events, save the calendar and
+   [test the import](#check-and-apply-a-schedule).
+
+| Coverage | Shared role | What to put in each event |
+| --- | --- | --- |
+| [Overlapping shifts or handoffs](USER_GUIDE.md#cover-overlapping-shifts) | Role from the route, such as `desk` | One event per person. Put their Slack member ID or email in the description. Set the start and end on the event itself. Any title works. |
+| One person per role per day | Leave blank | Put the contact on the first line of the description and `role: desk` on the next. Two events for the same date and role stop the import, even if their hours differ. |
+
+Use `default` for a route with no role. In daily mode, a `role:` line
+overrides the event title. Without that line, `Duty 1` becomes `duty-1`
+and a blank title becomes `default`. For a shared role, omit the line or
+make it match the calendar. Use a Slack member ID if email lookup is
+unavailable.
+
+Changing the calendar ID, changing its shared role or deactivating it
+clears that calendar's saved intervals. Arrange cover and run the import
+again before relying on the new settings.
+
+### Connect Google Sheets
+
+1. [Enable the Sheets API](https://developers.google.com/workspace/guides/enable-apis). Choose
+   [a Google user](#connect-a-google-user) or
+   [a service account](#use-a-service-account-for-google-sheets).
+   Share the spreadsheet with that account as a **Viewer**. Keep it private.
+2. On the first tab, put `date`, `role` and `who` in separate columns.
+   Use one row per date and role, with a Slack member ID in `who`.
+   Portal reads `A:Z` on the first tab even when a link selects another
+   tab. Replace the example date and ID.
+
+   | date | role | who |
+   | --- | --- | --- |
+   | 2027-01-12 | desk | U12345678 |
+
+3. In **Duty schedule → Schedule sources and connection → Google Sheets**,
+   choose **Set the link in team settings**. Paste the **full spreadsheet
+   URL** (`https://docs.google.com/spreadsheets/d/…/edit`), save the team
+   and [check the schedule](#check-and-apply-a-schedule).
+
+An existing published CSV link still works without credentials. Anyone
+with access to that link can read the published data. Use a private sheet
+for staff schedules.
+
+### Connect a Google user
+
+Calendar always uses user OAuth. Private Sheets use the same account
+by default (`GOOGLE_SHEETS_AUTH=oauth`). Skip this step if you only use
+a service account for Sheets.
+
+[Create an OAuth client](https://developers.google.com/workspace/guides/create-credentials) and
+[request offline access](https://developers.google.com/identity/protocols/oauth2/web-server)
+for the user who can read the sources. Use `https://www.googleapis.com/auth/calendar.readonly` for
+Calendar and `https://www.googleapis.com/auth/spreadsheets.readonly`
+for Sheets. Request only the scopes you need. Save `GOOGLE_CLIENT_ID`,
+`GOOGLE_CLIENT_SECRET` and `GOOGLE_REFRESH_TOKEN` in your secret store
+or the local [.env](../.env.template). Recreate affected services to
+load changes, keeping one Bolt instance.
+
+### Use a service account for Google Sheets
+
+This choice applies to **all private sheets on this installation**.
+Existing sheets need to be shared with the service account before you
+switch. Calendar keeps its user OAuth connection.
+
+1. In the Google Cloud project with the Sheets API enabled, go to
+   **IAM & Admin → Service Accounts → Create service account**.
+   Enter a name such as `portal-roster-reader`. Choose **Create and
+   continue**, skip the optional project roles and finish with **Done**.
+   [Google's service account guide](https://docs.cloud.google.com/iam/docs/service-accounts-create) covers the permissions
+   needed to create the account.
+2. Copy the service account email. In the spreadsheet, choose **Share**,
+   add that address as a **Viewer** and save. Reading this
+   file requires neither a project-wide role nor domain-wide
+   delegation.
+3. Set `GOOGLE_SHEETS_AUTH=adc` on the admin and Celery worker.
+   Portal requests the [read-only Sheets scope](https://developers.google.com/workspace/sheets/api/scopes)
+   through [Application Default Credentials](https://docs.cloud.google.com/docs/authentication/application-default-credentials).
+   Prefer an attached service account or workload identity. If credentials
+   are missing, Portal keeps existing shifts and reports the error.
+   It won't retry as the Calendar user.
+
+**Local Compose with a credentials file.** Use an approved Google
+credentials file outside the checkout. If your environment requires
+a key and your organization allows it, select the account, then
+**Keys → Add key → Create new key → JSON**. Store the downloaded file
+securely. [Avoid long-lived keys](https://docs.cloud.google.com/iam/docs/best-practices-service-accounts)
+where possible and [remove unused keys](https://docs.cloud.google.com/iam/docs/keys-create-delete).
+
+- Copy [examples/compose.sheets.yaml](../examples/compose.sheets.yaml) to
+  `docker-compose.override.yml` next to `docker-compose.yml`. If you
+  already have an override, merge the settings into it.
+- In `.env`, set `PORTAL_SHEETS_CREDENTIALS_FILE` to the absolute host path
+  of the file. Keep the JSON itself out of `.env` and Git. The override
+  sets `adc` and mounts the file as a [Compose secret](https://docs.docker.com/compose/how-tos/use-secrets/)
+  only for the admin and worker. The app user (UID 1000) must be able to read it.
+- Recreate the admin with `docker compose up -d --wait admin`. If the
+  Slack profile is running, also run
+  `docker compose --profile slack up -d celery-worker`.
+  [Test a private sheet](#check-and-apply-a-schedule) before relying on
+  hourly updates.
+
+### Check and apply a schedule
+
+1. Open the team's **Duty schedule → Schedule sources and connection**.
+   Choose **Test reading without saving shifts** for the source. Verify
+   the dates, names and proposed removals. Calendar reads all active
+   calendars for 14 days starting today. One bad event, even next week,
+   prevents that calendar batch from replacing the saved schedule.
+2. Choose **Read and update imported shifts**. Portal reads the source
+   again. Check **Last complete read**, **Who is on duty today** and
+   **Request routing → Preview in Slack**. A successful preview alone
+   leaves assignments unchanged.
+3. If access fails, check the account, its grant and the file or calendar
+   sharing settings. If someone changed the saved schedule during the
+   read, preview again. A failed import keeps the previous assignments.
+
+With the worker and scheduler running, Portal checks each source hourly.
+A complete read removes imported shifts that have disappeared within
+the import window. An empty scheduled read keeps existing shifts.
+To clear them intentionally, select **If the source is empty, remove
+its imported shifts** for both the preview and the update. Manual
+assignments survive either operation.
 
 ## Health checks
 
@@ -306,7 +424,8 @@ when a card is the starting point for another request. Nothing is
 automatically closed or deleted. Migration `0063` preserves the previous
 automatic closing policy for existing teams. Review [unanswered requests](USER_GUIDE.md#automatic-closing)
 before resuming work. Migration `0064` adds deadline notification receipts
-and the scan position.
+and the scan position. Review [shared shifts in 0065](#upgrade-from-migration-0064)
+before continuing.
 
 1. Pause intake and let active deliveries finish. Keep the original `.env`,
    Compose project name and database volume. Stop the application
@@ -341,6 +460,27 @@ restarting them. Use a previous image only after checking its behavior
 with the current schema and pending deliveries. Test a backup restore
 in a separate database and account for writes after the backup before
 switching over.
+
+### Upgrade from migration 0064
+
+[Migration 0065](../core/migrations/0065_shared_calendar_shifts.py) adds
+shared roles, shift intervals and extra recipients for a request. Keep
+the backup and stop application processes as described above. From
+`0064`, expect only `0065_shared_calendar_shifts` for `core` in
+`python manage.py migrate --plan`. Apply it before running the new
+services and check `python manage.py migrate --check`.
+
+Existing calendars start with a blank shared role. Daily assignments stay
+in place. Live fallback now requires a matching role and a single active
+event. Check any routes that relied on the first available event.
+Wait for all services to run the new version before setting a shared role
+or adding `role:` lines. [Test overlapping shifts](USER_GUIDE.md#cover-overlapping-shifts)
+and repeat the import. An unchanged calendar should produce no changes.
+
+If you roll back the application, pause imports, arrange manual cover
+and restore daily event titles before older workers resume. Keep the
+schema. Reversing `0065` discards saved intervals and extra recipients
+for pending deliveries.
 
 [Example Kubernetes manifests](../deploy/reference/README.md) · [Architecture](ARCHITECTURE.md) · [Back to Portal](../README.md)
 

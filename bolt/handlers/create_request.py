@@ -47,6 +47,7 @@ from core.models import (
     ZoneOutcomeType,
 )
 from core.services.duty.roster import get_roster_duty
+from core.services.duty.shifts import shift_recipients
 from core.services.idempotency import mark_processed
 from core.services.i18n import activate_team_language
 from core.services.intake import (
@@ -656,9 +657,14 @@ def _submit_for_zone(
 
 
 def _resolve_duty_mention(team: Team, source: Zone | IntakePath) -> str:
-    """Resolve the mention for the selected role."""
+    """Use the same saved schedule as the request card. Never call Google for a ping."""
     role = source.duty_role or "default"
     try:
+        zone = source if isinstance(source, Zone) else None
+        path = source if isinstance(source, IntakePath) else source.intake_path
+        calendar = _resolve_routed_calendar(team, zone, path)
+        if calendar and calendar.shared_role:
+            return " ".join(format_duty_mention(m.slack_user_id) for m in shift_recipients(calendar, role))
         duty_user_id = get_roster_duty(team, role)
     except Exception as exc:
         logger.warning("intake duty roster lookup failed for team=%s role=%s: %s", team.trigger, role, exc)
@@ -902,6 +908,7 @@ def _create_request_row(
     question_text: str,
     sla_deadline: datetime | None,
     routed_calendar: DutyCalendar | None,
+    duty_role: str = "default",
     single_channel: bool = False,
 ) -> Request:
     with transaction.atomic():
@@ -910,6 +917,19 @@ def _create_request_row(
             pk=team.pk, is_active=True, resolution_workflow=team.resolution_workflow,
             internal_channel_id=team.internal_channel_id,
         )
+        additional_ids: list[str] = []
+        if routed_calendar is not None:
+            # Do not deliver to an old source if it was edited during the Slack profile lookup.
+            calendar = DutyCalendar.objects.select_for_update().get(
+                pk=routed_calendar.pk, team=team, is_active=True, calendar_id=routed_calendar.calendar_id,
+                shared_role=routed_calendar.shared_role,
+            )
+            if calendar.shared_role:
+                # Read once under the same team lock as synchronization. No network calls here.
+                members = shift_recipients(calendar, duty_role)
+                duty_user_id = members[0].slack_user_id if members else ""
+                duty_user_name = members[0].display_name[:128] if members else ""
+                additional_ids = [member.slack_user_id for member in members[1:]]
         reserve_threads((payload["channel"], payload["thread_ts"]))
         req = Request.objects.create(
             team=team,
@@ -924,6 +944,7 @@ def _create_request_row(
             author_name=author_profile.name,
             author_department=author_profile.department,
             duty_user_id=duty_user_id or "",
+            additional_duty_user_ids=additional_ids,
             duty_user_name=duty_user_name,
             question_text=question_text,
             sla_deadline=sla_deadline,
@@ -1013,6 +1034,8 @@ def _process_create(
     duty_role = request_duty_role(intake_path, zone, department)
 
     def _resolve_duty_chain() -> tuple[str | None, str]:
+        if routed_calendar and routed_calendar.shared_role:
+            return None, ""  # Local intervals are resolved at the moment we claim the request.
         d_user_id = _resolve_duty_best_effort(team, client, route_calendar_gid, duty_role)
         d_user_name = fetch_user_display_name(client, d_user_id) if d_user_id else ""
         return d_user_id, d_user_name
@@ -1054,9 +1077,10 @@ def _process_create(
             question_text=question_text,
             sla_deadline=sla_deadline,
             routed_calendar=routed_calendar,
+            duty_role=duty_role,
             single_channel=single_channel,
         )
-    except Team.DoesNotExist:
+    except (Team.DoesNotExist, DutyCalendar.DoesNotExist):
         _notify_author_failure(client, payload, _route_changed_message(), private=True)
         return
     except (IntegrityError, ThreadInUse) as exc:
@@ -1134,10 +1158,11 @@ def _complete_publication(client: WebClient, payload: dict, req: Request) -> Non
 
     if duty_user_id and not req.resolution_workflow:
         try:
+            mentions = " ".join(format_duty_mention(uid) for uid in [duty_user_id, *req.additional_duty_user_ids])
             single_attempt(client).chat_postMessage(
                 channel=req.team_channel_id,
-                thread_ts=req.internal_thread_ts,
-                text=f":eyes: <@{duty_user_id}>, #{req.id}.",
+                thread_ts=req.team_thread_ts,
+                text=f":eyes: {mentions}, #{req.id}.",
                 unfurl_links=False,
                 unfurl_media=False,
             )
@@ -1255,7 +1280,7 @@ def _resolve_duty_best_effort(
         from core.services.duty.google_calendar import build_default
 
         provider = build_default(client)
-        return provider.get_current_duty(team, calendar_gid)
+        return provider.get_current_duty(team, calendar_gid, role=role)
     except Exception as exc:
         logger.warning("duty lookup failed: %s", exc)
         return None

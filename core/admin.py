@@ -452,6 +452,14 @@ class DutyCalendarAdminForm(forms.ModelForm):
     class Meta:
         model = DutyCalendar
         fields = "__all__"
+        labels = {"calendar_id": _("Google Calendar ID")}
+        help_texts = {
+            "calendar_id": _(
+                "In Google Calendar, open Settings and sharing → Integrate calendar. "
+                "Copy the Calendar ID here. A calendar link won’t work."
+            ),
+        }
+        widgets = {"shared_role": forms.TextInput(attrs={"style": "width: 16ch"})}
 
     def clean(self):
         cleaned = super().clean() or {}
@@ -476,7 +484,7 @@ class DutyCalendarInline(admin.TabularInline):
     model = DutyCalendar
     form = DutyCalendarAdminForm
     extra = 0
-    fields = ("name", "calendar_id", "is_default", "is_active")
+    fields = ("name", "calendar_id", "shared_role", "is_default", "is_active")
 
 
 _CHANNEL_ID_HINT = _(
@@ -515,20 +523,11 @@ class TeamModelAdmin(TeamScopedAdmin):
         (_("Duty (Google Calendar)"), {
             "fields": ("duty_tz",),
             "description": _(
-                "Duty calendars are configured below (the «Duty: Google calendars "
-                "(fallback)» section): calendar ID and the «Default» flag. Google "
-                "Calendar API access is set "
-                "globally via the environment variables "
-                "<code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, "
-                "<code>GOOGLE_REFRESH_TOKEN</code> (an OAuth refresh token of an account "
-                "that has «See all event details» access to these calendars). "
-                "Without them the duty officer will not be filled in, even if calendars are set here. "
-                "Event format: summary — the role name, description — the Slack user ID "
-                "(U.../&lt;@U...&gt;) or an email. Diagnostics: "
-                "<code>python manage.py gcal_probe --trigger X</code>."
+                "Add the calendar ID below. Set a shared role such as default to notify everyone on shift. "
+                "For one person per role per day leave it blank. Save, then check and update the schedule "
+                "on the Duty page."
             ),
         }),
-        # Sheets supports published CSV and private tables through Calendar OAuth.
         (_("Duty (Google Sheets)"), {
             "fields": ("duty_sheet_url",),
             "description": _(
@@ -768,8 +767,8 @@ class ZoneModelAdmin(TreeBuilderReturnMixin, IntegrityBannerMixin, TeamScopedAdm
         (_("Duty officer"), {
             "fields": ("duty_role", "duty_calendar"),
             "description": _(
-                "The bot checks the schedule for the selected role and date first, then uses the fallback "
-                "calendar."),
+                "With a shared role, the bot mentions everyone currently on shift for that role. "
+                "Without a shared role, it checks the calendar if the schedule is empty."),
         }),
         (_("Bot action"), {
             "fields": ("outcome_type", "target_channel_id", "template"),
@@ -1442,10 +1441,8 @@ class DutyRosterEntryModelAdmin(TeamScopedAdmin):
         (None, {
             "fields": ("team", "date", "role", "member", "source"),
             "description": _(
-
-                    "The bot first looks for a duty shift for the selected role and date, then checks the "
-                    "fallback calendar. Calendar and Sheets shifts are managed by their hourly synchronization."
-                    " Changing a shift source to «Manual» stops automatic updates and deletion for that shift."
+                "The bot reads Calendar and Sheets every hour. Choose Manual to keep this assignment "
+                "when the source changes. It overrides shared shifts for this role and date."
             ),
         }),
     )
@@ -1507,8 +1504,8 @@ class IntakePathModelAdmin(TreeBuilderReturnMixin, TeamScopedAdmin):
         (_("Duty officer"), {
             "fields": ("duty_role", "duty_calendar"),
             "description": _(
-                "The bot checks the schedule for the selected role and date first, then uses the fallback "
-                "calendar."),
+                "With a shared role, the bot mentions everyone currently on shift for that role. "
+                "Without a shared role, it checks the calendar if the schedule is empty."),
         }),
         (_("Bot action"), {
             "fields": ("outcome_type", "target_channel_id", "template"),
@@ -1884,7 +1881,7 @@ def _admin_get_urls() -> list:
             admin.site.admin_view(duty_roster_gcal_sync_view),
             name="duty_roster_gcal_sync",
         ),
-        # Manual run of the roster sync from a published Google Sheets CSV,
+        # Manual import from Google Sheets or published CSV,
         # linked from the DutyRosterEntry changelist, same pattern as the
         # CSV import/GCal sync above.
         path(

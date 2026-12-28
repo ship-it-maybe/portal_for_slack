@@ -6,6 +6,25 @@
     {% for source in duty_sources %}
     <section id="source-{{ source.key }}" aria-labelledby="source-{{ source.key }}-title">
       <h3 id="source-{{ source.key }}-title">{{ source.name }}</h3>
+      {% if source.key == 'gcal' and source.configured %}
+        <p>{% translate "Roles in request routing" %} · <strong>{{ calendar_roles|join:", " }}</strong></p>
+        <p>{% blocktranslate with days=gcal_days_ahead %}The bot reads {{ days }} days starting today. If an event has an error, the schedule stays unchanged.{% endblocktranslate %}</p>
+        {% for cal in calendars %}{% if cal.is_active and cal.shared_role %}
+          <p><strong>{{ cal.name }}</strong> · {% translate "Shared role" %} <code>{{ cal.shared_role }}</code></p>
+        {% endif %}{% endfor %}
+        <details>
+          <summary>{% translate "Everyone on shift for one role" %}</summary>
+          <p>{% translate "Set the shared role in calendar settings. Use one event per person with their Slack ID or email in the description. The title can be anything." %}</p>
+          <p>{% translate "Set the hours in the event itself. All-day events last until midnight in the team time zone." %}</p>
+        </details>
+        <details>
+          <summary>{% translate "One person per role per day" %}</summary>
+          <p>{% translate "Leave the shared role blank. Put the Slack ID or email and the role on separate lines in the event description." %}</p>
+          <pre>U12345678
+role: {{ calendar_roles.0 }}</pre>
+          <p>{% translate "Without a role line, the title sets the role. For example, Duty 1 becomes duty-1. A blank title means default." %}</p>
+        </details>
+      {% endif %}
       {% if not source.configured %}
         <p>{% if source.key == 'gcal' %}{% translate "No active Calendar source is configured." %}{% else %}{% translate "No Google Sheets source is configured." %}{% endif %}</p>
       {% endif %}
@@ -31,14 +50,15 @@
       </form>
       {% elif source.configured %}<p>{% translate "An administrator must grant permission to change and remove imported shifts and add duty officers before you can test or synchronize this source." %}</p>{% endif %}
       {% if perms.core.change_team %}
-        {% if source.key == 'gcal' %}<p><a href="{% url 'admin:core_team_change' team.id %}?from_duty=1#duty_calendars-group">{% translate "Connect or edit Calendar sources →" %}</a></p>
+        {% if source.key == 'gcal' %}<p>{% translate "In Google Calendar, open Settings and sharing → Integrate calendar. Copy the Calendar ID for the next step." %}</p>
+        <p><a href="{% url 'admin:core_team_change' team.id %}?from_duty=1#duty_calendars-group">{% translate "Connect or edit Calendar sources →" %}</a></p>
         {% else %}<p><a href="{% url 'admin:teams' %}?team={{ team.id }}&amp;from_duty=1#settings-duty">{% translate "Set the link in team settings →" %}</a></p>{% endif %}
       {% else %}<p>{% translate "Ask an administrator with team settings access to connect or edit this source." %}</p>{% endif %}
     </section>
     {% endfor %}
     <details><summary>{% translate "What the Google connection needs" %}</summary>
-      <p>{% translate "The installation administrator configures the Google OAuth account and enables Calendar and Sheets APIs. Share each private calendar or spreadsheet with that account. Saving a link does not prove access: use the read-only test, then synchronize to apply shifts." %}</p>
-      <p>{% translate "Calendar events use the role in the title and a Slack user ID or email in the description. A private spreadsheet needs read access; a published CSV must contain date and who columns." %}</p>
+      <p>{% translate "Calendar uses the connected Google account. For a private spreadsheet, ask your administrator which account reads Sheets and give it Viewer access. Test each source before updating the schedule." %}</p>
+      <p>{% translate "Use the full spreadsheet link. The first tab needs date, role and who columns. A published CSV is public to anyone with the link." %}</p>
     </details>
   </div>
 </section>

@@ -13,7 +13,7 @@ from googleapiclient.discovery import build
 from core.slack_client import slack_client
 
 from core.models import Team
-from core.services.duty.google_calendar import SCOPES, _extract_id_from_description
+from core.services.duty.google_calendar import SCOPES, _event_assignment, _extract_id_from_description
 
 
 class Command(BaseCommand):
@@ -47,15 +47,10 @@ class Command(BaseCommand):
             raise CommandError(f"Unknown team '{trigger}'") from None
 
         calendar_id = opts.get("calendar_id")
-        if not calendar_id:
-            from core.models import DutyCalendar
-
-            cal = (
-                DutyCalendar.objects.filter(team=team, is_active=True)
-                .order_by("-is_default", "sort_order", "id")
-                .first()
-            )
-            calendar_id = cal.calendar_id if cal else None
+        calendars = team.duty_calendars.filter(is_active=True).order_by("-is_default", "id")
+        cal = calendars.filter(calendar_id=calendar_id).first() if calendar_id else calendars.first()
+        if cal:
+            calendar_id = cal.calendar_id
 
         self.stdout.write(f"Team: {team.trigger} (calendar_id={calendar_id or '—'})")
 
@@ -138,10 +133,19 @@ class Command(BaseCommand):
             org = (event.get("organizer") or {}).get("email")
             self.stdout.write(f"organizer: {org}")
 
-            slack_uid, descr_email = _extract_id_from_description(event.get("description"))
+            try:
+                assignment = _event_assignment(event, {}, "", shared_role=cal.shared_role if cal else "")
+            except ValueError as exc:
+                self.stdout.write(self.style.WARNING(str(exc)))
+                continue
+            self.stdout.write(f"role     : {assignment.role}")
+            slack_uid, descr_email = _extract_id_from_description(assignment.description)
+            if assignment.explicit_role and not (slack_uid or descr_email):
+                self.stdout.write(self.style.WARNING("Add a Slack ID or email to the event description."))
+                continue
             if slack_uid:
                 self.stdout.write(self.style.SUCCESS(
-                    f"MATCH via 1st description line (Slack ID) → <@{slack_uid}>"
+                    f"MATCH via description (Slack ID) → <@{slack_uid}>"
                 ))
                 continue
             if descr_email:
@@ -150,7 +154,7 @@ class Command(BaseCommand):
                     uid = (r.get("user") or {}).get("id")
                     if uid:
                         self.stdout.write(self.style.SUCCESS(
-                            f"MATCH via 1st description line (email {descr_email}) → <@{uid}>"
+                            f"MATCH via description (email {descr_email}) → <@{uid}>"
                         ))
                         continue
                     self.stdout.write(self.style.WARNING(
@@ -192,6 +196,8 @@ class Command(BaseCommand):
                 ))
 
         self.stdout.write("")
-        self.stdout.write("Event format for Portal for Slack")
-        self.stdout.write("  summary     = role name (optional)")
-        self.stdout.write("  description = email or Slack member ID on the first line (U.../W.../<@U...>)")
+        if cal and cal.shared_role:
+            self.stdout.write(f"Shared role {cal.shared_role}. Portal notifies everyone on the saved shift.")
+            return
+        self.stdout.write("Add a Slack ID or email to the description, then put role: default on a new line.")
+        self.stdout.write("Use the role from request routing. Without a role line, Portal uses the event title.")

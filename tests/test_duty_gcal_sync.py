@@ -444,6 +444,9 @@ def test_existing_gcal_entry_updated_when_member_changes(monkeypatch):
 
 def _blind_filter_for_first_n_calls(real_filter, n, calls):
     def _wrapped(*args, **kwargs):
+        # Simulate an insert between the slot lookup and save, after both roster snapshots.
+        if "date" not in kwargs or "role" not in kwargs:
+            return real_filter(*args, **kwargs)
         calls["n"] += 1
         if calls["n"] <= n:
             return DutyRosterEntry.objects.none()
@@ -568,6 +571,7 @@ def test_sync_team_roster_survives_concurrent_insert_race_end_to_end(monkeypatch
     with freeze_time("2026-07-11 08:00:00"):
         report = sync_team_roster(t)
 
+    assert calls["n"] >= 2
     assert report.errors == []
     assert report.updated == 1
     entry = DutyRosterEntry.objects.get(team=t, date=date(2026, 7, 11), role="default")
@@ -806,9 +810,8 @@ def test_resolve_or_create_member_autocreate_race_returns_concurrent_member():
         return real_save(self, *a, **kw)
 
     report = RosterSyncReport()
-    event = {"summary": "default", "description": "URACEUSER1"}
     with mock.patch.object(DutyMember, "save", _racing_save):
-        member = gcal_sync._resolve_or_create_member(t, "URACEUSER1", None, event, report)
+        member = gcal_sync._resolve_or_create_member(t, "URACEUSER1", "default", report)
 
     assert member is not None
     assert member.id == concurrent_member["obj"].id

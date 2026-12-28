@@ -21,6 +21,7 @@ static/
 .env
 .env.*
 !.env.template
+/docker-compose.override.yml
 
 # IDE / OS
 .idea/

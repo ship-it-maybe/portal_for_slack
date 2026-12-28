@@ -246,7 +246,8 @@ def _form_sections(form: TeamForm) -> list[dict[str, Any]]:
          ("auto_close_unanswered", "auto_close_hours", "auto_close_clarify_hours")),
         ("duty", _(
             "Duty schedule sources"), _(
-            "Assign people on the Duty page. Calendar fallback is available in advanced settings."),
+            "Paste a Google Sheets link here. Use Duty schedule to connect a calendar, "
+            "check imports or assign someone for today."),
          ("duty_sheet_url",)),
         ("advanced", _("Additional settings"), "", ("rate_limit_per_user_per_min",)),
     )

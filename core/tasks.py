@@ -225,6 +225,7 @@ def retention_tick() -> None:
         author_user_id="",
         author_name="",
         duty_user_id="",
+        additional_duty_user_ids=[],
         duty_user_name="",
         answered_by_user_id="",
     )
@@ -409,7 +410,7 @@ def gcal_roster_sync_tick() -> None:
 
 @shared_task
 def sheet_roster_sync_tick() -> None:
-    """Once an hour, materialize a team's published Google Sheets CSV
+    """Once an hour, import the team's private spreadsheet or published CSV
     (`team.duty_sheet_url`) into the duty roster table
     (`DutyRosterEntry.source=sheet`). Best-effort per-team — like
     `gcal_roster_sync_tick` above, one team's error (network/broken link)

@@ -61,7 +61,7 @@ tr.duty-row--weekend td { color: var(--scb-text-quiet); }
 <div class="module scb-empty-state"><h2>{% translate "No teams available." %}</h2><p class="scb-panel-body">{% translate "Ask an administrator to give you access to a team." %}</p></div>
 {% else %}
 
-<nav class="scb-section-links" aria-label="{% translate 'Duty schedule' %}"><a href="#duty-sources">{% translate "Schedule sources and connection" %}</a><a href="#matrix">{% translate "Schedule" %}</a><a href="#members">{% translate "Duty officers" %}</a><a href="#calendar">{% translate "Fallback calendars" %}</a>{% if can_import_duty %}<a href="#sync">{% translate "CSV import" %}</a>{% endif %}</nav>
+<nav class="scb-section-links" aria-label="{% translate 'Duty schedule' %}"><a href="#duty-sources">{% translate "Schedule sources and connection" %}</a><a href="#matrix">{% translate "Schedule" %}</a><a href="#members">{% translate "Duty officers" %}</a><a href="#calendar">{% translate "Duty calendars" %}</a>{% if can_import_duty %}<a href="#sync">{% translate "CSV import" %}</a>{% endif %}</nav>
 {% if not can_manage_duty %}<p class="scb-notice">{% translate "Read-only schedule. An administrator can grant permission to manage shifts." %}</p>{% endif %}
 {% timezone duty_timezone %}
 {% include "admin/analytics/_duty_today.html" %}
@@ -126,27 +126,28 @@ tr.duty-row--weekend td { color: var(--scb-text-quiet); }
 </div>
 
 <div class="module" id="calendar" style="margin-top:16px;">
-  <h2>{% translate "Fallback calendars" %}</h2>
+  <h2>{% translate "Duty calendars" %}</h2>
   <p class="scb-panel-body">
     {% blocktranslate with tz=duty_timezone %}Time zone: <b>{{ tz }}</b>.{% endblocktranslate %}
-    {% translate "Fallback source: used when no duty officer is assigned for the current date and role in the schedule." %}
+    {% if has_daily_calendars %}{% translate "Fallback source: used when no duty officer is assigned for the current date and role in the schedule." %}{% endif %}
+    {% if has_shared_calendars %}{% translate "Shared calendars use the last saved schedule. The earliest start determines the assignee." %}{% endif %}
   </p>
   <table class="scb-report-table">
     <thead><tr><th>{% translate "Name" %}</th><th>{% translate "Default" %}</th><th>{% translate "Active" %}</th></tr></thead>
     <tbody>
       {% for cal in calendars %}
       <tr>
-        <td>{{ cal.name }}</td>
+        <td>{{ cal.name }} · {% if cal.shared_role %}{% translate "Shared role" %} <code>{{ cal.shared_role }}</code>{% else %}{% translate "Role from event" %}{% endif %}</td>
         <td>{% if cal.is_default %}<span class="scb-pill scb-pill--primary">{% translate "default" %}</span>{% endif %}</td>
         <td>{% if cal.is_active %}<span class="scb-pill scb-pill--ok">{% translate "active" %}</span>{% else %}<span class="scb-pill scb-pill--neutral">{% translate "inactive" %}</span>{% endif %}</td>
       </tr>
       {% empty %}
-      <tr><td colspan="3">{% translate "No fallback calendars configured." %}</td></tr>
+      <tr><td colspan="3">{% translate "No calendars configured." %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
   {% if perms.core.change_team %}<p class="scb-panel-body">
-    <a class="scb-action-link" href="{% url 'admin:core_team_change' team.id %}?from_duty=1#duty_calendars-group">{% translate "Edit fallback calendars →" %}</a>
+    <a class="scb-action-link" href="{% url 'admin:core_team_change' team.id %}?from_duty=1#duty_calendars-group">{% translate "Edit calendars →" %}</a>
   </p>{% endif %}
 </div>
 

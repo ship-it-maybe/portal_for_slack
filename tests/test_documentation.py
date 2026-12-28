@@ -40,6 +40,18 @@ def test_documentation_and_demo():
     assert "choose-when-the-clock-stops" in sections[GUIDE]  # Preserve existing inbound links.
 
 
+def test_roster_setup_links_reach_the_right_guide():
+    operator = headings((ROOT / "docs/SELF_HOSTING.md").read_text(encoding="utf-8"))
+    assert "Google Calendar ID" in operator["connect-google-calendar"]
+    assert "Integrate calendar" in operator["connect-google-calendar"]
+    sheets = operator["use-a-service-account-for-google-sheets"]
+    assert "Viewer" in sheets and "GOOGLE_SHEETS_AUTH" in sheets
+    assert "examples/compose.sheets.yaml" in sheets
+    assert "GOOGLE_SHEETS_AUTH=oauth" in (ROOT / ".env.template").read_text(encoding="utf-8")
+    team = headings((ROOT / GUIDE).read_text(encoding="utf-8"))["cover-overlapping-shifts"]
+    assert "Shared role" in team and "Restore calendar shifts" in team
+
+
 def test_deadline_link_must_show_the_actual_controls():
     sections = {GUIDE: headings((ROOT / GUIDE).read_text(encoding="utf-8"))}
     other = "choose-when-the-clock-stops"

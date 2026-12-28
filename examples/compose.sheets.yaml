@@ -1,0 +1,18 @@
+# Copy to docker-compose.override.yml for a file-backed Sheets identity.
+# Set PORTAL_SHEETS_CREDENTIALS_FILE to an absolute path outside the checkout.
+x-sheets: &sheets
+  environment:
+    GOOGLE_SHEETS_AUTH: adc
+    GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/sheets_credentials
+  secrets:
+    - sheets_credentials
+
+services:
+  admin:
+    <<: *sheets
+  celery-worker:
+    <<: *sheets
+
+secrets:
+  sheets_credentials:
+    file: ${PORTAL_SHEETS_CREDENTIALS_FILE:?Set the path to the Google credentials file}

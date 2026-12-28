@@ -431,11 +431,11 @@ def test_zone_change_form_groups_duty_role_and_calendar_under_duty_officer():
     outcome_start = body.index('fieldset-0-2-heading')
     role_pos = body.index('field-duty_role')
     calendar_pos = body.index('field-duty_calendar')
-    # Place the primary roster role before the fallback calendar in one fieldset.
+    # Place the primary roster role before the route calendar in one fieldset.
     assert duty_officer_start < role_pos < calendar_pos < outcome_start
 
 
-def test_zone_change_form_duty_calendar_labelled_as_fallback():
+def test_zone_change_form_explains_shared_and_daily_calendars():
     su = User.objects.create_superuser("su", "su@example.org", "x")
     team = _team()
     zone = _zone(team)
@@ -444,13 +444,14 @@ def test_zone_change_form_duty_calendar_labelled_as_fallback():
     c.force_login(su)
     resp = c.get(reverse("admin:core_zone_change", args=[zone.pk]))
     body = resp.content.decode("utf-8")
-    assert 'for="id_duty_calendar">Резервный календарь дежурств:' in body
+    assert 'for="id_duty_calendar">Календарь дежурств:' in body
     assert 'id="id_duty_calendar_helptext"' in body
-    assert "Бот сначала проверяет расписание для выбранной роли и даты, затем использует резервный календарь." in body
+    assert "Без общей роли бот проверит календарь, если в графике никого нет." in body
+    assert "Если у календаря есть общая роль, бот позовёт всех, кто сейчас на смене по этой роли." in body
 
 
 def test_zone_change_form_hides_duty_calendar_for_otdel():
-    """Hide the fallback calendar when editing a department.
+    """Hide the route calendar when editing a department.
 
     Departments route duty through their roster role; the calendar belongs to
     the parent domain. The duty role remains editable.
@@ -470,7 +471,7 @@ def test_zone_change_form_hides_duty_calendar_for_otdel():
 
 
 def test_zone_change_form_keeps_duty_calendar_for_domain():
-    """Keep the fallback calendar visible for a top-level domain."""
+    """Keep the route calendar visible for a top-level domain."""
     su = User.objects.create_superuser("su", "su@example.org", "x")
     team = _team()
     domain = _zone(team, name="Домен")

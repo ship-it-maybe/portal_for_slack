@@ -1,7 +1,7 @@
 {% load i18n %}
 <p data-recipient-role="{{ person.role }}">{% translate "On duty today" %} · <code>{{ person.role }}</code> ·
   {% if person.display %}<strong>{{ person.display }}</strong>
-  {% else %}{% translate "No one is assigned in the schedule. The bot can check a fallback calendar when the request is sent." %}
+  {% else %}{% translate "The saved schedule has no current shift for this role. Check the latest import." %}
   <a href="{% url 'admin:duty_page' %}?team={{ preview_team.pk }}#today-duty">{% translate "Open duty schedule" %} →</a>
   {% endif %}
 </p>

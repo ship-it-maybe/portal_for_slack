@@ -30,7 +30,7 @@ def team_today(team: Team) -> date:
 def roster_entries_for_date(team: Team, on: date | None = None) -> QuerySet[DutyRosterEntry]:
     """Shared active-recipient filter for runtime and the today's-shift summary."""
     return DutyRosterEntry.objects.filter(
-        team=team, date=on or team_today(team), member__is_active=True,
+        team=team, date=on or team_today(team), member__team=team, member__is_active=True,
     ).select_related("member")
 
 

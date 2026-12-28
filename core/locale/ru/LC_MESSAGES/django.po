@@ -948,12 +948,8 @@ msgid "Processed"
 msgstr "Обработано"
 
 #: core/models.py
-msgid "Duty calendar (fallback)"
-msgstr "Календарь дежурств (фолбэк)"
-
-#: core/models.py
-msgid "Duty calendars (fallback)"
-msgstr "Календари дежурств (фолбэк)"
+msgid "Duty calendar"
+msgstr "Календарь дежурств"
 
 #: core/models.py
 msgid "E.g. c_abc123@group.calendar.google.com"
@@ -1804,16 +1800,8 @@ msgid "Import from CSV"
 msgstr "Импорт из CSV"
 
 #: core/templates/admin/core/dutyrosterentry/change_list.html
-msgid ""
-"Three ways to fill the schedule: add rows by hand below («Add roster shift») · import a CSV\n"
-"  («Import from CSV») · publish a Google Sheet and paste the link into the team's «Duty (Google Sheets)»\n"
-"  settings — it syncs automatically. A Google Calendar can also be set as a fallback."
-msgstr ""
-"Три способа заполнить график: добавить строки руками ниже («Добавить смену "
-"дежурства») · импортировать CSV\n"
-"  («Импорт из CSV») · опубликовать Google Sheet и вставить ссылку в "
-"настройки команды «Дежурства (Google Sheets)»\n"
-"  — синкается автоматически. Google Calendar можно задать как фолбэк."
+msgid "Add shifts here or import a CSV. To read a private spreadsheet or calendar every hour, connect it on the Duty schedule page."
+msgstr "Добавьте смены здесь или загрузите CSV. Чтобы бот каждый час читал закрытую таблицу или календарь, подключите источник в разделе «Дежурства»."
 
 #: core/templates/admin/core/request/change_list_results.html
 #, python-format
@@ -3081,8 +3069,8 @@ msgstr "ID канала Slack: %(c)s"
 msgid "Duty role: %(r)s"
 msgstr "Роль дежурного: %(r)s"
 
-msgid "Fallback calendar: %(n)s"
-msgstr "Резервный календарь: %(n)s"
+msgid "Calendar: %(n)s"
+msgstr "Календарь: %(n)s"
 
 msgid "Reply template: %(k)s"
 msgstr "Шаблон ответа: %(k)s"
@@ -3177,8 +3165,8 @@ msgstr "Сотрудник с таким адресом электронной �
 msgid "Available permissions cover bot sections and viewing employee accounts. System permissions are hidden."
 msgstr "Доступны права на разделы бота и просмотр учётных записей сотрудников. Системные права скрыты."
 
-msgid "The bot checks the schedule for the selected role and date first, then uses the fallback calendar."
-msgstr "Бот сначала проверяет расписание для выбранной роли и даты, затем использует резервный календарь."
+msgid "With a shared role, the bot mentions everyone currently on shift for that role. Without a shared role, it checks the calendar if the schedule is empty."
+msgstr "Если у календаря есть общая роль, бот позовёт всех, кто сейчас на смене по этой роли. Без общей роли бот проверит календарь, если в графике никого нет."
 
 msgid "Configure the fields for the selected bot action."
 msgstr "Заполните поля выбранного действия бота."
@@ -3189,8 +3177,8 @@ msgstr "Во всех командах бот отвечает на вызов �
 msgid "Add duty officers with their Slack user IDs here, then assign their shifts in the duty schedule."
 msgstr "Добавьте дежурных и их ID пользователей Slack, затем назначьте смены в расписании дежурств."
 
-msgid "The bot first looks for a duty shift for the selected role and date, then checks the fallback calendar. Calendar and Sheets shifts are managed by their hourly synchronization. Changing a shift source to «Manual» stops automatic updates and deletion for that shift."
-msgstr "Бот сначала ищет смену для выбранной роли и даты, затем проверяет резервный календарь. Сменами из календаря и Google Sheets управляет ежечасная синхронизация. Если сменить источник на «Вручную», эта смена больше не будет автоматически обновляться или удаляться."
+msgid "The bot reads Calendar and Sheets every hour. Choose Manual to keep this assignment when the source changes. It overrides shared shifts for this role and date."
+msgstr "Бот читает календарь и таблицу каждый час. Выберите ручное назначение, чтобы сохранить смену при следующем импорте. В этот день бот позовёт по выбранной роли только назначенного сотрудника."
 
 msgid "Active request types are offered at the first step in Slack. For example: «Ask a question», «Report a problem», «Suggest an idea»."
 msgstr "Активные типы обращений доступны на первом шаге в Slack. Например: «Задать вопрос», «Сообщить о проблеме», «Предложить идею»."
@@ -3356,9 +3344,6 @@ msgstr "Название направления или отдела, котор�
 
 msgid "Short description below the topic name in Slack."
 msgstr "Краткое описание под названием направления в Slack."
-
-msgid "Fallback duty calendar"
-msgstr "Резервный календарь дежурств"
 
 msgid "The request type that contains this topic. Leave empty for a team that uses topics without request types."
 msgstr "Тип обращения, к которому относится направление. Оставьте пустым, если команда использует направления без выбора типа обращения."
@@ -3555,8 +3540,8 @@ msgstr "Время в формате 24 часов, например 18:00."
 msgid "Additional settings"
 msgstr "Дополнительные настройки"
 
-msgid "Assign people on the Duty page. Calendar fallback is available in advanced settings."
-msgstr "Назначайте дежурных в разделе «Дежурства». Резервные календари доступны в расширенных настройках."
+msgid "Paste a Google Sheets link here. Use Duty schedule to connect a calendar, check imports or assign someone for today."
+msgstr "Вставьте сюда ссылку на Google Таблицу. В разделе «Дежурства» можно подключить календарь, проверить импорт или назначить дежурного на сегодня."
 
 msgid "Both normal and urgent deadlines use working hours."
 msgstr "Сроки обычных и срочных обращений считаются в рабочих часах."
@@ -3642,8 +3627,8 @@ msgstr "Для части маршрутов нет дежурного на се
 msgid "Role in the duty schedule, for example default. Required for «Notify the duty officer»; that action uses the schedule only. Mirrored requests can also use a calendar fallback."
 msgstr "Укажите роль из графика, например default. Для действия «Позвать дежурного» роль обязательна. При создании обращения бот может дополнительно проверить календарь."
 
-msgid "For mirrored requests when the schedule has no duty officer for this role and date."
-msgstr "Если на эту дату и роль нет смены, бот поищет дежурного в выбранном календаре."
+msgid "Leave blank to inherit the calendar from the request type or team."
+msgstr "Оставьте поле пустым, чтобы использовать календарь типа обращения или команды."
 
 msgid "Choose a team to manage its routing, duty schedule and service rules."
 msgstr "Выберите команду, чтобы настроить схему обращений, дежурства и правила работы."
@@ -3657,8 +3642,8 @@ msgstr "Сохранить настройки команды"
 msgid "Calendar connections and advanced configuration"
 msgstr "Календари и дополнительные настройки"
 
-msgid "Manage fallback calendars and Slack team administrators. Service rules are edited above."
-msgstr "Здесь можно подключить резервные календари и назначить администраторов команды в Slack. Правила работы настраиваются выше."
+msgid "Connect calendars, choose a shared role or manage team administrators in Slack."
+msgstr "Здесь можно подключить календари, выбрать общую роль или назначить администраторов команды в Slack."
 
 msgid "Open advanced configuration"
 msgstr "Открыть дополнительные настройки"
@@ -4861,8 +4846,8 @@ msgstr "Ответ автору"
 msgid "On duty today"
 msgstr "Сегодня дежурит"
 
-msgid "No one is assigned in the schedule. The bot can check a fallback calendar when the request is sent."
-msgstr "В графике никого нет. При отправке бот проверит резервный календарь, если он подключён."
+msgid "The saved schedule has no current shift for this role. Check the latest import."
+msgstr "В сохранённом графике сейчас нет смены по этой роли. Проверьте последний импорт."
 
 msgid "Open duty schedule"
 msgstr "Открыть дежурства"
@@ -5124,3 +5109,114 @@ msgstr "Проверьте справочник дежурных или укаж
 
 msgid "Incomplete source read. No shifts were saved. Existing assignments were preserved."
 msgstr "Не удалось прочитать все данные. График остался без изменений."
+
+msgid "Use one role line, for example role: default. Copy the key from request routing."
+msgstr "Оставьте одну строку с ролью, например role: default. Скопируйте код роли из схемы обращений."
+
+#, python-format
+msgid "%(calendar)s · Events with invalid roles: %(count)s. Dates: %(dates)s. %(reason)s"
+msgstr "%(calendar)s · Не удалось определить роль. Событий с ошибкой — %(count)s. Даты — %(dates)s. %(reason)s"
+
+msgid "Roles in request routing"
+msgstr "Роли из схемы обращений"
+
+msgid "Without a role line, the title sets the role. For example, Duty 1 becomes duty-1. A blank title means default."
+msgstr "Если строки с ролью нет, бот возьмёт её из названия. Например, Duty 1 станет duty-1. Пустое название означает default."
+
+msgid "Shared role"
+msgstr "Общая роль"
+
+msgid "Enter a role such as default to notify everyone on shift. Leave blank for one person per role per day."
+msgstr "Укажите роль из схемы, например default, чтобы позвать всех на смене. Оставьте поле пустым, если за каждую роль отвечает один человек в день."
+
+msgid "Also on duty (Slack IDs)"
+msgstr "Остальные дежурные (Slack ID)"
+
+#, python-format
+msgid "Also on duty: %(people)s"
+msgstr "Тоже на смене — %(people)s"
+
+msgid "The duty officers were notified in this thread."
+msgstr "Бот позвал дежурных в этот тред."
+
+msgid "The event role conflicts with the shared role. Remove the role line or fix the calendar."
+msgstr "Роль в описании отличается от общей роли календаря. Уберите строку с ролью или проверьте, тот ли календарь подключён."
+
+msgid "Everyone listed gets one mention. The first person is responsible for the request."
+msgstr "Бот позовёт всех из списка. За заявку отвечает первый дежурный."
+
+msgid "Nobody is on shift right now. Check the event times and the last calendar update."
+msgstr "Сейчас никто не дежурит. Проверьте время событий и последнее обновление графика."
+
+msgid "A manual assignment replaces the entire shift for this role until the end of the day."
+msgstr "Если назначить одного человека вручную, до конца дня бот будет звать только его."
+
+msgid "Replace everyone for this day"
+msgstr "Заменить всех на этот день"
+
+msgid "Duty calendars"
+msgstr "Календари дежурств"
+
+#, python-format
+msgid "The bot reads %(days)s days starting today. If an event has an error, the schedule stays unchanged."
+msgstr "Бот читает график на %(days)s дней с сегодняшнего дня. Если в событии есть ошибка, график останется прежним."
+
+msgid "Everyone on shift for one role"
+msgstr "Несколько дежурных на одну роль"
+
+msgid "Set the shared role in calendar settings. Use one event per person with their Slack ID or email in the description. The title can be anything."
+msgstr "Укажите общую роль в настройках календаря. На каждого дежурного заведите отдельное событие. В описании укажите его Slack ID или почту. Название может быть любым."
+
+msgid "Set the hours in the event itself. All-day events last until midnight in the team time zone."
+msgstr "Часы смены задайте в самом событии. Событие на весь день действует до полуночи по времени команды."
+
+msgid "One person per role per day"
+msgstr "Один дежурный на роль в день"
+
+msgid "Leave the shared role blank. Put the Slack ID or email and the role on separate lines in the event description."
+msgstr "Оставьте общую роль пустой. В описании события укажите Slack ID или почту, на следующей строке — роль."
+
+msgid "Add the calendar ID below. Set a shared role such as default to notify everyone on shift. For one person per role per day leave it blank. Save, then check and update the schedule on the Duty page."
+msgstr "Ниже укажите ID календаря. Чтобы звать всех на смене, задайте общую роль, например default. Если на каждую роль назначаете одного человека в день, оставьте поле пустым. Сохраните настройки, проверьте и обновите график в разделе «Дежурства»."
+
+msgid "Shared calendars use the last saved schedule. The earliest start determines the assignee."
+msgstr "Для общей роли бот использует последний сохранённый график. За заявку отвечает тот, чья смена началась раньше."
+
+msgid "Edit calendars →"
+msgstr "Настроить календари →"
+
+msgid "No calendars configured."
+msgstr "Календари не подключены."
+
+msgid "Role from event"
+msgstr "Роль из события"
+
+msgid "Restore calendar shifts"
+msgstr "Вернуть график из календаря"
+
+msgid "For custom titles, set “Shared role” on the calendar or add a line such as role: default to each description."
+msgstr "Чтобы оставить названия событий, заполните поле «Общая роль» в настройках календаря или добавьте в каждое описание строку с ролью, например role: default."
+
+msgid "In Google Calendar, open Settings and sharing → Integrate calendar. Copy the Calendar ID here. A calendar link won’t work."
+msgstr "В Google Календаре откройте «Настройки и общий доступ» → «Интеграция календаря». Скопируйте сюда идентификатор календаря. Ссылка на календарь не подойдёт."
+
+msgid "Calendar uses the connected Google account. For a private spreadsheet, ask your administrator which account reads Sheets and give it Viewer access. Test each source before updating the schedule."
+msgstr "Календарь читает подключённый аккаунт Google. Уточните у администратора, какой аккаунт читает таблицы, и дайте ему доступ на просмотр. Перед обновлением графика проверьте каждый источник."
+
+msgid "Use the full spreadsheet link. The first tab needs date, role and who columns. A published CSV is public to anyone with the link."
+msgstr "Вставьте полную ссылку на таблицу. На первом листе нужны столбцы «Дата», «Роль» и «Кто». Опубликованный CSV доступен всем, у кого есть ссылка."
+
+msgid "Google authentication failed. Ask the administrator to check the Sheets account."
+msgstr "Не удалось войти в Google. Попросите администратора проверить аккаунт для чтения таблиц."
+
+msgid "Google Calendar ID"
+msgstr "Идентификатор календаря Google"
+
+msgid "The schedule or its source changed during the read. Check it again."
+msgstr "Пока бот читал данные, график или его настройки изменились. Повторите проверку."
+
+msgid "Leave blank to use the team’s default calendar."
+msgstr "Оставьте поле пустым, чтобы использовать основной календарь команды."
+
+msgid "In Google Calendar, open Settings and sharing → Integrate calendar. Copy the Calendar ID for the next step."
+msgstr "В Google Календаре откройте «Настройки и общий доступ» → «Интеграция календаря». Скопируйте идентификатор календаря для следующего шага."
