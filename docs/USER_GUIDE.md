@@ -103,6 +103,38 @@ schedule → Schedule**, find the date and role, choose **Assign duty
 officer**, select the person and click **Assign**. For several dates,
 [import a roster](SELF_HOSTING.md#import-a-duty-roster). A shift doesn't
 give the person [admin access](SELF_HOSTING.md#admin-access).
+For several people on one role, [set up overlapping shifts](#cover-overlapping-shifts).
+
+## Cover overlapping shifts
+
+Use a [shared Google Calendar role](SELF_HOSTING.md#connect-google-calendar)
+when several people cover one queue or hand off during the day.
+
+1. In **Request routing**, copy the route's **Duty role**. Use `default`
+   if it's blank. In the calendar settings, put this key in **Shared role**.
+2. Create one event per person. Put their Slack member ID or email in the
+   description. Portal reads the event times, including the end time.
+   All-day events run from midnight to midnight in the team's time zone.
+3. [Preview and apply the schedule](SELF_HOSTING.md#check-and-apply-a-schedule).
+   In **Who is on duty today**, the first person listed owns new requests.
+   Verify the same route under **Preview in Slack**.
+
+For example, Alex works 08:00–17:00 and Sam works 12:00–20:00.
+
+| A request arrives at | Portal mentions | Owner |
+| --- | --- | --- |
+| 10:00 | Alex | Alex |
+| 13:00 | Alex and Sam | Alex |
+| 17:00 | Sam | Sam |
+
+The earliest start wins. Ties go by Slack member ID. Portal mentions each
+person once, even with duplicate events. Existing requests keep their owner.
+If nobody is on shift, Portal leaves the request unassigned.
+
+**Replace for today** overrides the entire group for that date and role.
+Choose **Restore calendar shifts** to undo a manual replacement. A daily
+assignment from [Google Sheets](SELF_HOSTING.md#connect-google-sheets)
+also takes precedence over the group.
 
 ## Set deadlines and working hours
 

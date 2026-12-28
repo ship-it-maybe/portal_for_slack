@@ -11,11 +11,10 @@ import hashlib
 import json
 import logging
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
-from functools import wraps
 from collections.abc import Callable
-from typing import Any, Protocol, TypeVar
+from typing import Any
 
 from django.conf import settings
 from django.core.cache import cache
@@ -25,25 +24,28 @@ from django.utils.translation import gettext as _
 
 from core.db_resilience import retriable_db
 from core.models import Team
-from core.services.duty.changes import roster_snapshot, roster_changes
+from core.services.duty.changes import Snapshot, roster_snapshot, roster_changes
 
 logger = logging.getLogger("support_comms.duty.sync_status")
 STATUS_TTL = 7 * 24 * 60 * 60
 
 
-class _SyncReport(Protocol):
-    outcome: str
-    matched: int | None
-    denied: bool
-    created: int
-    updated: int
-    deleted: int
-    members_created: int
-    errors: list[str]
-    changes: list[dict[str, str]]
+@dataclass
+class RosterSyncReport:
+    created: int = 0
+    updated: int = 0
+    deleted: int = 0
+    members_created: int = 0
+    errors: list[str] = field(default_factory=list)
+    changes: list[dict[str, str]] = field(default_factory=list)
+    issues: list[str] = field(default_factory=list)
+    outcome: str = "success"
+    matched: int | None = None
+    denied: bool = False
 
-
-_Report = TypeVar("_Report", bound=_SyncReport)
+    def add_issue(self, message: str) -> None:
+        self.errors.append(message)
+        self.issues.append(message)
 
 
 @dataclass(frozen=True)
@@ -90,72 +92,89 @@ def access_denied(error: Exception) -> bool:
     return status in (401, 403) or code in (401, 403)
 
 
+def sheets_auth_mode() -> str:
+    return os.getenv("GOOGLE_SHEETS_AUTH", "").strip().lower() or "oauth"
+
+
 def _key(team: Team, source: str, check_only: bool) -> str:
     if source not in {"gcal", "sheet"}:
         raise ValueError("Unknown roster source")
     source_config: Any = team.duty_sheet_url if source == "sheet" else list(
         team.duty_calendars.filter(is_active=True).order_by("pk")
-        .values_list("calendar_id", "is_default")
+        .values_list("id", "calendar_id", "is_default", "shared_role")
     )
     # Hash credentials as well: replacing an account must not inherit another
     # account's successful read. No credential or source address enters Redis.
-    config = [team.pk, team.duty_tz, source_config,
-              [os.getenv(name, "") for name in ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REFRESH_TOKEN")],
-              str(settings.DATABASES["default"].get("NAME", ""))]
+    credentials = [os.getenv(name, "") for name in ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REFRESH_TOKEN")]
+    if source == "sheet" and sheets_auth_mode() != "oauth":
+        credentials = [sheets_auth_mode(), os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "")]
+    config = [team.pk, team.duty_tz, source_config, credentials, str(settings.DATABASES["default"].get("NAME", ""))]
     digest = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()
     return f"duty:sync:v1:{source}:{int(check_only)}:{digest}"
 
 
 def sync_status(team: Team, source: str, *, check_only: bool = False) -> SyncStatus:
+    return _cached_status(_key(team, source, check_only), team.pk, source, check_only)
+
+
+def _cached_status(key: str, team_id: int, source: str, check_only: bool) -> SyncStatus:
     try:
-        value = cache.get(_key(team, source, check_only))
+        value = cache.get(key)
         return SyncStatus(**value) if value else SyncStatus(check_only=check_only)
     except Exception as exc:  # noqa: BLE001 — status evidence must not break the roster
         logger.warning(
             "Roster status unavailable operation=read team_id=%s source=%s check_only=%s error=%s",
-            team.pk, source, check_only, type(exc).__name__,
+            team_id, source, check_only, type(exc).__name__,
         )
         return SyncStatus(check_only=check_only)
 
 
-def record_sync(source: str) -> Callable[[Callable[..., _Report]], Callable[..., _Report]]:
-    """Record every entry point, including scheduled runs and failed attempts."""
-    def decorate(function: Callable[..., _Report]) -> Callable[..., _Report]:
-        @wraps(function)
-        @retriable_db(label="duty.sync")
-        def run(team: Team, *args: Any, check_only: bool = False, **kwargs: Any) -> _Report:
-            attempted_at = timezone.now()
-            key = _key(team, source, check_only)
-            previous = sync_status(team, source, check_only=check_only)
-            outcome = "failed"
-            matched = None
-            denied = unchanged = False
-            try:
-                with transaction.atomic():
-                    Team.objects.select_for_update().get(pk=team.pk)
-                    before = roster_snapshot(team)
-                    report = function(team, *args, **kwargs)
-                    if not report.errors:
-                        report.changes = roster_changes(before, roster_snapshot(team))
-                    if check_only or report.errors:
-                        transaction.set_rollback(True)
-                        report.created = report.updated = report.deleted = report.members_created = 0
-                outcome = report.outcome
-                matched, denied = report.matched, report.denied
-                unchanged = not check_only and not (report.created or report.updated or report.deleted)
-                return report
-            finally:
-                receipt = SyncStatus(
-                    outcome=outcome, attempted_at=attempted_at,
-                    last_complete_at=timezone.now() if outcome == "success" else previous.last_complete_at,
-                    check_only=check_only, matched=matched, denied=denied, unchanged=unchanged,
-                )
-                try:
-                    cache.set(key, asdict(receipt), timeout=STATUS_TTL)
-                except Exception as exc:  # noqa: BLE001 — reporting must not change a completed sync
-                    logger.warning(
-                        "Roster status unavailable operation=write team_id=%s source=%s check_only=%s error=%s",
-                        team.pk, source, check_only, type(exc).__name__,
-                    )
-        return run
-    return decorate
+PreparedSync = tuple[RosterSyncReport, Callable[[], None] | None]
+
+
+@retriable_db(label="duty.sync")
+def run_sync(
+    team: Team, source: str, check_only: bool, read: Callable[[], PreparedSync],
+) -> RosterSyncReport:
+    """Fetch without blocking intake, then verify and apply the same roster atomically."""
+    attempted_at = timezone.now()
+    key = _key(team, source, check_only)
+    outcome = "failed"
+    matched = None
+    denied = unchanged = False
+    try:
+        def snapshot(target: Team) -> Snapshot:
+            return roster_snapshot(target, intervals=source == "gcal")
+
+        before = snapshot(team)
+        report, apply = read()
+        if apply is not None and not report.errors:
+            with transaction.atomic():
+                current = Team.objects.select_for_update().get(pk=team.pk)
+                if _key(current, source, check_only) != key or snapshot(current) != before:
+                    report.add_issue(_("The schedule or its source changed during the read. Check it again."))
+                else:
+                    apply()
+                if not report.errors:
+                    report.changes = roster_changes(before, snapshot(current))
+                if check_only or report.errors:
+                    transaction.set_rollback(True)
+                    report.created = report.updated = report.deleted = report.members_created = 0
+        outcome = report.outcome
+        matched, denied = report.matched, report.denied
+        unchanged = not check_only and not (report.created or report.updated or report.deleted)
+        return report
+    finally:
+        previous = _cached_status(key, team.pk, source, check_only)
+        receipt = SyncStatus(
+            outcome=outcome, attempted_at=attempted_at,
+            last_complete_at=timezone.now() if outcome == "success" else previous.last_complete_at,
+            check_only=check_only, matched=matched, denied=denied, unchanged=unchanged,
+        )
+        try:
+            cache.set(key, asdict(receipt), timeout=STATUS_TTL)
+        except Exception as exc:  # noqa: BLE001 — reporting must not change a completed sync
+            logger.warning(
+                "Roster status unavailable operation=write team_id=%s source=%s check_only=%s error=%s",
+                team.pk, source, check_only, type(exc).__name__,
+            )

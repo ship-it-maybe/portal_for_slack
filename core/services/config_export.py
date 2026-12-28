@@ -33,7 +33,7 @@ CONFIG_FIELDS = {
         "rate_limit_per_user_per_min", "gcal_timeout_sec", "slack_department_field_id",
         "ops_alert_channel_id", "ops_alerts_enabled", "ops_digest_enabled",
     ),
-    "duty_calendar": ("team", "name", "calendar_id", "is_default", "is_active"),
+    "duty_calendar": ("team", "name", "calendar_id", "shared_role", "is_default", "is_active"),
     "duty_member": ("team", "slack_user_id", "display_name", "is_active"),
     "intake_template": ("team", "key", "text"),
     "intake_path": (

@@ -205,6 +205,103 @@ def _install_fake_sheets_api(monkeypatch, values=None, *, error=None, creds_miss
     return captured
 
 
+def test_private_sheet_uses_read_only_application_credentials_for_preview_and_import(monkeypatch):
+    from core.services.duty.sync_status import sync_status
+
+    team = _team(duty_sheet_url=_PRIVATE_URL)
+    values = [["date", "role", "who"], ["2026-12-28", "desk", "U10000001"]]
+    _install_fake_sheets_api(monkeypatch, values)
+    monkeypatch.setenv("GOOGLE_SHEETS_AUTH", "adc")
+    credentials = object()
+    default = MagicMock(return_value=(credentials, "project"))
+    monkeypatch.setattr("google.auth.default", default)
+    http = MagicMock()
+    monkeypatch.setattr(sheet_sync.google_auth_httplib2, "AuthorizedHttp", http)
+    oauth = MagicMock(return_value=None)
+    monkeypatch.setattr(sheet_sync, "build_google_oauth_credentials", oauth)
+
+    assert check_sheet_url_live(_PRIVATE_URL) is None
+    preview = sync_team_sheet(team, check_only=True)
+    assert preview.matched == 1 and not preview.errors and not team.duty_members.exists()
+    report = sync_team_sheet(team)
+    assert report.created == 1 and report.changes == preview.changes
+    assert default.call_count == http.call_count == 3
+    for call in default.call_args_list:
+        assert list(call.kwargs["scopes"]) == ["https://www.googleapis.com/auth/spreadsheets.readonly"]
+    assert all(call.args[0] is credentials for call in http.call_args_list)
+    oauth.assert_not_called()
+    assert sync_status(team, "sheet").last_complete_at
+    monkeypatch.delenv("GOOGLE_SHEETS_AUTH")
+    assert not sync_status(team, "sheet").last_complete_at
+
+
+@pytest.mark.parametrize("mode", ["adc", "typo"])
+def test_wrong_sheet_credentials_never_switch_identities_or_disclose_details(monkeypatch, caplog, mode):
+    from google.auth.exceptions import DefaultCredentialsError
+
+    team = _team(duty_sheet_url=_PRIVATE_URL)
+    entry = _entry(team, _member(team, "U10000001"), date(2026, 12, 28))
+    monkeypatch.setenv("GOOGLE_SHEETS_AUTH", mode)
+    secret = "private-filename.json"
+    default = MagicMock(side_effect=DefaultCredentialsError(secret))
+    monkeypatch.setattr("google.auth.default", default)
+    oauth = MagicMock(return_value=None)
+    monkeypatch.setattr(sheet_sync, "build_google_oauth_credentials", oauth)
+    monkeypatch.setattr(sheet_sync, "_fetch_csv_text", MagicMock(side_effect=AssertionError))
+    assert check_sheet_url_live(_PRIVATE_URL)
+    report = sync_team_sheet(team)
+    assert report.outcome == "credentials_missing" and report.errors
+    assert secret not in caplog.text + str(report.errors)
+    entry.refresh_from_db()
+    oauth.assert_not_called()
+    assert default.call_count == (2 if mode == "adc" else 0)
+
+
+@pytest.mark.parametrize("broken", ["missing", "malformed"])
+def test_unreadable_google_credentials_do_not_leak_or_clear_shifts(monkeypatch, tmp_path, broken):
+    team = _team(duty_sheet_url=_PRIVATE_URL)
+    entry = _entry(team, _member(team, "U10000001"), date(2026, 12, 28))
+    path = tmp_path / "private-sheet-identity.json"
+    if broken == "malformed":
+        path.write_text("invalid credentials", encoding="utf-8")
+    monkeypatch.setenv("GOOGLE_SHEETS_AUTH", "adc")
+    monkeypatch.setenv("GOOGLE_APPLICATION_CREDENTIALS", str(path))
+    monkeypatch.setattr(sheet_sync, "build_google_oauth_credentials", MagicMock(side_effect=AssertionError))
+    monkeypatch.setattr(sheet_sync, "build", MagicMock(side_effect=AssertionError))
+
+    message = check_sheet_url_live(_PRIVATE_URL)
+    assert message and path.name not in message
+    report = sync_team_sheet(team, allow_empty=True)
+    assert report.outcome == "credentials_missing" and path.name not in str(report.errors)
+    assert entry.pk == DutyRosterEntry.objects.get(team=team).pk
+
+
+def test_published_sheet_needs_no_google_account(monkeypatch):
+    team = _team(duty_sheet_url=_VALID_URL)
+    monkeypatch.setenv("GOOGLE_SHEETS_AUTH", "adc")
+    monkeypatch.setattr("google.auth.default", MagicMock(side_effect=AssertionError))
+    monkeypatch.setattr(sheet_sync, "build_google_oauth_credentials", MagicMock(side_effect=AssertionError))
+    csv = "date,role,who\n2026-12-28,desk,U10000001\n"
+    monkeypatch.setattr(sheet_sync, "_fetch_csv_text", lambda url: csv)
+    assert check_sheet_url_live(_VALID_URL) is None
+    assert sync_team_sheet(team).created == 1
+
+
+def test_manual_edit_during_sheet_fetch_wins_without_partial_import(monkeypatch):
+    team = _team(duty_sheet_url=_VALID_URL)
+    person = _member(team, "U10000001")
+
+    def read(url):
+        _entry(team, person, date(2026, 12, 28), source=DutyRosterEntrySource.MANUAL)
+        return "date,role,who\n2026-12-28,default,U10000002\n2026-12-29,desk,U10000003\n"
+
+    monkeypatch.setattr(sheet_sync, "_fetch_csv_text", read)
+    report = sync_team_sheet(team)
+    assert report.errors and report.outcome == "partial" and not report.changes
+    assert DutyRosterEntry.objects.get(team=team).member == person
+    assert team.duty_members.count() == 1
+
+
 class TestPrivateSheetViaOAuth:
     """Read private share links with the same OAuth account used for duty lookup.
 
@@ -1119,9 +1216,12 @@ class TestCheckSheetUrlLivePrivate:
         from google.auth.exceptions import GoogleAuthError
 
         _install_fake_sheets_api(monkeypatch, error=GoogleAuthError("token expired"))
-        err = check_sheet_url_live(_PRIVATE_URL)
-        assert err is not None
-        assert "auth" in err.lower()
+        from django.utils.translation import override
+
+        with override("en"):
+            assert "Google authentication failed" in check_sheet_url_live(_PRIVATE_URL)
+        with override("ru"):
+            assert "Не удалось войти в Google" in check_sheet_url_live(_PRIVATE_URL)
 
     def test_http_403_access_denied_returns_error_not_silent_ok(self, monkeypatch):
         """Return an explicit error when the private sheet denies access."""

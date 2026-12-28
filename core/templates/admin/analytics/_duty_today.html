@@ -9,22 +9,34 @@
     {% endif %}
     {% for shift in today_shifts %}
     <div class="scb-panel-body" data-today-role="{{ shift.role }}">
-      <h3>{{ shift.role }}</h3>
+      <h3>{{ shift.role }}{% if shift.calendar %} · {{ shift.calendar.name }}{% endif %}</h3>
       {% if shift.uid %}
         <p><strong>{{ shift.display }}</strong> · {{ shift.source }}</p>
+        {% if shift.multiple %}<p>{% translate "Everyone listed gets one mention. The first person is responsible for the request." %}</p>{% endif %}
         {% if shift.status %}<p>{{ shift.status.label }} {% if shift.status.last_complete_at %}{% translate "Last complete read" %}: {{ shift.status.last_complete_at }}{% endif %}</p>{% endif %}
+      {% elif shift.calendar %}
+        <p>{% translate "Nobody is on shift right now. Check the event times and the last calendar update." %}</p>
       {% else %}
         <p>{% translate "No active duty officer is assigned for this role today." %}</p>
-        {% if has_active_calendars %}<p>{% translate "A fallback calendar may be used when the request is sent. Its current recipient has not been checked on this page." %} <a href="#calendar">{% translate "Check fallback configuration" %}</a></p>{% endif %}
+        {% if has_daily_calendars %}<p>{% translate "A fallback calendar may be used when the request is sent. Its current recipient has not been checked on this page." %} <a href="#calendar">{% translate "Check fallback configuration" %}</a></p>{% endif %}
       {% endif %}
       {% if active_duty_members and can_manage_duty %}
+      {% if shift.shared %}<p>{% translate "A manual assignment replaces the entire shift for this role until the end of the day." %}</p>{% endif %}
       <form method="post" action="{% url 'admin:duty_page_assign_cell' team.id today|date:'Y-m-d' shift.role %}" class="duty-purge-form">
         {% csrf_token %}<input type="hidden" name="from_today" value="1">
         <label>{% translate "Duty officer" %} <select name="member_id" required>
           <option value="">—</option>
-          {% for member in active_duty_members %}<option value="{{ member.id }}" {% if shift.uid == member.slack_user_id %}selected{% endif %}>{{ member.display_name|default:member.slack_user_id }}</option>{% endfor %}
+          {% for member in active_duty_members %}<option value="{{ member.id }}" {% if not shift.calendar and shift.uid == member.slack_user_id %}selected{% endif %}>{{ member.display_name|default:member.slack_user_id }}</option>{% endfor %}
         </select></label>
         <button type="submit" class="button">{% if shift.uid %}{% translate "Replace for today" %}{% else %}{% translate "Assign for today" %}{% endif %}</button>
+      </form>
+      {% endif %}
+      {% if can_clear_duty and shift.shared and shift.override %}
+      <form method="post" action="{% url 'admin:duty_page_clear_cell' team.id today|date:'Y-m-d' shift.role %}">
+        {% csrf_token %}
+        <input type="hidden" name="from_today" value="1">
+        <input type="hidden" name="member_id" value="{{ shift.override }}">
+        <button type="submit" class="scb-btn">{% translate "Restore calendar shifts" %}</button>
       </form>
       {% endif %}
     </div>

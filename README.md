@@ -16,16 +16,16 @@ team can discuss it there and send the answer back to the original thread.
 
 - **Route requests.** Invite the bot to several channels and use the same
   command, such as `!helpdesk`, in each one. [Try the setup](docs/QUICKSTART.md#route-several-channels-to-one-team).
-- **Assign an owner.** [Set up the duty schedule](docs/USER_GUIDE.md#assign-the-person-on-duty)
-  and [set deadlines](docs/USER_GUIDE.md#set-deadlines-and-working-hours)
-  in working hours for an answer or a confirmed solution.
+- **Assign an owner.** [Schedule one person](docs/USER_GUIDE.md#assign-the-person-on-duty)
+  or [notify everyone on shift](docs/USER_GUIDE.md#cover-overlapping-shifts) with one owner.
+  [Set deadlines](docs/USER_GUIDE.md#set-deadlines-and-working-hours) in working hours.
 - **Control the reply.** The form explains which messages and files the team
   receives. Discuss a request in the private channel, then choose what to
   send back. [See who can read what](docs/USER_GUIDE.md#who-can-read-what).
 
 If everyone already works in [one channel](docs/USER_GUIDE.md#use-one-channel),
 Portal can track a request in place. For common questions, a route can
-show a saved reply, point to another channel or call the person on duty.
+show a saved reply, point to another channel or call the people on duty.
 
 ## Try the admin without Slack
 

@@ -7,16 +7,18 @@ import io
 import logging
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass, field
 from datetime import date
+from functools import partial
 from urllib.parse import urljoin, urlsplit
 
+import google.auth
 import google_auth_httplib2
 import httplib2
 import requests
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils.translation import gettext as _
+from google.auth.credentials import Credentials
 from google.auth.exceptions import GoogleAuthError
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
@@ -24,7 +26,13 @@ from core.slack_client import slack_client
 
 from core.models import DutyMember, DutyRosterEntry, DutyRosterEntrySource, Team
 from core.services.idempotency import conditional_update
-from core.services.duty.sync_status import access_denied, record_sync
+from core.services.duty.sync_status import (
+    PreparedSync,
+    RosterSyncReport as SheetSyncReport,
+    access_denied,
+    run_sync,
+    sheets_auth_mode,
+)
 from core.services.duty.google_calendar import (
     _EMAIL_REGEX,
     _SLACK_ID_REGEX,
@@ -47,7 +55,7 @@ _PRIVATE_SHEET_ID_REGEX = re.compile(r"/spreadsheets/d/(?!e/)([a-zA-Z0-9_-]+)")
 
 _SHEET_VALUES_RANGE = "A:Z"
 
-_SHEETS_API_NETWORK_ERRORS = (HttpError, OSError, TimeoutError, ConnectionError)
+_SHEETS_API_NETWORK_ERRORS = (HttpError, httplib2.HttpLib2Error, OSError)
 
 SHEET_SYNC_COLUMNS: tuple[str, str, str] = ("Дата", "Роль", "Кто")
 
@@ -65,30 +73,16 @@ def expected_columns(kind: str) -> tuple[str, ...]:
     raise ValueError(f"unknown duty format kind: {kind!r}")
 
 
-@dataclass
-class SheetSyncReport:
-    created: int = 0
-    updated: int = 0
-    deleted: int = 0
-    members_created: int = 0
-    errors: list[str] = field(default_factory=list)
-    changes: list[dict[str, str]] = field(default_factory=list)
-    issues: list[str] = field(default_factory=list)
-    outcome: str = "success"
-    matched: int | None = None
-    denied: bool = False
-
-    def add_issue(self, message: str) -> None:
-        self.errors.append(message)
-        self.issues.append(message)
-
-
 class SheetURLNotAllowed(ValueError):
     """The initial URL or a redirect points outside the allowed hosts."""
 
 
 class OAuthCredentialsNotConfigured(RuntimeError):
-    """The installation has no OAuth credentials for private sheets."""
+    """The installation has no user credentials for private sheets."""
+
+
+class SheetAuthConfigurationError(RuntimeError):
+    """An explicitly selected Sheets account is unavailable."""
 
 
 def _host_allowed(url: str) -> bool:
@@ -137,15 +131,27 @@ def _extract_private_sheet_id(url: str) -> str | None:
     return m.group(1) if m else None
 
 
+def _private_sheet_credentials() -> Credentials:
+    """Use one configured identity. A failed read must never switch accounts."""
+    mode = sheets_auth_mode()
+    if mode == "adc":
+        try:
+            application, _project = google.auth.default(scopes=["https://www.googleapis.com/auth/spreadsheets.readonly"])
+            return application
+        except (GoogleAuthError, OSError, ValueError) as exc:
+            raise SheetAuthConfigurationError("Google application credentials unavailable for Sheets.") from exc
+    if mode == "oauth":
+        creds = build_google_oauth_credentials()
+        if creds is None:
+            raise OAuthCredentialsNotConfigured(
+                "Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REFRESH_TOKEN for private Sheets."
+            )
+        return creds
+    raise SheetAuthConfigurationError("Set GOOGLE_SHEETS_AUTH to oauth or adc.")
+
+
 def _fetch_values_via_oauth(spreadsheet_id: str) -> list[list[str]]:
-    """Use the calendar account for a sheet shared with that account."""
-    creds = build_google_oauth_credentials()
-    if creds is None:
-        raise OAuthCredentialsNotConfigured(
-            "GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET/GOOGLE_REFRESH_TOKEN is not "
-            "set — the private Google Sheets sync reuses the same OAuth "
-            "credentials as the GCal duty lookup"
-        )
+    creds = _private_sheet_credentials()
     timeout = get_gcal_timeout_sec()
     authed_http = google_auth_httplib2.AuthorizedHttp(creds, http=httplib2.Http(timeout=timeout))
     service = build("sheets", "v4", http=authed_http, cache_discovery=False)
@@ -181,14 +187,14 @@ def check_sheet_url_live(url: str) -> str | None:
             values = _fetch_values_via_oauth(private_sheet_id)
         except OAuthCredentialsNotConfigured:
             return None
-        except GoogleAuthError:
-            return _("The bot could not sign in to Google. Check the OAuth connection.")
+        except (SheetAuthConfigurationError, GoogleAuthError):
+            return _("Google authentication failed. Ask the administrator to check the Sheets account.")
         except HttpError as exc:
             status = getattr(exc.resp, "status", None)
             if status is not None and 500 <= status < 600:
                 return None
             return _("Google could not open this spreadsheet. Check the link and grant the bot read access.")
-        except (OSError, TimeoutError, ConnectionError):
+        except (OSError, httplib2.HttpLib2Error):
             return None
 
         if not values:
@@ -288,7 +294,7 @@ def _is_blank_row(row: dict, fieldnames: Sequence[str]) -> bool:
 
 
 def _resolve_who(
-    team: Team, raw: str | None, report: SheetSyncReport, line_no: int
+    team: Team, raw: str | None, report: SheetSyncReport, line_no: int, *, email_id: str | None = None,
 ) -> DutyMember | None:
     raw = (raw or "").strip()
     if not raw:
@@ -301,7 +307,7 @@ def _resolve_who(
     elif _SLACK_ID_REGEX.fullmatch(raw):
         slack_uid = raw
     elif _EMAIL_REGEX.fullmatch(raw):
-        slack_uid = email_to_slack_user(slack_client, raw)
+        slack_uid = email_id
         if slack_uid is None:
             report.errors.append(f"{line_no}: email {raw!r} did not resolve to a Slack user")
             return None
@@ -375,57 +381,57 @@ def _upsert_sheet_entry(
         report.updated += 1
 
 
-@record_sync("sheet")
-def sync_team_sheet(team: Team, *, allow_empty: bool = False) -> SheetSyncReport:
-    """Read shifts and report which rows could be applied."""
+def sync_team_sheet(team: Team, *, allow_empty: bool = False, check_only: bool = False) -> SheetSyncReport:
+    """Read all shifts before applying any of them."""
+    return run_sync(team, "sheet", check_only, partial(_read_sheet, team, allow_empty))
+
+
+def _read_sheet(team: Team, allow_empty: bool) -> PreparedSync:
     report = SheetSyncReport(outcome="not_configured")
     url = (team.duty_sheet_url or "").strip()
     if not url:
-        return report
+        return report, None
     report.outcome = "failed"
 
     private_sheet_id = _extract_private_sheet_id(url)
     if private_sheet_id:
         try:
             values = _fetch_values_via_oauth(private_sheet_id)
-        except OAuthCredentialsNotConfigured as exc:
+        except (OAuthCredentialsNotConfigured, SheetAuthConfigurationError) as exc:
             report.outcome = "credentials_missing"
             logger.warning("sheet_sync: %s (team=%s)", exc, team.trigger)
             report.errors.append(str(exc))
-            return report
+            return report, None
         except GoogleAuthError as exc:
-            logger.error(
-                "sheet_sync: Google auth failed for team=%s (check "
-                "GOOGLE_CLIENT_ID/SECRET/REFRESH_TOKEN / sharing): %s", team.trigger, exc,
-            )
-            report.errors.append(f"Google auth failed: {exc}")
-            return report
+            logger.error("sheet_sync: Google auth failed team=%s error=%s", team.trigger, type(exc).__name__)
+            report.errors.append("Google auth failed. Check the Sheets account.")
+            return report, None
         except _SHEETS_API_NETWORK_ERRORS as exc:
             report.denied = access_denied(exc)
-            logger.warning("sheet_sync: Sheets API fetch failed team=%s: %s", team.trigger, exc)
-            report.errors.append(f"Sheets API fetch failed: {exc}")
-            return report
+            logger.warning("sheet_sync: Sheets API fetch failed team=%s error=%s", team.trigger, type(exc).__name__)
+            report.errors.append(f"Sheets API fetch failed: {type(exc).__name__}")
+            return report, None
         text = _values_to_csv_text(values)
     else:
         try:
             text = _fetch_csv_text(url)
         except SheetURLNotAllowed as exc:
             report.errors.append(str(exc))
-            return report
+            return report, None
         except (requests.RequestException, ValueError) as exc:
             report.denied = access_denied(exc)
-            logger.warning("sheet_sync: fetch failed team=%s: %s", team.trigger, exc)
-            report.errors.append(f"fetch failed: {exc}")
-            return report
+            logger.warning("sheet_sync: fetch failed team=%s error=%s", team.trigger, type(exc).__name__)
+            report.errors.append(f"fetch failed: {type(exc).__name__}")
+            return report, None
 
     report.outcome = "partial"
     available, rows = _read_rows_expanded(text)
     required_missing = {"date", "role", "who"} - available
     if required_missing:
         report.add_issue(_("Missing column headings: %(headers)s.") % {"headers": ", ".join(sorted(required_missing))})
-        return report
+        return report, None
 
-    desired: dict[tuple[date, str], DutyMember] = {}
+    slots: dict[tuple[date, str], tuple[int, str, str | None]] = {}
     role_names: dict[str, tuple[str, str]] = {}
     for line_no, row in rows:
         if _is_blank_row(row, ("date", "role", "who")):
@@ -444,13 +450,24 @@ def sync_team_sheet(team: Team, *, allow_empty: bool = False) -> SheetSyncReport
         except ValueError as exc:
             report.add_issue(f"{line_no}: {exc}")
             continue
-        if (day, role) in desired:
+        if (day, role) in slots:
             report.add_issue(f"{line_no}: " + _("duplicate date and role (%(day)s %(role)s)") % {
                 "day": day, "role": role,
             })
             continue
 
-        member = _resolve_who(team, who_raw, report, line_no)
+        email_id = email_to_slack_user(slack_client, who_raw) if _EMAIL_REGEX.fullmatch(who_raw) else None
+        slots[(day, role)] = line_no, who_raw, email_id
+    return report, partial(_apply_sheet, team, report, slots, allow_empty)
+
+
+def _apply_sheet(
+    team: Team, report: SheetSyncReport, slots: dict[tuple[date, str], tuple[int, str, str | None]],
+    allow_empty: bool,
+) -> None:
+    desired: dict[tuple[date, str], DutyMember] = {}
+    for (day, role), (line_no, who_raw, email_id) in slots.items():
+        member = _resolve_who(team, who_raw, report, line_no, email_id=email_id)
         if member is None:
             report.issues.append(
                 f"{line_no}: " + _("Check the duty directory or enter the person's Slack member ID.")
@@ -469,29 +486,25 @@ def sync_team_sheet(team: Team, *, allow_empty: bool = False) -> SheetSyncReport
             "No shifts found. To remove shifts from this source, confirm an empty schedule."
         ))
     if report.errors:
-        return report
-    with transaction.atomic():
-        seen_keys: set[tuple[date, str]] = set()
-        for (day, role), member in desired.items():
-            seen_keys.add((day, role))
-            _upsert_sheet_entry(team, day, role, member, report)
+        return
+    for (day, role), member in desired.items():
+        _upsert_sheet_entry(team, day, role, member, report)
 
-        if report.errors:
-            return report
+    if report.errors:
+        return
 
-        stale = DutyRosterEntry.objects.filter(
-            team=team, source=DutyRosterEntrySource.SHEET
-        )
-        for entry in stale:
-            if (entry.date, entry.role) not in seen_keys:
-                # A manual assignment made after the initial read must survive cleanup.
-                deleted_count, _deleted = DutyRosterEntry.objects.filter(
-                    pk=entry.pk, source=DutyRosterEntrySource.SHEET
-                ).delete()
-                report.deleted += deleted_count
+    stale = DutyRosterEntry.objects.filter(
+        team=team, source=DutyRosterEntrySource.SHEET
+    )
+    for entry in stale:
+        if (entry.date, entry.role) not in desired:
+            # A manual assignment made after the initial read must survive cleanup.
+            deleted_count, _deleted = DutyRosterEntry.objects.filter(
+                pk=entry.pk, source=DutyRosterEntrySource.SHEET
+            ).delete()
+            report.deleted += deleted_count
 
     report.outcome = "success"
-    return report
 
 
 def sync_all_teams() -> dict[str, SheetSyncReport]:
@@ -500,6 +513,6 @@ def sync_all_teams() -> dict[str, SheetSyncReport]:
         try:
             reports[team.trigger] = sync_team_sheet(team)
         except Exception as exc:  # noqa: BLE001
-            logger.warning("sheet_sync: unexpected error syncing team=%s: %s", team.trigger, exc)
+            logger.warning("sheet_sync: unexpected error syncing team=%s error=%s", team.trigger, type(exc).__name__)
             reports[team.trigger] = SheetSyncReport(outcome="failed", errors=["Unexpected synchronization failure"])
     return reports

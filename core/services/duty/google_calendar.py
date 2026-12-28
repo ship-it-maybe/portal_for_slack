@@ -1,4 +1,8 @@
-"""Look up on-call contacts in Google Calendar."""
+"""Calendar assignment by role. An explicit role line overrides the event title.
+
+Import and live fallback use the same role and contact syntax. Only the live
+lookup supports legacy contacts from attendees or the event organizer.
+"""
 
 from __future__ import annotations
 
@@ -6,8 +10,9 @@ import functools
 import logging
 import os
 import re
-from datetime import date, datetime, timedelta
-from typing import Any
+from datetime import UTC, date, datetime, time, timedelta
+from html import unescape
+from typing import Any, NamedTuple
 from zoneinfo import ZoneInfo
 
 import socket
@@ -15,6 +20,7 @@ import socket
 import google_auth_httplib2
 import httplib2
 from django.utils import timezone
+from django.utils.translation import gettext as translate
 from google.auth.exceptions import GoogleAuthError
 from google.auth.transport.requests import Request as GoogleRequest
 from google.oauth2.credentials import Credentials
@@ -25,6 +31,7 @@ from slack_sdk.web import WebClient
 
 from core.models import Team
 from core.services.duty.base import DutyProvider
+from core.services.duty.roster_import import _role_key
 from core.services.settings_resolver import get_gcal_timeout_sec
 
 logger = logging.getLogger("support_comms.duty.gcal")
@@ -79,31 +86,70 @@ def _extract_id_from_description(description: str | None) -> tuple[str | None, s
     return None, None
 
 
-def _parse_event_dt(raw: str) -> datetime:
-    return datetime.fromisoformat(raw.replace("Z", "+00:00"))
+_ROLE_LINE = re.compile(r"^[ \t]*(?:role|роль)[ \t]*:(.*)$", re.IGNORECASE | re.MULTILINE)
+
+
+class CalendarAssignment(NamedTuple):
+    role: str
+    description: str
+    explicit_role: bool
+
+
+def _event_assignment(
+    event: dict, seen: dict[str, tuple[str, str]], location: str, *, shared_role: str = "",
+) -> CalendarAssignment:
+    """Keep the role directive out of the contact and display name."""
+    description = event.get("description") or ""
+    # Calendar's rich-text editor can serialize a line break as either a block or a <br>.
+    plain = re.sub(r"(?i)</?(?:div|p|li|br)\b[^>]*>", "\n", description)
+    plain = unescape(re.sub(r"</?[a-zA-Z][^>]*>", "", plain)).replace("\xa0", " ")
+    markers = _ROLE_LINE.findall(plain)
+    if not markers:
+        if shared_role:
+            return CalendarAssignment(shared_role, description, True)
+        try:
+            role = _role_key(event.get("summary"), seen, location)
+        except ValueError as exc:
+            hint = translate(
+                "For custom titles, set “Shared role” on the calendar or add "
+                "a line such as role: default to each description."
+            )
+            raise ValueError(f"{exc} {hint}") from exc
+        return CalendarAssignment(role, description, False)
+    key = markers[0].strip()
+    if len(markers) != 1 or not re.fullmatch(r"[a-zA-Z0-9_-]{1,32}", key):
+        raise ValueError(translate("Use one role line, for example role: default. Copy the key from request routing."))
+    if shared_role and key != shared_role:
+        raise ValueError(translate(
+            "The event role conflicts with the shared role. Remove the role line or fix the calendar."
+        ))
+    return CalendarAssignment(key, _ROLE_LINE.sub("", plain).strip(), True)
+
+
+def _event_interval(event: dict, tz: ZoneInfo) -> tuple[datetime, datetime]:
+    """UTC instants, including local midnight boundaries on 23- and 25-hour days."""
+    start, end = event.get("start") or {}, event.get("end") or {}
+    if start.get("date") and end.get("date"):
+        first = datetime.combine(date.fromisoformat(start["date"]), time.min, tz)
+        last = datetime.combine(date.fromisoformat(end["date"]), time.min, tz)
+    else:
+        first = datetime.fromisoformat(start.get("dateTime") or "")
+        last = datetime.fromisoformat(end.get("dateTime") or "")
+        if first.tzinfo is None or last.tzinfo is None:
+            raise ValueError("Missing calendar time offset")
+    first, last = first.astimezone(UTC), last.astimezone(UTC)
+    if first >= last:
+        raise ValueError("Invalid calendar interval")
+    return first, last
 
 
 def _event_covers_now(event: dict, now: datetime, team_tz: str) -> bool:
-    start = event.get("start") or {}
-    end = event.get("end") or {}
     try:
         tz = ZoneInfo(team_tz or "UTC")
-    except Exception:  # noqa: BLE001
+    except (KeyError, ValueError):
         tz = ZoneInfo("UTC")
-
-    if start.get("date"):
-        start_d = date.fromisoformat(start["date"])
-        end_d = date.fromisoformat(end.get("date") or start["date"])
-        today = now.astimezone(tz).date()
-        return start_d <= today < end_d
-
-    start_raw = start.get("dateTime")
-    end_raw = end.get("dateTime")
-    if not start_raw or not end_raw:
-        return False
-    start_dt = _parse_event_dt(start_raw)
-    end_dt = _parse_event_dt(end_raw)
-    return start_dt <= now <= end_dt
+    first, last = _event_interval(event, tz)
+    return first <= now < last
 
 
 def build_google_oauth_credentials(scopes: list[str] | None = None) -> Credentials | None:
@@ -135,7 +181,7 @@ def email_to_slack_user(slack_client: WebClient, email: str) -> str | None:
         return (resp.get("user") or {}).get("id")
     except SlackApiError as exc:
         logger.warning(
-            "slack lookupByEmail failed for %s: %s", email, exc.response.get("error")
+            "slack lookupByEmail failed: %s", exc.response.get("error")
         )
         return None
 
@@ -160,121 +206,62 @@ class GoogleCalendarDutyProvider(DutyProvider):
         )
         return build("calendar", "v3", http=authed_http, cache_discovery=False)
 
-    def get_current_duty(self, team: Team, calendar_id: str | None = None) -> str | None:
-        cal_id = calendar_id
-        if not cal_id:
-            logger.info("gcal: team=%s has no calendar resolved for this request", team.trigger)
+    def get_current_duty(self, team: Team, calendar_id: str | None = None, *, role: str = "default") -> str | None:
+        if not calendar_id:
             return None
 
         try:
-            creds = self._credentials()
-        except GoogleAuthError as exc:
-            logger.error("gcal: Google auth failed (check GOOGLE_* credentials): %s", exc)
-            return None
-        if creds is None:
-            logger.info("gcal: GOOGLE_* env not configured — skipping duty lookup")
-            return None
-
-        try:
-            timeout = get_gcal_timeout_sec()
-            authed_http = google_auth_httplib2.AuthorizedHttp(
-                creds, http=httplib2.Http(timeout=timeout)
-            )
-            service = build("calendar", "v3", http=authed_http, cache_discovery=False)
-            team_tz = team.duty_tz or "UTC"
+            service = self.build_service()
+            if service is None:
+                return None
             now = timezone.now()
-            time_min = (now - timedelta(hours=26)).isoformat()
-            time_max = (now + timedelta(hours=26)).isoformat()
-
-            events_resp = (
-                service.events()
-                .list(
-                    calendarId=cal_id,
-                    timeMin=time_min,
-                    timeMax=time_max,
-                    singleEvents=True,
-                    orderBy="startTime",
-                    maxResults=25,
-                )
-                .execute(num_retries=1)
-            )
-        except _GCAL_NETWORK_ERRORS as exc:
-            logger.warning("gcal fetch failed for team=%s: %s", team.trigger, exc)
-            return None
-        except GoogleAuthError as exc:
-            logger.error("gcal: Google auth failed while fetching events for team=%s: %s", team.trigger, exc)
+            # Include all-day events even when the team's and calendar's time zones differ.
+            response = service.events().list(
+                calendarId=calendar_id,
+                timeMin=(now - timedelta(hours=26)).isoformat(),
+                timeMax=(now + timedelta(hours=26)).isoformat(),
+                singleEvents=True, orderBy="startTime", maxResults=2500,
+            ).execute(num_retries=1)
+        except (*_GCAL_NETWORK_ERRORS, GoogleAuthError) as exc:
+            logger.warning("gcal: lookup failed team=%s kind=%s", team.trigger, type(exc).__name__)
             return None
 
-        items = events_resp.get("items", [])
-        logger.info(
-            "gcal: team=%s calendar=%s events_now=%d",
-            team.trigger,
-            cal_id,
-            len(items),
-        )
+        if response.get("nextPageToken"):
+            logger.warning("gcal: incomplete calendar response team=%s", team.trigger)
+            return None
 
-        for event in items:
-            if not _event_covers_now(event, now, team_tz):
+        match = None
+        for event in response.get("items", []):
+            try:
+                if event.get("status") == "cancelled" or not _event_covers_now(event, now, team.duty_tz):
+                    continue
+                assignment = _event_assignment(event, {}, "")
+            except (ValueError, TypeError, OverflowError):
                 continue
+            if assignment.role != role:
+                continue
+            if match is not None:
+                logger.warning("gcal: ambiguous active role team=%s role=%s", team.trigger, role)
+                return None
+            match = event, assignment
 
-            ev_summary = event.get("summary", "")
-
-            slack_uid, email = _extract_id_from_description(event.get("description"))
-            if slack_uid:
-                from core.services.log_redact import pseudonymize
-
-                logger.info(
-                    "gcal: matched duty via slack_id in description team=%s event=%r uid=%s",
-                    team.trigger, ev_summary, pseudonymize(slack_uid),
-                )
-                return slack_uid
-            if email:
-                if uid := self._email_to_slack_user(email):
-                    logger.info(
-                        "gcal: matched duty via email in description team=%s event=%r email=%s uid=%s",
-                        team.trigger, ev_summary, email, uid,
-                    )
-                    return uid
-                logger.info(
-                    "gcal: email in description did not map to Slack user team=%s event=%r email=%s",
-                    team.trigger, ev_summary, email,
-                )
-
-            fallback_email = None
-            for a in event.get("attendees") or []:
-                cand = a.get("email")
-                if cand and not a.get("self"):
-                    fallback_email = cand
-                    break
-            if not fallback_email:
-                fallback_email = (event.get("organizer") or {}).get("email")
-
-            if fallback_email:
-                if uid := self._email_to_slack_user(fallback_email):
-                    logger.info(
-                        "gcal: matched duty via attendee/organizer email team=%s event=%r email=%s uid=%s",
-                        team.trigger, ev_summary, fallback_email, uid,
-                    )
-                    return uid
-                logger.info(
-                    "gcal: attendee/organizer email did not map to Slack user team=%s event=%r email=%s",
-                    team.trigger, ev_summary, fallback_email,
-                )
-            else:
-                logger.info(
-                    "gcal: active event has no Slack ID/email team=%s event=%r desc=%r",
-                    team.trigger,
-                    ev_summary,
-                    (event.get("description") or "")[:120],
-                )
-
-        logger.info(
-            "gcal: no duty matched for team=%s calendar=%s (events=%d)",
-            team.trigger,
-            cal_id,
-            len(items),
+        if match is None:
+            logger.info("gcal: no active event team=%s role=%s", team.trigger, role)
+            return None
+        event, assignment = match
+        slack_uid, email = _extract_id_from_description(assignment.description)
+        if slack_uid:
+            return slack_uid
+        if email:
+            return self._email_to_slack_user(email)
+        if assignment.explicit_role:
+            return None
+        # Old calendars without a contact in the description use a guest or organizer.
+        attendee = next(
+            (a["email"] for a in event.get("attendees") or [] if a.get("email") and not a.get("self")), None,
         )
-        return None
+        fallback = attendee or (event.get("organizer") or {}).get("email")
+        return self._email_to_slack_user(fallback) if fallback else None
 
 
 def build_default(slack_client: WebClient) -> DutyProvider:

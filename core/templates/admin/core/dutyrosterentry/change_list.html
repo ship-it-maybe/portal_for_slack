@@ -17,9 +17,7 @@
 {% block result_list %}
 {% if cl.result_count == 0 %}
 <p class="help">
-  {% blocktranslate %}Three ways to fill the schedule: add rows by hand below («Add roster shift») · import a CSV
-  («Import from CSV») · publish a Google Sheet and paste the link into the team's «Duty (Google Sheets)»
-  settings — it syncs automatically. A Google Calendar can also be set as a fallback.{% endblocktranslate %}
+  {% translate "Add shifts here or import a CSV. To read a private spreadsheet or calendar every hour, connect it on the Duty schedule page." %}
 </p>
 {% endif %}
 {{ block.super }}

@@ -23,6 +23,14 @@ and the destination channel chosen at submission. [Thread routing](../core/servi
 allows one open or answered request per source thread across teams. A
 database constraint enforces this when submissions race.
 
+[Shift selection](../core/services/duty/shifts.py) uses the active calendar
+on the topic, then the request type, then the team's default calendar.
+A [shared role](USER_GUIDE.md#cover-overlapping-shifts) uses the last
+saved intervals. Portal stores one owner and the other recipients on the
+request so a later handoff doesn't change the original notification.
+For a daily role without an assignment, Portal can look up a single
+matching event live. A shared role never falls back to some other event.
+
 The bot posts a card with request metadata. It records the thread timestamp
 only after a valid Slack receipt. On an uncertain result, the next command
 [looks for the card](../core/services/slack_delivery.py) in the original

@@ -174,6 +174,8 @@ def instant_reply(
             notification = first + duty_mention + rest.replace(duty_mention, "")
         else:
             notification = f"{duty_mention} {text}"
+        if duty_mention.count("<@") > 1:
+            return InstantReply(gettext("The duty officers were notified in this thread."), notification.strip())
         return InstantReply(gettext("The duty officer was notified in this thread."), notification.strip())
     if link and channel not in text:
         text = f"{text} {channel}"

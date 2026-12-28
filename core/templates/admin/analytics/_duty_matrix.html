@@ -51,6 +51,8 @@
             {% endif %}
             {% elif cell.display %}
             <span class="duty-cell__name">{{ cell.display }}</span>
+            {% endif %}
+            {% if cell.uid %}
             {% if can_manage_duty or can_clear_duty %}
             <details class="it-mini">
               <summary>{% translate "Change assignment" %}</summary>
@@ -65,15 +67,21 @@
               </form>{% endif %}
               {% if can_clear_duty %}<form method="post" action="{% url 'admin:duty_page_clear_cell' team.id row.date|date:'Y-m-d' role %}">
                 {% csrf_token %}
+                <input type="hidden" name="member_id" value="{{ cell.member_id }}">
+                <input type="hidden" name="source" value="{{ cell.source }}">
                 <button type="submit" class="scb-btn">{% translate "Remove assignment" %}</button>
               </form>{% endif %}
             </details>
             {% endif %}
             {% else %}
-            <span class="duty-cell__empty">—</span>
+            {% for interval in cell.intervals %}
+              <div class="duty-cell__name">{{ interval }}</div>
+            {% empty %}
+              <span class="duty-cell__empty">—</span>
+            {% endfor %}
             {% if active_duty_members and can_manage_duty %}
             <details class="it-mini">
-              <summary>{% translate "Assign duty officer" %}</summary>
+              <summary>{% if cell.intervals %}{% translate "Replace everyone for this day" %}{% else %}{% translate "Assign duty officer" %}{% endif %}</summary>
               {% if can_manage_duty %}<form method="post" class="it-mini__form" action="{% url 'admin:duty_page_assign_cell' team.id row.date|date:'Y-m-d' role %}">
                 {% csrf_token %}
                 <p><label>{% translate "Duty officer" %}

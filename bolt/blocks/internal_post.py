@@ -89,6 +89,9 @@ def _status_text(req: Request, *, source: bool, notify_duty: bool = False) -> st
         name = req.duty_user_name if req.owner_id == req.duty_user_id else ""
         owner = f"<@{req.owner_id}>" if notify_duty else format_slack_user_profile_link(req.owner_id, name)
         lines.append(_("Assignee: %(owner)s") % {"owner": owner})
+        if notify_duty and req.additional_duty_user_ids:
+            people = " ".join(f"<@{uid}>" for uid in req.additional_duty_user_ids)
+            lines.append(_("Also on duty: %(people)s") % {"people": people})
     else:
         lines.append(_("An assignee is needed."))
         if notify_duty and (coordinator := req.team.admins.order_by("pk").first()):

@@ -16,7 +16,9 @@ class ExpiredData:
     def __init__(self, threshold: datetime) -> None:
         self.closed = Request.objects.filter(
             status=RequestStatus.CLOSED, closed_at__lte=threshold,
-        ).filter(~Q(question_text="") | ~Q(question_addition="") | ~Q(author_user_id=""))
+        ).filter(
+            ~Q(question_text="") | ~Q(question_addition="") | ~Q(author_user_id="") | ~Q(additional_duty_user_ids=[])
+        )
         self.open_resolution = Request.objects.filter(
             resolution_workflow=True, status=RequestStatus.OPEN, created_at__lte=threshold,
         ).exclude(question_text="", question_addition="", requested_by_user_id="", author_name="")

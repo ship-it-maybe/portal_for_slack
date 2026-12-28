@@ -7,8 +7,8 @@ from typing import TypedDict
 
 from django.utils.translation import gettext as _
 
-from core.models import DutyCalendar, IntakePath, Team, Zone, ZoneOutcomeType
-from core.services.duty.roster import get_roster_duty
+from core.models import IntakePath, Team, Zone, ZoneOutcomeType
+from core.services.duty.shifts import CurrentShifts
 from core.services.intake import MAX_STATIC_SELECT_OPTIONS, has_direct_outcome, outcome_problems, resolve_outcome
 
 
@@ -95,16 +95,15 @@ class DutyConfiguration(TypedDict):
 
 
 def duty_configuration(
-    team: Team, routes: list[Zone | IntakePath], *, today: dict[str, str | None] | None = None,
+    team: Team, routes: list[Zone | IntakePath], *, current: CurrentShifts | None = None,
 ) -> DutyConfiguration:
     """Check supported assignment sources without claiming a live calendar lookup."""
     state: DutyConfiguration = {
         "needed": False, "roster_today": True, "calendar_configured": False,
         "missing_roster": False, "missing_calendar": False, "unassigned_roles": set(),
     }
-    has_default = DutyCalendar.objects.filter(team=team, is_active=True, is_default=True).exists()
+    current = current or CurrentShifts(team)
     parent_ids = {r.parent_id for r in routes if isinstance(r, Zone) and r.parent_id}
-    roster: dict[str, str | None] = {} if today is None else dict(today)
     for route in routes:
         if isinstance(route, Zone) and route.pk in parent_ids:
             # Active departments supply the role; the parent isn't a separate selection.
@@ -114,21 +113,18 @@ def duty_configuration(
             continue
         state["needed"] = True
         role = outcome.duty_role or "default"
-        if today is None and role not in roster:
-            roster[role] = get_roster_duty(team, role)
-        if roster.get(role):
+        owner = route.parent if isinstance(route, Zone) and route.parent is not None else route
+        path = owner.intake_path if isinstance(owner, Zone) else None
+        calendar_ids = (owner.duty_calendar_id, path.duty_calendar_id if path else None)
+        if current.get(role, *calendar_ids).members:
             continue
         state["roster_today"] = False
         state["unassigned_roles"].add(role)
         if outcome.outcome_type == ZoneOutcomeType.DUTY_PING:
             state["missing_roster"] = True
             continue
-        calendar_owner = route.parent if isinstance(route, Zone) and route.parent is not None else route
-        own_calendar = calendar_owner.duty_calendar
-        path = calendar_owner.intake_path if isinstance(calendar_owner, Zone) else None
-        parent_calendar = path.duty_calendar if path else None
-        has_own = any(cal and cal.is_active and cal.team_id == team.pk for cal in (own_calendar, parent_calendar))
-        if not has_own and not has_default:
+        calendar = current.calendar_for(*calendar_ids)
+        if calendar is None or calendar.shared_role:
             state["missing_calendar"] = True
         else:
             state["calendar_configured"] = True

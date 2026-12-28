@@ -80,7 +80,7 @@
   </div>{% endif %}
 </form>
 {% if team %}
-<details class="module scb-panel"><summary>{% translate "Calendar connections and advanced configuration" %}</summary><p>{% translate "Manage fallback calendars and Slack team administrators. Service rules are edited above." %}</p><a class="scb-btn" href="{% url 'admin:core_team_change' team.pk %}?return_to_team=1">{% translate "Open advanced configuration" %}</a></details>
+<details class="module scb-panel"><summary>{% translate "Calendar connections and advanced configuration" %}</summary><p>{% translate "Connect calendars, choose a shared role or manage team administrators in Slack." %}</p><a class="scb-btn" href="{% url 'admin:core_team_change' team.pk %}?return_to_team=1">{% translate "Open advanced configuration" %}</a></details>
 {% if user.is_superuser %}<section class="module scb-panel scb-danger-zone"><h2>{% translate "Team deletion" %}</h2><p>{% translate "Deletes settings and closed history. A team with unclosed requests cannot be deleted." %}</p><a class="scb-btn scb-btn--danger" href="{% url 'admin:team_delete' team.pk %}">{% translate "Delete team…" %}</a></section>{% endif %}
 {% endif %}
 {% else %}<div class="scb-empty-state">{% translate "No teams are available. An administrator can grant access to an employee or their group." %}</div>{% endif %}

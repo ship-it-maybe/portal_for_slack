@@ -1,9 +1,12 @@
-"""Import shifts from the team's active calendars."""
+"""Refresh the team's active calendars together in its local time zone.
 
+A role line in the description takes priority over the event title. An
+incomplete read preserves all assignments in the sync window.
+"""
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
+from functools import partial
 from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -17,6 +20,7 @@ from core.slack_client import slack_client
 
 from core.models import (
     DutyCalendar,
+    DutyCalendarShift,
     DutyMember,
     DutyRosterEntry,
     DutyRosterEntrySource,
@@ -27,6 +31,8 @@ from core.services.duty.google_calendar import (
     _GCAL_NETWORK_ERRORS,
     _SLACK_ID_REGEX,
     _SLACK_MENTION_REGEX,
+    _event_assignment,
+    _event_interval,
     _extract_id_from_description,
     _first_non_empty_line,
     GoogleCalendarDutyProvider,
@@ -34,30 +40,13 @@ from core.services.duty.google_calendar import (
 )
 from core.services.idempotency import conditional_update
 from core.services.duty.roster import team_timezone
-from core.services.duty.roster_import import _normalize_role, _role_key
-from core.services.duty.sync_status import access_denied, record_sync
+from core.services.duty.roster_import import _normalize_role
+from core.services.duty.sync_status import PreparedSync, RosterSyncReport, access_denied, run_sync
 
 logger = logging.getLogger("support_comms.duty.gcal_sync")
 
 DEFAULT_DAYS_AHEAD = 14
-
-
-@dataclass
-class RosterSyncReport:
-    created: int = 0
-    updated: int = 0
-    deleted: int = 0
-    members_created: int = 0
-    errors: list[str] = field(default_factory=list)
-    changes: list[dict[str, str]] = field(default_factory=list)
-    issues: list[str] = field(default_factory=list)
-    outcome: str = "success"
-    matched: int | None = None
-    denied: bool = False
-
-    def add_issue(self, message: str) -> None:
-        self.errors.append(message)
-        self.issues.append(message)
+ShiftKey = tuple[datetime, datetime, str]
 
 
 def _role_slug(summary: str | None) -> str:
@@ -65,44 +54,18 @@ def _role_slug(summary: str | None) -> str:
 
 
 def _event_day_range(event: dict, tz: ZoneInfo) -> list[date]:
-    """Expand multi-day events into the local dates they cover."""
-    start = event.get("start") or {}
-    end = event.get("end") or {}
-
-    if start.get("date"):
-        start_d = date.fromisoformat(start["date"])
-        end_d = date.fromisoformat(end.get("date") or start["date"])
-        if end_d <= start_d:
-            end_d = start_d + timedelta(days=1)
-        days = []
-        d = start_d
-        while d < end_d:
-            days.append(d)
-            d += timedelta(days=1)
-        return days
-
-    start_raw = start.get("dateTime")
-    end_raw = end.get("dateTime")
-    if not start_raw or not end_raw:
+    """Dates touched by the half-open interval, in the team's time zone."""
+    try:
+        first, last = _event_interval(event, tz)
+    except (ValueError, TypeError, OverflowError):
         return []
-    start_dt = datetime.fromisoformat(start_raw.replace("Z", "+00:00")).astimezone(tz)
-    end_dt = datetime.fromisoformat(end_raw.replace("Z", "+00:00")).astimezone(tz)
-
-    start_d = start_dt.date()
-    end_d = end_dt.date()
-    if end_d > start_d and end_dt.time() == time.min:
-        end_d -= timedelta(days=1)
-    if end_d < start_d:
-        end_d = start_d
-    days = []
-    d = start_d
-    while d <= end_d:
-        days.append(d)
-        d += timedelta(days=1)
-    return days
+    start = first.astimezone(tz).date()
+    end = (last - timedelta(microseconds=1)).astimezone(tz).date()
+    return [start + timedelta(days=i) for i in range((end - start).days + 1)]
 
 
 def _guess_display_name(description: str | None) -> str:
+    """Keep the first line as a name only if it is separate from the contact."""
     head = _first_non_empty_line(description or "")
     if not head:
         return ""
@@ -116,20 +79,8 @@ def _guess_display_name(description: str | None) -> str:
 
 
 def _resolve_or_create_member(
-    team: Team, slack_uid: str | None, email: str | None, event: dict, report: RosterSyncReport
-) -> DutyMember | None:
-    if not slack_uid and email:
-        slack_uid = email_to_slack_user(slack_client, email)
-
-    if not slack_uid:
-        return None
-
-    display_name = (
-        _guess_display_name(event.get("description"))
-        or (event.get("summary") or "").strip()
-        or slack_uid
-    )
-    # A concurrent import may already have created this member.
+    team: Team, slack_uid: str, display_name: str, report: RosterSyncReport,
+) -> DutyMember:
     member, created = DutyMember.objects.get_or_create(
         team=team,
         slack_user_id=slack_uid,
@@ -137,8 +88,8 @@ def _resolve_or_create_member(
     )
     if created:
         report.members_created += 1
-        from core.services.log_redact import pseudonymize
 
+        from core.services.log_redact import pseudonymize
         logger.info(
             "gcal_sync: auto-created DutyMember team=%s slack_uid=%s display_name=%s",
             team.trigger, pseudonymize(slack_uid), pseudonymize(display_name),
@@ -173,7 +124,10 @@ def _fetch_events(service: Any, calendar_id: str, time_min: str, time_max: str) 
 def _upsert_gcal_entry(
     team: Team, day: date, role: str, member: DutyMember, report: RosterSyncReport
 ) -> None:
-    """Resolve competing writes to the same shift."""
+    """Re-read a concurrent insert after the savepoint rolls back.
+
+    The conditional update preserves a manual replacement made after our read.
+    """
     existing = DutyRosterEntry.objects.filter(team=team, date=day, role=role).first()
     if existing is None:
         entry = DutyRosterEntry(
@@ -195,9 +149,7 @@ def _upsert_gcal_entry(
         else:
             report.created += 1
             return
-
     if existing.source != DutyRosterEntrySource.GCAL:
-        # Calendar sync never replaces manual or spreadsheet assignments.
         return
     if existing.member_id == member.id:
         return
@@ -210,15 +162,18 @@ def _upsert_gcal_entry(
         report.updated += 1
 
 
-@record_sync("gcal")
 def sync_team_roster(
-    team: Team, days_ahead: int = DEFAULT_DAYS_AHEAD, *, allow_empty: bool = False,
+    team: Team, days_ahead: int = DEFAULT_DAYS_AHEAD, *, allow_empty: bool = False, check_only: bool = False,
 ) -> RosterSyncReport:
-    """Populate the team roster from active calendars."""
+    """Read all active calendars before changing the team's schedule."""
+    return run_sync(team, "gcal", check_only, partial(_read_calendars, team, days_ahead, allow_empty))
+
+
+def _read_calendars(team: Team, days_ahead: int, allow_empty: bool) -> PreparedSync:
     report = RosterSyncReport(outcome="not_configured")
     calendars = list(DutyCalendar.objects.filter(team=team, is_active=True))
     if not calendars:
-        return report
+        return report, None
 
     tz = team_timezone(team)
     today = timezone.now().astimezone(tz).date()
@@ -229,19 +184,21 @@ def sync_team_roster(
     try:
         service = provider.build_service()
     except GoogleAuthError as exc:
-        logger.error("gcal_sync: Google auth failed for team=%s: %s", team.trigger, exc)
-        report.errors.append(f"Google auth error: {exc}")
-        return report
+        logger.error("gcal_sync: Google auth failed for team=%s error=%s", team.trigger, type(exc).__name__)
+        report.errors.append(f"Google auth error: {type(exc).__name__}")
+        return report, None
 
     if service is None:
         report.outcome = "credentials_missing"
         logger.info("gcal_sync: GOOGLE_* env not configured — skipping sync for team=%s", team.trigger)
-        return report
+        return report, None
 
+    # Include both edges across time zones, then clip the result to local dates.
     time_min = datetime.combine(today - timedelta(days=1), time.min, tzinfo=tz).isoformat()
     time_max = datetime.combine(window_end + timedelta(days=1), time.min, tzinfo=tz).isoformat()
 
-    desired: dict[tuple[date, str], DutyMember] = {}
+    intervals: dict[DutyCalendar, set[ShiftKey]] = {}
+    slots: dict[tuple[date, str], tuple[str, str, str]] = {}
     role_names: dict[str, tuple[str, str]] = {}
 
     for cal in calendars:
@@ -251,26 +208,25 @@ def sync_team_roster(
         except _GCAL_NETWORK_ERRORS as exc:
             report.denied |= access_denied(exc)
             logger.warning(
-                "gcal_sync: fetch failed team=%s calendar=%s: %s", team.trigger, cal.calendar_id, exc
+                "gcal_sync: fetch failed team=%s source_id=%s error=%s", team.trigger, cal.pk, type(exc).__name__
             )
-            report.errors.append(f"{cal.name}: fetch failed ({exc})")
+            report.errors.append(f"{cal.name}: fetch failed ({type(exc).__name__})")
             continue
         except GoogleAuthError as exc:
             logger.error(
-                "gcal_sync: Google auth failed team=%s calendar=%s: %s", team.trigger, cal.calendar_id, exc
+                "gcal_sync: Google auth failed team=%s source_id=%s error=%s", team.trigger, cal.pk, type(exc).__name__
             )
-            report.errors.append(f"{cal.name}: auth error ({exc})")
+            report.errors.append(f"{cal.name}: auth error ({type(exc).__name__})")
             continue
 
+        if cal.shared_role:
+            intervals[cal] = set()
+        invalid_roles: dict[str, list[date]] = {}
         for event_no, ev in enumerate(events, start=1):
             if ev.get("status") == "cancelled":
                 continue
-            summary = ev.get("summary", "")
             # Count the covered dates even when the contact cannot be resolved.
-            try:
-                event_days = _event_day_range(ev, tz)
-            except (ValueError, TypeError, OverflowError):
-                event_days = []
+            event_days = _event_day_range(ev, tz)
             if not event_days:
                 report.add_issue(translate("Check the start and end dates of this event."))
                 continue
@@ -279,75 +235,150 @@ def sync_team_roster(
                 continue
 
             try:
-                role = _role_key(summary, role_names, translate("%(calendar)s, event %(number)s") % {
+                assignment = _event_assignment(ev, role_names, translate("%(calendar)s, event %(number)s") % {
                     "calendar": cal.name, "number": event_no,
-                })
+                }, shared_role=cal.shared_role)
             except ValueError as exc:
-                report.add_issue(f"{cal.name}: {exc}")
+                invalid_roles.setdefault(str(exc), []).append(valid_days[0])
                 continue
 
-            slack_uid, email = _extract_id_from_description(ev.get("description"))
-            member = _resolve_or_create_member(team, slack_uid, email, ev, report)
-            if member is None:
+            slack_uid, email = _extract_id_from_description(assignment.description)
+            if not slack_uid and email:
+                slack_uid = email_to_slack_user(slack_client, email)
+            if not slack_uid:
                 report.add_issue(
                     translate("Check the Slack ID or email in event %(number)s of %(calendar)s.")
                     % {"calendar": cal.name, "number": event_no}
                 )
                 continue
 
-            if not member.is_active:
-                report.add_issue(f"{cal.name}: " + translate("This duty officer is inactive."))
+            if cal.shared_role:
+                first, last = _event_interval(ev, tz)
+                intervals[cal].add((first, last, slack_uid))
                 continue
+            # A custom title can contain private notes unrelated to the duty officer.
+            label = "" if assignment.explicit_role else (ev.get("summary") or "").strip()
+            name = _guess_display_name(assignment.description) or label or slack_uid
+            role = assignment.role
             for day in valid_days:
-                if (day, role) in desired:
+                if (day, role) in slots:
                     report.add_issue(
                         f"{cal.name}: " + translate("duplicate date and role (%(day)s %(role)s)")
                         % {"day": day, "role": role}
                     )
                     continue
-                desired[(day, role)] = member
+                slots[(day, role)] = slack_uid, name, cal.name
 
-    report.matched = len(desired)
-    if not report.errors and not desired and not allow_empty and DutyRosterEntry.objects.filter(
+        for reason, dates in invalid_roles.items():
+            days = sorted(set(dates))
+            if len(days) > 2 and (days[-1] - days[0]).days == len(days) - 1:
+                affected = f"{days[0]} – {days[-1]}"
+            else:
+                affected = ", ".join(map(str, days))
+            report.add_issue(translate(
+                "%(calendar)s · Events with invalid roles: %(count)s. Dates: %(dates)s. %(reason)s"
+            ) % {"calendar": cal.name, "count": len(dates), "dates": affected, "reason": reason})
+
+    return report, partial(
+        _apply_calendars, team, report, slots, intervals, today, window_end, allow_empty,
+        has_daily=any(not calendar.shared_role for calendar in calendars),
+    )
+
+
+def _apply_intervals(
+    calendar: DutyCalendar, desired: set[ShiftKey], report: RosterSyncReport,
+    start: datetime, end: datetime, allow_empty: bool,
+) -> None:
+    current = calendar.shifts.filter(starts_at__lt=end, ends_at__gt=start).select_related("member")
+    existing = {(s.starts_at, s.ends_at, s.member.slack_user_id): s.pk for s in current}
+    if existing and not desired and not allow_empty:
+        report.add_issue(f"{calendar.name}: " + translate(
+            "No shifts found. To remove shifts from this source, confirm an empty schedule."
+        ))
+        return
+
+    members = {}
+    for uid in sorted({key[2] for key in desired}):
+        member = _resolve_or_create_member(calendar.team, uid, uid, report)
+        if not member.is_active:
+            report.add_issue(f"{calendar.name}: " + translate("This duty officer is inactive."))
+            return
+        members[uid] = member
+
+    obsolete = [existing[key] for key in existing.keys() - desired]
+    if obsolete:
+        deleted, _ = calendar.shifts.filter(pk__in=obsolete).delete()
+        report.deleted += deleted
+    additions = [
+        DutyCalendarShift(calendar=calendar, starts_at=first, ends_at=last, member=members[uid])
+        for first, last, uid in sorted(desired - existing.keys())
+    ]
+    DutyCalendarShift.objects.bulk_create(additions)
+    report.created += len(additions)
+
+
+def _apply_calendars(
+    team: Team, report: RosterSyncReport, slots: dict[tuple[date, str], tuple[str, str, str]],
+    intervals: dict[DutyCalendar, set[ShiftKey]], today: date, window_end: date, allow_empty: bool,
+    *, has_daily: bool,
+) -> None:
+    desired: dict[tuple[date, str], DutyMember] = {}
+    for key, (slack_uid, name, calendar_name) in slots.items():
+        member = _resolve_or_create_member(team, slack_uid, name, report)
+        if not member.is_active:
+            report.add_issue(f"{calendar_name}: " + translate("This duty officer is inactive."))
+            continue
+        desired[key] = member
+
+    report.matched = len(desired) + sum(map(len, intervals.values()))
+    # Daily rows predate per-calendar ownership. A shared calendar cannot confirm their removal.
+    empty_daily = not desired and (has_daily or not report.matched)
+    if not report.errors and empty_daily and not allow_empty and DutyRosterEntry.objects.filter(
         team=team, source=DutyRosterEntrySource.GCAL, date__gte=today, date__lt=window_end,
     ).exists():
         report.add_issue(translate(
             "No shifts found. To remove shifts from this source, confirm an empty schedule."
         ))
     if report.errors:
-        return report
-    with transaction.atomic():
-        seen_keys: set[tuple[date, str]] = set()
-        for (day, role), member in desired.items():
-            seen_keys.add((day, role))
-            _upsert_gcal_entry(team, day, role, member, report)
+        return
+    tz = team_timezone(team)
+    for calendar, shifts in intervals.items():
+        _apply_intervals(calendar, shifts, report, datetime.combine(today, time.min, tz),
+                         datetime.combine(window_end, time.min, tz), allow_empty)
+    if report.errors:
+        return
+    for (day, role), member in desired.items():
+        _upsert_gcal_entry(team, day, role, member, report)
 
-        if report.errors:
-            return report
+    # An incomplete read cannot establish that a shift was removed.
+    if report.errors:
+        return
 
-        stale = DutyRosterEntry.objects.filter(
-            team=team,
-            source=DutyRosterEntrySource.GCAL,
-            date__gte=today,
-            date__lt=window_end,
-        )
-        for entry in stale:
-            if (entry.date, entry.role) not in seen_keys:
-                deleted_count, _ = DutyRosterEntry.objects.filter(
-                    pk=entry.pk, source=DutyRosterEntrySource.GCAL
-                ).delete()
-                report.deleted += deleted_count
+    stale = DutyRosterEntry.objects.filter(
+        team=team,
+        source=DutyRosterEntrySource.GCAL,
+        date__gte=today,
+        date__lt=window_end,
+    )
+    for entry in stale:
+        if (entry.date, entry.role) not in desired:
+            # Check ownership again in case a manual replacement won the race.
+
+            deleted_count, _ = DutyRosterEntry.objects.filter(
+                pk=entry.pk, source=DutyRosterEntrySource.GCAL
+            ).delete()
+            report.deleted += deleted_count
 
     report.outcome = "success"
-    return report
 
 
 def sync_all_teams(days_ahead: int = DEFAULT_DAYS_AHEAD) -> dict[str, RosterSyncReport]:
+    """Refresh teams independently so one failed calendar cannot block the others."""
     reports: dict[str, RosterSyncReport] = {}
     for team in Team.objects.all():
         try:
             reports[team.trigger] = sync_team_roster(team, days_ahead=days_ahead)
         except Exception as exc:  # noqa: BLE001
-            logger.warning("gcal_sync: unexpected error syncing team=%s: %s", team.trigger, exc)
+            logger.warning("gcal_sync: unexpected error syncing team=%s error=%s", team.trigger, type(exc).__name__)
             reports[team.trigger] = RosterSyncReport(outcome="failed", errors=["Unexpected synchronization failure"])
     return reports

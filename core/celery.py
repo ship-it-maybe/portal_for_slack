@@ -105,7 +105,7 @@ application.conf.beat_schedule = {
         "schedule": crontab(minute=10),
         "options": {"expires": 55 * 60},
     },
-    # Once an hour — sync the duty roster from a published Google Sheets CSV
+    # Sync private Google Sheets and published CSV feeds hourly.
     # (per-team, best-effort, source=sheet only, see
     # core/services/duty/sheet_sync.py). Runs at a different minute from
     # gcal_roster_sync (:10) so they don't collide on the same beat tick.
